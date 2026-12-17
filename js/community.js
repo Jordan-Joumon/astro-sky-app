@@ -305,7 +305,7 @@
       const list = (rs || []).filter(r => !blocked.has(r.user_id)); const pp = await profilesOf(list.map(r => r.user_id));
       const { data: hv } = await sb.from('reply_helpful').select('reply_id,user_id').in('reply_id', list.map(r => r.id).concat(['00000000-0000-0000-0000-000000000000']));
       list.forEach((r, k) => { const el = tpl.cloneNode(true); if (k) el.style.borderTop = '1px solid rgba(196,200,210,.12)'; const w = pp[r.user_id]; avatar($('span', el), w);
-        const nameDiv = $('div[style*="font-weight:600"]', el); nameDiv.firstChild.nodeValue = shortName(w && w.full_name) + ' '; $('span', nameDiv).textContent = `· ${region(w)} · ${ago(r.created_at)}`;
+        const nameDiv = $('div[style*="font-weight:600"]', el); nameDiv.firstChild.nodeValue = shortName(w && w.full_name) + ' '; $('span', nameDiv).textContent = `· ${region(w)} · ${ago2(r.created_at)}`;
         const best = $('span[style*="Best"],span[style*="F09D51"]', nameDiv.parentElement); if (best && best !== nameDiv) best.remove();
         $('p', el).textContent = r.body; const cnt = (hv || []).filter(h => h.reply_id === r.id); const mineH = cnt.some(h => me && h.user_id === me.id); const hb = $('b', el); hb.textContent = cnt.length;
         const hs = hb.parentElement; hs.style.cursor = 'pointer'; if (mineH) hs.style.color = '#F09D51'; hs.onclick = async () => { const on = hs.style.color !== 'rgb(240, 157, 81)'; hs.style.color = on ? '#F09D51' : ''; hb.textContent = +hb.textContent + (on ? 1 : -1); if (on) await sb.from('reply_helpful').insert({ reply_id: r.id, user_id: me.id }); else await sb.from('reply_helpful').delete().eq('reply_id', r.id).eq('user_id', me.id); };
@@ -366,17 +366,74 @@
     await session(); if (me) { const p = await profile(); ['Astro Mauritius newsletter'].forEach(n => { const el = findText(root, n); const row = el && el.closest('div'); const tr = row && row.parentElement && $('span[style*="width:46px;height:28px"]', row.parentElement); if (tr) { A.setSwitch(tr, !!(p && p.newsletter)); row.parentElement.addEventListener('sw', async ev => { await sb.from('profiles').update({ newsletter: ev.detail }).eq('id', me.id); }); } }); }
   };
 
-  // ---------- clear sky reports ----------
-  async function report(status) {
-    if (!(await needAuth())) return; const loc = S.getLoc(), p = await profile();
-    const { error } = await sb.from('sky_reports').insert({ user_id: me.id, place: loc.n, lat: +loc.lat.toFixed(2), lon: +loc.lon.toFixed(2), status, note: null });
-    toast(error ? 'Could not send' : 'Thanks! Your sky report is live for 24 h');
+  // ---------- clear sky reports (status, optional comment and photo; shown on the real island map) ----------
+  const ST = { clear: ['Clear', '#F09D51', 'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z'], partly: ['Partly', '#C4C8D2', 'M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z'], cloudy: ['Cloudy', '#5D6B82', 'M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z'] };
+  const ico = (k, sz = 16) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="${ST[k][1]}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ST[k][2]}"/></svg>`;
+  const hhmm = d => new Date(d).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Indian/Mauritius' });
+  const agoR = d => { const m = Math.max(1, Math.round((Date.now() - new Date(d)) / 60e3)); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'); };
+  async function report(status, withPhoto) {
+    if (!(await needAuth())) return; const loc = S.getLoc(); let file = null, st = status || 'clear';
+    sheet(`<h3>Your sky report</h3><p style="margin-top:2px">${esc(A.short(loc.n))} · visible to everyone for 2 hours</p>
+      <div data-st style="display:flex;gap:8px;margin:10px 0 12px">${Object.keys(ST).map(k => `<button data-k="${k}" style="flex:1;height:40px;border-radius:20px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:600">${ico(k)}${ST[k][0]}</button>`).join('')}</div>
+      <textarea class="sh-in" data-note maxlength="280" placeholder="Add a comment (optional): what you can see, haze, Moon…"></textarea>
+      <button class="sh-btn ghost" data-pick>Add a photo (optional)</button><div data-prev style="margin:10px 0;border-radius:18px;overflow:hidden;display:none"><img style="width:100%;display:block"></div>
+      <button class="sh-btn" data-go>Send report</button>`, c => {
+      const paint = () => $$('[data-k]', c).forEach(b => { const on = b.dataset.k === st; b.style.background = on ? 'rgba(240,157,81,.14)' : 'transparent'; b.style.border = '1px solid ' + (on ? ST[b.dataset.k][1] : 'rgba(196,200,210,.2)'); b.style.color = on ? '#fff' : '#C4C8D2'; });
+      $$('[data-k]', c).forEach(b => b.onclick = () => { st = b.dataset.k; paint(); }); paint();
+      const pick = () => pickFile(f => { file = f; const pv = $('[data-prev]', c); pv.style.display = 'block'; $('img', pv).src = URL.createObjectURL(f); $('[data-pick]', c).textContent = 'Change photo'; });
+      $('[data-pick]', c).onclick = pick; if (withPhoto) setTimeout(pick, 50);
+      $('[data-go]', c).onclick = async () => {
+        const b = $('[data-go]', c); b.disabled = true; b.textContent = file ? 'Uploading…' : 'Sending…';
+        try {
+          let photo_path = null;
+          if (file) { const blob = await shrink(file, 1600), path = `${me.id}/sky-${Date.now()}.jpg`; const up = await sb.storage.from('posts').upload(path, blob, { contentType: 'image/jpeg' }); if (up.error) throw up.error; photo_path = path; }
+          const note = $('[data-note]', c).value.trim() || null;
+          const { error } = await sb.from('sky_reports').insert({ user_id: me.id, place: loc.n, lat: +loc.lat.toFixed(3), lon: +loc.lon.toFixed(3), status: st, note, photo_path }); if (error) throw error;
+          closeSheet(); toast('Thanks! Your sky report is live'); if (/ClearSky/.test(location.hash)) A.route();
+        } catch (e) { b.disabled = false; b.textContent = 'Send report'; toast('Could not send, try again'); }
+      };
+    });
+  }
+  function reportDetail(r, p) {
+    const k = ST[r.status] ? r.status : 'clear', nm = (p && (p.full_name || p.username)) || 'Astro member';
+    sheet(`<div style="display:flex;align-items:center;gap:12px;margin-bottom:6px"><span data-av style="width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,rgba(240,157,81,.35),rgba(93,93,98,.35));border:1.5px solid rgba(196,200,210,.4);font-family:'League Spartan',Montserrat,sans-serif;font-weight:600"></span>
+      <div style="flex:1;min-width:0"><h3 style="margin:0">${esc(nm)}</h3><small style="display:block;color:#8D93A1">${esc(A.short(r.place || ''))}</small></div>
+      <span style="height:26px;padding:0 10px;border-radius:13px;border:1px solid ${ST[k][1]};color:${ST[k][1]};font-size:11px;font-weight:600;display:inline-flex;align-items:center;gap:5px">${ico(k, 13)}${ST[k][0]}</span></div>
+      <div class="sh-row" style="display:flex;justify-content:space-between"><span>Submitted</span><b>${hhmm(r.created_at)} · ${agoR(r.created_at)} ago</b></div>
+      ${r.note ? `<p style="font-size:13.5px;line-height:1.5;color:#fff;margin:12px 0">“${esc(r.note)}”</p>` : `<p style="font-size:12px;color:#8D93A1;margin:12px 0">No comment added.</p>`}
+      ${r.photo_path ? `<div style="border-radius:18px;overflow:hidden;margin-bottom:10px"><img src="${pub('posts', r.photo_path)}" alt="Sky photo by ${esc(nm)}" style="width:100%;display:block"></div>` : ''}
+      ${p ? `<button class="sh-btn ghost" data-prof>View profile</button>` : ''}`, c => { avatar($('[data-av]', c), p); const pb = $('[data-prof]', c); pb && (pb.onclick = () => { closeSheet(); go('Profile', { u: r.user_id }); }); });
   }
   const clearBase = C.ClearSky;
   C.ClearSky = async root => {
     clearBase && clearBase(root);
-    const { data } = await sb.from('sky_reports').select('status').gte('created_at', new Date(Date.now() - 2 * 3600e3).toISOString());
-    if (data) { const n = s => data.filter(d => d.status === s).length; txt(root, '7 clear', n('clear') + ' clear'); txt(root, '2 partly', n('partly') + ' partly'); txt(root, '1 cloudy', n('cloudy') + ' cloudy'); }
+    const since = new Date(Date.now() - 2 * 3600e3).toISOString();
+    const { data } = await sb.from('sky_reports').select('*').gte('created_at', since).order('created_at', { ascending: false }).limit(200);
+    const list = data || []; const ppl = await profilesOf(list.map(r => r.user_id));
+    const n = s => list.filter(d => d.status === s).length; txt(root, '7 clear', n('clear') + ' clear'); txt(root, '2 partly', n('partly') + ' partly'); txt(root, '1 cloudy', n('cloudy') + ' cloudy');
+    // list card
+    const first = findText(root, 'Anaïs R.'); const card = first && first.closest('div[style*="border-radius"]');
+    if (card) {
+      const rows = list.slice(0, 20).map((r, i) => { const p = ppl[r.user_id], k = ST[r.status] ? r.status : 'clear', nm = (p && (p.full_name || p.username)) || 'Astro member';
+        const short = nm.split(/\s+/).length > 1 ? nm.split(/\s+/)[0] + ' ' + nm.split(/\s+/).slice(-1)[0][0] + '.' : nm;
+        return `<div data-r="${i}" style="display:flex;gap:10px;padding:10px 0;cursor:pointer;${i ? 'border-top:1px solid rgba(196,200,210,.14)' : ''}"><span data-av style="width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,rgba(240,157,81,.35),rgba(93,93,98,.35));border:1.5px solid rgba(196,200,210,.4);font-family:'League Spartan',Montserrat,sans-serif;font-size:12px;font-weight:600;color:#FFFFFF"></span><div style="flex:1;min-width:0;line-height:1.35"><div style="display:flex;align-items:center;gap:6px;font-size:12px;min-width:0"><b style="font-weight:600;white-space:nowrap">${esc(short)}</b><span style="color:#8D93A1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">· ${esc(A.short(r.place || ''))} · ${agoR(r.created_at)}${r.photo_path ? ' · 📷' : ''}</span></div><div style="font-size:12px;color:#C4C8D2;font-weight:300;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.note || 'No comment')}</div></div><span style="height:24px;padding:0 9px;border-radius:12px;border:1px solid ${ST[k][1]};color:${ST[k][1]};font-size:10.5px;font-weight:600;display:inline-flex;align-items:center;white-space:nowrap;flex:none">${ST[k][0]}</span></div>`; }).join('');
+      const inner = first.closest('div[style*="display:flex;gap:10px"]').parentElement;
+      inner.innerHTML = rows || `<p style="font-size:12.5px;color:#C4C8D2;padding:14px 4px;margin:0;line-height:1.5">No reports in the last 2 hours. Step outside and be the first: tap <b style="color:#F09D51">Clear here</b> or <b>Cloudy</b>.</p>`;
+      $$('[data-r]', inner).forEach(el => { const r = list[+el.dataset.r]; avatar($('[data-av]', el), ppl[r.user_id]); el.onclick = () => reportDetail(r, ppl[r.user_id]); });
+    }
+    // real map with a pin per report
+    const frame = $$('.fin', root).find(f => /height:275px/.test(f.getAttribute('style') || ''));
+    if (frame && window.IslandMap) {
+      [...frame.children].forEach(ch => ch.style.display = 'none');
+      const im = await IslandMap.create(frame, {}); frame._im = im;
+      const sw = document.createElement('button'); sw.type = 'button'; sw.textContent = 'Rodrigues';
+      sw.style.cssText = 'position:absolute;left:10px;top:10px;z-index:2;height:30px;padding:0 12px;border-radius:15px;background:rgba(1,17,36,.85);border:1px solid rgba(196,200,210,.2);color:#C4C8D2;font-size:11.5px;font-weight:600';
+      let on = 'mru'; sw.onclick = e => { e.preventDefault(); on = on === 'mru' ? 'rod' : 'mru'; im.island(on); sw.textContent = on === 'mru' ? 'Rodrigues' : 'Mauritius'; }; frame.appendChild(sw);
+      list.slice().reverse().forEach(r => { if (!isFinite(r.lat) || !isFinite(r.lon)) return; const k = ST[r.status] ? r.status : 'clear'; const el = document.createElement('button'); el.type = 'button';
+        el.setAttribute('aria-label', `${ST[k][0]} sky report, ${agoR(r.created_at)} ago`);
+        el.style.cssText = `width:30px;height:30px;border-radius:50%;background:#011124;border:2px solid ${ST[k][1]};display:grid;place-items:center;box-shadow:0 4px 10px rgba(0,0,0,.4);padding:0`;
+        el.innerHTML = ico(k); im.marker(r.lat, r.lon, el, () => reportDetail(r, ppl[r.user_id])); });
+    }
   };
   // Weather card counts
   const wxBase = C.Weather;
@@ -385,5 +442,5 @@
   // pending region after email confirmation
   sb.auth.onAuthStateChange(async (ev, s) => { me = s ? s.user : null; if (ev === 'PASSWORD_RECOVERY') setTimeout(() => sheet(`<h3>Choose a new password</h3><input type="password" data-pw placeholder="New password (8+ characters)" style="width:100%;padding:12px;border-radius:12px;border:1px solid rgba(196,200,210,.2);background:#071830;color:#fff;font:inherit;margin:8px 0"><button class="sh-btn" data-ok>Save password</button>`, c => {
       $('[data-ok]', c).onclick = async () => { const v = $('[data-pw]', c).value; if (v.length < 8) return toast('8 characters minimum'); const { error } = await sb.auth.updateUser({ password: v }); if (error) return toast(error.message); closeSheet(); toast('Password updated. You are signed in.'); go('Community'); }; }), 400); if (me && ev === 'SIGNED_IN') { const r = store.get('pendingRegion', null); if (r) { await sb.from('profiles').update({ region: r }).eq('id', me.id); store.set('pendingRegion', null); } } });
-  window.Community = { sb, report, newPost };
+  window.Community = { sb, report, newPost, reportDetail };
 })();

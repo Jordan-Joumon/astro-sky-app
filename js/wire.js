@@ -161,36 +161,27 @@
     }));
   });
 
-  // ---------- Light pollution map: islands, zoom, my location, darker sky nearby ----------
+  // ---------- Light pollution map: real Mauritius / Rodrigues map, modelled skyglow layer, zoom to towns ----------
   wrap('LightMap', async root => {
-    const loc = S.getLoc(), box = $('[aria-label="Mauritius light pollution map"]', root), stage = box && box.parentElement, frame = stage && stage.parentElement;
-    let z = 1, px = 0, py = 0; const apply = () => { if (stage) { stage.style.transformOrigin = '50% 50%'; stage.style.transition = 'transform .25s ease'; stage.style.transform = `translate(${px}px,${py}px) scale(${z})`; } };
+    const loc = S.getLoc(), frame = $('.fin', root);
     const zi = $('[aria-label="Zoom in"]', root), zo = $('[aria-label="Zoom out"]', root), me = $('[aria-label="My location"]', root);
-    tap(zi, () => { z = Math.min(4, z * 1.5); apply(); }); tap(zo, () => { z = Math.max(1, z / 1.5); if (z === 1) px = py = 0; apply(); });
-    // drag and pinch
-    if (frame) { const pts = new Map(); let d0 = 0, z0 = 1; frame.style.touchAction = 'none';
-      frame.addEventListener('pointerdown', e => { if (e.target.closest('button,a')) return; frame.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); z0 = z; } });
-      frame.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; const [x, y] = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
-        if (pts.size === 2) { const [a, b] = [...pts.values()]; z = Math.max(1, Math.min(4, z0 * Math.hypot(a[0] - b[0], a[1] - b[1]) / d0)); } else if (z > 1) { px += e.clientX - x; py += e.clientY - y; }
-        if (stage) { stage.style.transition = 'none'; stage.style.transform = `translate(${px}px,${py}px) scale(${z})`; } });
-      ['pointerup', 'pointercancel'].forEach(t => frame.addEventListener(t, e => pts.delete(e.pointerId))); }
-    // lat/lon → map pixels (fitted to the town markers of this map)
-    const P = (lat, lon) => [119 + (lon - 57.5012) * 588, 118 + (lat + 20.1609) * -620];
-    function dot(lat, lon, label) { if (!stage) return; $$('.me-dot', stage).forEach(x => x.remove()); const [x, y] = P(lat, lon); const d = document.createElement('div'); d.className = 'me-dot';
-      d.style.cssText = `position:absolute;left:${x - 7}px;top:${y - 7}px;width:14px;height:14px;border-radius:50%;background:#F09D51;border:2px solid #fff;box-shadow:0 0 0 6px rgba(240,157,81,.25);pointer-events:none`; d.title = label || ''; stage.appendChild(d); }
-    if (loc.lat > -21 && loc.lon < 58) dot(loc.lat, loc.lon, loc.n);
-    tap(me, async () => { try { const v = await S.useGPS(); dot(v.lat, v.lon, v.n); const [x, y] = P(v.lat, v.lon); z = 2; px = (148 - x) * z; py = (169 - y) * z; apply(); toast('You are near ' + v.n + ' · Bortle ' + v.b); } catch (e) { toast('Location is off. Allow it in your phone settings.'); } });
-    // islands
     const mu = $$('button', root).find(b => b.textContent.trim() === 'Mauritius'), ro = $$('button', root).find(b => b.textContent.trim() === 'Rodrigues');
-    const paint = on => [[mu, on === 'M'], [ro, on === 'R']].forEach(([b, a]) => { if (!b) return; b.style.background = a ? '#F09D51' : 'transparent'; b.style.color = a ? '#011124' : '#C4C8D2'; b.style.border = a ? '0' : '1px solid rgba(196,200,210,.14)'; });
-    let rod = null;
-    tap(ro, () => { paint('R'); if (!frame) return; if (!rod) { rod = document.createElement('div'); rod.style.cssText = 'position:absolute;inset:0;background:#071830;padding:22px 18px;box-sizing:border-box;overflow:auto';
-      const spots = S.PLACES.filter(p => /Rodrigues/.test(p.n)).sort((a, b) => a.b - b.b);
-      rod.innerHTML = `<div style="font-family:'League Spartan',Montserrat,sans-serif;font-size:19px;font-weight:600">Rodrigues</div><p style="font-size:12px;color:#C4C8D2;margin:6px 0 14px;line-height:1.45">One of the darkest skies of the Indian Ocean. Away from Port Mathurin, almost the whole island is Bortle 1–3.</p>` +
-        spots.map(p => `<button data-go="${esc(p.n)}" style="width:100%;display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid rgba(196,200,210,.14);color:#fff;font-size:13px">${esc(p.n.replace(' (Rodrigues)', ''))}<span style="font-size:11px;color:#F09D51">Bortle ${p.b}</span></button>`).join('');
-      $$('[data-go]', rod).forEach(b => b.onclick = () => { const p = S.PLACES.find(x => x.n === b.dataset.go); S.setLoc({ ...p, src: 'pick' }); toast('Observing place: ' + b.dataset.go); A.route(); });
-      frame.appendChild(rod); } rod.style.display = ''; });
-    tap(mu, () => { paint('M'); if (rod) rod.style.display = 'none'; });
+    const paint = on => [[mu, on === 'mru'], [ro, on === 'rod']].forEach(([b, a]) => { if (!b) return; b.style.background = a ? '#F09D51' : 'transparent'; b.style.color = a ? '#011124' : '#C4C8D2'; b.style.border = a ? '0' : '1px solid rgba(196,200,210,.2)'; });
+    // legend and source line follow the real layer
+    const leg = $$('span', root).find(d => /linear-gradient\(90deg,#1FA34A/.test(d.getAttribute('style') || '')); if (leg) leg.style.background = IslandMap.RAMP;
+    const foot = findText(root, 'Sample layer from 109 Astro Sky App localities'); if (foot) foot.textContent = 'Modelled from NASA night lights · map © OpenStreetMap';
+    if (!frame || !window.IslandMap) return;
+    const keep = [zi, zo, me].map(b => b && b.closest('.fin > *')).filter(Boolean);
+    [...frame.children].forEach(ch => { if (!keep.includes(ch)) ch.style.display = 'none'; else ch.style.zIndex = 2; });
+    const isl = /Rodrigues/.test(loc.n) ? 'rod' : 'mru'; paint(isl);
+    let im; try { im = await IslandMap.create(frame, { lp: true, island: isl }); } catch (e) { toast('Map needs a connection'); return; }
+    tap(zi, () => im.zoom(1)); tap(zo, () => im.zoom(-1));
+    tap(mu, () => { paint('mru'); im.island('mru'); }); tap(ro, () => { paint('rod'); im.island('rod'); });
+    if (loc.src === 'gps' || loc.src === 'pick' || loc.src === 'default') im.setMe(loc.lat, loc.lon);
+    // tap anywhere: modelled sky at that spot
+    im.map.on('click', async e => { const v = await IslandMap.bortleAt(e.lngLat.lat, e.lngLat.lng); if (v == null) return; const b = Math.round(v);
+      toast(`Sky here ≈ class ${b} · ${['', 'Excellent dark', 'Truly dark', 'Rural', 'Rural/suburban', 'Suburban', 'Bright suburban', 'Suburban/urban', 'City', 'Inner city'][b]}`); });
+    tap(me, async () => { try { const v = await S.useGPS(); im.setMe(v.lat, v.lon); im.fly(v.lat, v.lon, 12); const m = await IslandMap.bortleAt(v.lat, v.lon); toast('You are near ' + A.short(v.n) + (m ? ' · sky class ' + Math.round(m) : '')); } catch (e) { toast('Location is off. Allow it in your browser settings'); } });
     // darker sky nearby
     const dk = findText(root, 'Darker sky nearby: Le Morne · 25 min') || $$('a,button', root).map(b => b).find(b => /Darker sky nearby/.test(b.textContent));
     const same = p => /Rodrigues/.test(p.n) === /Rodrigues/.test(loc.n), dist = p => Math.hypot((p.lat - loc.lat) * 111, (p.lon - loc.lon) * 111 * Math.cos(loc.lat * Math.PI / 180));
@@ -238,13 +229,14 @@
   });
 
   // ---------- Clear sky: add a photo ----------
-  wrap('ClearSky', root => { const ap = $('[aria-label="Add a photo"]', root) || findText(root, 'Add a photo'); tap(btnOf(ap), () => window.Community ? Community.newPost() : go('Community')); });
+  wrap('ClearSky', root => { const ap = $('[aria-label="Add a photo"]', root) || findText(root, 'Add a photo'); tap(btnOf(ap), () => window.Community ? Community.report('clear', true) : go('Community')); });
 
   // ---------- Credits: open-source licences ----------
   wrap('Credits', root => { const l = findText(root, 'View all open-source licences'); tap(btnOf(l), () => sheet(`<h3>Open-source licences</h3>
     <div class="sh-row">astronomy-engine<small>MIT licence · Don Cross</small></div><div class="sh-row">three.js<small>MIT licence · three.js authors</small></div>
     <div class="sh-row">Supabase JS<small>MIT licence · Supabase</small></div><div class="sh-row">Planet textures<small>CC BY 4.0 · Solar System Scope, based on NASA data</small></div>
     <div class="sh-row">Star catalogue<small>Yale Bright Star Catalogue · public domain</small></div><div class="sh-row">Weather<small>Open-Meteo · CC BY 4.0</small></div>
+    <div class="sh-row">MapLibre GL JS<small>BSD 3-Clause · MapLibre contributors</small></div><div class="sh-row">Base maps<small>OpenFreeMap · © OpenMapTiles · data © OpenStreetMap contributors (ODbL)</small></div><div class="sh-row">Light pollution layer<small>Modelled by Astro Mauritius from NASA Black Marble 2016 night lights (public domain)</small></div>
     <div class="sh-row">Fonts<small>Montserrat and League Spartan · SIL Open Font Licence</small></div><button class="sh-btn" data-close>Close</button>`)); });
 
   // ---------- Thread: more options ----------
