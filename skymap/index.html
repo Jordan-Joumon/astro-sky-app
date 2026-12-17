@@ -48,6 +48,7 @@ body.mob #searchwrap.open,body.inphone #searchwrap.open{width:calc(100vw - 24px)
 #readout b{font:800 13px 'League Spartan',sans-serif;letter-spacing:.03em;color:var(--orange)}
 #readout span{font-size:11px;font-weight:600;color:var(--orange)}
 @media (max-height:720px){body.cardopen #readout{display:none}}
+#rail{position:fixed;right:10px;top:calc(max(12px,env(safe-area-inset-top)) + 172px);display:flex;flex-direction:column;gap:6px;z-index:3;transition:opacity .6s ease}#rail .rb{width:48px;min-height:48px;border-radius:16px;background:rgba(1,17,36,.72);border:1px solid rgba(196,200,210,.16);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#C4C8D2;padding:4px 0;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}#rail .rb svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#rail .rb span{font:600 8.5px Montserrat,sans-serif;letter-spacing:.02em;line-height:1}#rail .rb.on{color:#011124;background:#F09D51;border-color:#F09D51}body:not(.mob) #rail,body:not(.mob) #rpop{display:none!important}body.railidle #rail{opacity:.14}body.cardopen #rail,body.vr #rail,body.popopen #rail{opacity:0;pointer-events:none}#rpop{position:fixed;right:66px;display:none;flex-direction:column;min-width:188px;max-width:calc(100vw - 84px);padding:6px;border-radius:18px;background:rgba(1,17,36,.95);border:1px solid rgba(196,200,210,.18);z-index:7}#rpop button{width:100%;background:transparent!important;border:0!important;box-shadow:none;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:40px;padding:0 12px;border-radius:12px;font:500 12.5px Montserrat,sans-serif;color:#fff;text-align:left}#rpop button small{color:#8D93A1;font-size:10.5px;white-space:nowrap}#rpop button.on{background:rgba(240,157,81,.16);color:#F09D51}#rpop h4{margin:6px 12px 4px;font:600 10px Montserrat,sans-serif;letter-spacing:.12em;color:#8D93A1;text-transform:uppercase}.trow .thumb{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none;margin-right:8px;border:1px solid rgba(196,200,210,.25)}#media .mcred{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:9px;color:#8D93A1;max-width:84px;line-height:1.25;margin-top:4px}
 #side{position:absolute;right:12px;top:calc(max(12px,env(safe-area-inset-top)) + 58px);display:flex;flex-direction:column;gap:8px}
 #toast{position:absolute;left:50%;transform:translateX(-50%);width:max-content;top:calc(max(12px,env(safe-area-inset-top)) + 108px);display:none;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-radius:999px;background:var(--glass);border:1px solid rgba(240,157,81,.6);font-size:12px;font-weight:600;max-width:min(520px,calc(100vw - 24px))}
 #toast span{flex:1;line-height:1.35}
@@ -340,7 +341,7 @@ body.site:not(.embed) #bHome{display:flex}
     </div>
     <div class="tside"><button class="btn sq deskonly" id="bFull" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button class="btn sq mobonly" id="bMenu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
   </div>
-  <div id="side">
+  <div id="rail" class="mobonly" aria-label="Sky tools"><button class="rb" id="rTon" aria-label="Best tonight"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/></svg><span data-rt="rTon"></span></button><button class="rb" id="rGyro" aria-label="Compass mode"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg><span data-rt="rGyro"></span></button><button class="rb" id="rAtmo" aria-label="Atmosphere"><svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="4"/><path d="M3 17h18M6 21h12M12 2v1.5M4.5 5l1 1M19.5 5l-1 1"/></svg><span data-rt="rAtmo"></span></button><button class="rb" id="rNight" aria-label="Night vision"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/></svg><span data-rt="rNight"></span></button><button class="rb" id="rArt" aria-label="Constellation figures"><svg viewBox="0 0 24 24"><path d="M4 18c3-1 4-4 6-8s5-6 10-6c-1 5-3 8-7 10s-6 3-9 4z"/><circle cx="9" cy="8" r="1"/><circle cx="16" cy="15" r="1"/></svg><span data-rt="rArt"></span></button><button class="rb" id="rFov" aria-label="Field of view"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" stroke-dasharray="3 2.4"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg><span data-rt="rFov"></span></button></div><div id="rpop" role="menu"></div><div id="side">
     <button class="btn" id="bSouth" aria-label="Face south"><span class="lbl" data-t="lSouth"></span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 5l3 7h-6z" fill="currentColor"/><path d="M12 19l-3-7h6z"/></svg></button>
     <button class="btn mobonly" id="bGyro" aria-label="Compass mode"><span class="lbl" data-t="lGyro"></span><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg></button>
     <button class="btn" id="bLoc" aria-label="My location"><span class="lbl" data-t="lLoc"></span><svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="3"/><path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/></svg></button>
@@ -391,10 +392,10 @@ body.site:not(.embed) #bHome{display:flex}
 
 <div id="menu" role="dialog" aria-modal="true"><div id="msheet">
   <div id="mhead"><h3 id="mT"></h3><button class="btn" id="mClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <div class="mgrp"><div class="msec" data-mt="mExplore"></div><div class="mgrid"><button class="mtile" data-src="bTonight" data-k="lTonight"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/></svg><span></span></button><button class="mtile" data-src="bIss" data-k="issT"><i class="issic"></i><span></span></button><button class="mtile" data-src="bCal" data-k="lCal"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span></span></button><button class="mtile" data-src="bLoc" data-k="lLoc"><svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="3"/><path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/></svg><span></span></button><button class="mtile" data-src="bSouth" data-k="lSouth"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 5l3 7h-6z" fill="currentColor"/><path d="M12 19l-3-7h6z"/></svg><span></span></button><button class="mtile" data-src="bTips" data-k="tipsT"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/></svg><span></span></button></div></div>
+  <div class="mgrp"><div class="msec" data-mt="mExplore"></div><div class="mgrid"><button class="mtile" data-src="bIss" data-k="issT"><i class="issic"></i><span></span></button><button class="mtile" data-src="bCal" data-k="lCal"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span></span></button><button class="mtile" data-src="bLoc" data-k="lLoc"><svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="3"/><path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/></svg><span></span></button><button class="mtile" data-src="bSouth" data-k="lSouth"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 5l3 7h-6z" fill="currentColor"/><path d="M12 19l-3-7h6z"/></svg><span></span></button><button class="mtile" data-src="bTips" data-k="tipsT"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/></svg><span></span></button></div></div>
   <div class="mgrp"><div class="msec" data-mt="mShow"></div><div id="mchips"></div></div>
-  <div class="mgrp"><div class="msec" data-mt="mSensors"></div><div class="mgrid"><button class="mtile" data-src="bGyro" data-k="lGyro" data-keep="1"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg><span></span></button><button class="mtile" data-src="vAlign" data-k="lAlign"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg><span></span></button><button class="mtile" data-src="vCalib" data-k="lCalib"><svg viewBox="0 0 24 24"><path d="M12 12c-2-3-6-3-6 0s4 3 6 0 6-3 6 0-4 3-6 0z"/></svg><span></span></button></div></div>
-  <div class="mgrp"><div class="msec" data-mt="mDisplay"></div><div class="mgrid"><button class="mtile" data-src="vFlat" data-k="vFlat" data-keep="1"><svg viewBox="0 0 24 24"><path d="M3 15h18M6 19h12"/><path d="M8 11a4 4 0 0 1 8 0"/></svg><span></span></button><button class="mtile" data-src="vAtmo" data-k="vAtmo" data-keep="1"><svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="4"/><path d="M3 17h18M6 21h12M12 2v1.5M4.5 5l1 1M19.5 5l-1 1"/></svg><span></span></button><button class="mtile" data-src="vNight" data-k="vNight" data-keep="1"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/></svg><span></span></button><button class="mtile" data-src="vArt" data-k="vArt" data-keep="1"><svg viewBox="0 0 24 24"><path d="M4 18c3-1 4-4 6-8s5-6 10-6c-1 5-3 8-7 10s-6 3-9 4z"/><circle cx="9" cy="8" r="1"/><circle cx="16" cy="15" r="1"/></svg><span></span></button><button class="mtile" data-src="vFov" data-k="vFov"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" stroke-dasharray="3 2.4"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg><span></span></button><button class="mtile" data-src="vFull" data-k="vFull"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span></span></button></div></div>
+  <div class="mgrp"><div class="msec" data-mt="mSensors"></div><div class="mgrid"><button class="mtile" data-src="vAlign" data-k="lAlign"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg><span></span></button><button class="mtile" data-src="vCalib" data-k="lCalib"><svg viewBox="0 0 24 24"><path d="M12 12c-2-3-6-3-6 0s4 3 6 0 6-3 6 0-4 3-6 0z"/></svg><span></span></button></div></div>
+  <div class="mgrp"><div class="msec" data-mt="mDisplay"></div><div class="mgrid"><button class="mtile" data-src="vFlat" data-k="vFlat" data-keep="1"><svg viewBox="0 0 24 24"><path d="M3 15h18M6 19h12"/><path d="M8 11a4 4 0 0 1 8 0"/></svg><span></span></button><button class="mtile" data-src="vFull" data-k="vFull"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span></span></button></div></div>
 </div></div>
 <div id="issp" role="dialog" aria-modal="true"><div class="phead"><div><h2 id="ispT"></h2><div class="sub" id="ispS"></div></div><button class="btn" id="ispLoc" aria-label="Location"><svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="3"/><path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/></svg></button><button class="btn" id="ispX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="pchips" id="ispC"></div><div class="pnote" id="ispN"></div><div class="pbody" id="ispL"></div></div>
@@ -421,7 +422,7 @@ body.site:not(.embed) #bHome{display:flex}
       <path class="c8run" pathLength="100" d="M30 55 C30 12 100 12 110 55 C120 98 190 98 190 55 C190 12 120 12 110 55 C100 98 30 98 30 55"/></svg>
     <div class="c8ph"><i></i></div>
   </div>
-  <ol class="csteps"><li id="cl1"></li><li id="cl2"></li></ol>
+  <ol class="csteps"><li id="cl1"></li><li id="cl2"></li><li id="cl3"></li></ol>
   <div id="calbar"><i id="calfill"></i></div><div class="vtip" id="clS" aria-live="polite"></div>
   <div class="sbtns"><button id="clSkip"></button><button class="pri" id="clDone"></button></div></div></div>
 <div id="perm" role="dialog" aria-modal="true"><div class="sheet">
@@ -794,8 +795,8 @@ Object.assign(TXT.en,{fsT:'Go full screen',fsI:'For the best experience, open As
 Object.assign(TXT.fr,{fsT:'Passer en plein écran',fsI:'Pour une meilleure expérience, ouvrez Astro Sky en plein écran.',fsGo:'Plein écran',fsLater:'Plus tard',fsIos:'Pour une meilleure expérience sur iPhone, touchez Partager, puis Sur l’écran d’accueil, et ouvrez Astro Sky depuis là.',fsOk:'Compris'});
 Object.assign(TXT.en,{menu:'Menu',mExplore:'Explore',mShow:'Show on the sky',mSensors:'Phone sensors',mDisplay:'Display'});
 Object.assign(TXT.fr,{menu:'Menu',mExplore:'Explorer',mShow:'Afficher dans le ciel',mSensors:'Capteurs du téléphone',mDisplay:'Affichage'});
-Object.assign(TXT.en,{vArt:'Figures',vFov:'Field of view',fovOff:'Field of view off',zIn2:'Zoom in',zOut2:'Zoom out',artLoad:'Loading constellation figures…'});
-Object.assign(TXT.fr,{vArt:'Figures',vFov:'Champ de vision',fovOff:'Champ de vision désactivé',zIn2:'Zoomer',zOut2:'Dézoomer',artLoad:'Chargement des figures…'});
+Object.assign(TXT.en,{rTon:'Tonight',rGyro:'Compass',rAtmo:'Atmos.',rNight:'Night',rArt:'Figures',rFov:'FOV',artOff:'Off',artAll:'Show all',artSel:'Centre only',artSelD:'appears as it reaches the centre',artH:'Constellation figures',fovH:'Field of view',cl3:'Tap Done when the bar is full. Repeat if the sky drifts.',phCred:'Photo',vArt:'Figures',vFov:'Field of view',fovOff:'Field of view off',zIn2:'Zoom in',zOut2:'Zoom out',artLoad:'Loading constellation figures…'});
+Object.assign(TXT.fr,{rTon:'Ce soir',rGyro:'Boussole',rAtmo:'Atmos.',rNight:'Nuit',rArt:'Figures',rFov:'Champ',artOff:'Désactivé',artAll:'Tout afficher',artSel:'Au centre',artSelD:'apparaît en arrivant au centre',artH:'Figures des constellations',fovH:'Champ de vision',cl3:'Touchez Terminé quand la barre est pleine. Recommencez si le ciel dérive.',phCred:'Photo',vArt:'Figures',vFov:'Champ de vision',fovOff:'Champ de vision désactivé',zIn2:'Zoomer',zOut2:'Dézoomer',artLoad:'Chargement des figures…'});
 Object.assign(TXT.en,{lAlign:'Align to sky',alI:'Point your phone at the Moon, a planet or a bright star. Drag the sky until the app’s object sits on the real one, then tap Done.',alDone:'Done',alReset:'Reset',alSaved:'Alignment saved',lCalib:'Calibrate sensors',clT:'Calibrate your compass',cmOn:'COMPASS MODE ON',cmTap:'COMPASS MODE · TAP TO START',cl1:'Hold your phone away from metal, magnets and cars.',cl2:'Draw a big figure 8 in the air, twisting your wrist, until the bar is full.',clStart:'Start compass',clMot:'Move your phone in a figure 8',clI:'Hold your phone away from metal and magnets, then draw a figure 8 in the air, turning your wrist, until the bar is full.',clS:'Keep moving',clOk:'Sensors calibrated',clDone:'Done',clSkip:'Skip',lView:'View',vFlat:'Flat horizon',vFish:'Fisheye view',vAtmo:'Atmosphere',vNight:'Night mode',vFull:'Fullscreen',fsNo:'Full screen is not available here. On iPhone, use Share > Add to Home Screen.',atmOffN:'Atmosphere off: stars stay visible in daylight'});
 Object.assign(TXT.fr,{lAlign:'Aligner sur le ciel',alI:'Pointez le téléphone vers la Lune, une planète ou une étoile brillante. Faites glisser le ciel jusqu’à ce que l’objet de l’appli se superpose à l’objet réel, puis touchez Terminé.',alDone:'Terminé',alReset:'Réinitialiser',alSaved:'Alignement enregistré',lCalib:'Calibrer les capteurs',clT:'Calibrer la boussole',clI:'Éloignez le téléphone des objets métalliques et aimants, puis dessinez un 8 dans l’air en tournant le poignet, jusqu’à ce que la barre soit pleine.',clS:'Continuez à bouger',clOk:'Capteurs calibrés',clDone:'Terminé',clSkip:'Passer',lView:'Affichage',vFlat:'Horizon plat',vFish:'Vue fisheye',vAtmo:'Atmosphère',vNight:'Mode nuit',vFull:'Plein écran',fsNo:'Le plein écran n’est pas disponible ici. Sur iPhone : Partager > Sur l’écran d’accueil.',atmOffN:'Atmosphère coupée : les étoiles restent visibles en plein jour'});
 function T(k){return TXT[st.lang][k];}
@@ -1054,8 +1055,8 @@ function fgPass(vp,idx){
   if(vp.flat){
     var ppd=vp.ppd, yh=vp.h/2+vp.pitch*ppd; g.fillStyle='#000'; if(yh<vp.h+4)g.fillRect(-2,Math.max(-2,yh),vp.w+4,vp.h+8);
     var im2=IM.tree; if(!im2||!im2.complete)return F;
-    var natH2=im2.naturalHeight/im2.naturalWidth*360, ppdRef=Math.max(vp.w/180,vp.h/110), sc2=clamp(fgK().t*vp.h/ppdRef/natH2,0.2,1), TH2=natH2*sc2, imgW=360*ppd, imgH=TH2*ppd, yb=yh+3*ppd, x0=vp.w/2+(((AZ_OFF-vp.yaw+540)%360)-180)*ppd;
-    if(yb-imgH<vp.h+4){ for(var kk=-1;kk<=1;kk++){ var xx=x0+kk*imgW; if(xx>vp.w||xx+imgW<0)continue; g.drawImage(im2,xx,yb-imgH,imgW+1,imgH); } }
+    var natH2=im2.naturalHeight/im2.naturalWidth*360, ppdRef=Math.max(vp.w/180,vp.h/110), NT2=Math.max(1,Math.round(1/clamp(fgK().t*vp.h/ppdRef/natH2,0.2,1))), TH2=natH2/NT2, imgW=360/NT2*ppd, imgH=TH2*ppd, yb=yh+3*ppd, x0=vp.w/2+(((AZ_OFF-vp.yaw+540)%360)-180)*ppd;
+    if(yb-imgH<vp.h+4){ for(var kk=-NT2-1;kk<=NT2+1;kk++){ var xx=x0+kk*imgW; if(xx>vp.w||xx+imgW<0)continue; g.drawImage(im2,xx,yb-imgH,imgW+1,imgH); } }
     return F;
   }
   var p=vp.pitch; if(Math.abs(p)<1.5)p=p<0?-1.5:1.5;
@@ -1066,10 +1067,10 @@ function fgPass(vp,idx){
   if(sp>0){ g.rect(-60,-60,vp.w+120,vp.h+120); g.arc(cx,cyy,R,0,Math.PI*2,true); g.fill('evenodd'); }
   else { g.arc(cx,cyy,R,0,Math.PI*2); g.fill(); }
   var img=IM.tree; if(!img||!img.complete)return F;
-  var iw=img.naturalWidth, ih=img.naturalHeight, df=DAZ/360, sw0=df*iw, natH=ih/iw*360, TH=natH*treeScale(vp,natH), top=TREE_BASE+TH;
+  var iw=img.naturalWidth, ih=img.naturalHeight, natH=ih/iw*360, NT=Math.max(1,Math.round(1/treeScale(vp,natH))), df=DAZ/360*NT, sw0=df*iw, TH=natH/NT, top=TREE_BASE+TH;
   var N=Math.round(360/DAZ), cb=Math.cos(TREE_BASE*D2R), sb=Math.sin(TREE_BASE*D2R), ct=Math.cos(top*D2R), stt=Math.sin(top*D2R);
   for(var k=0;k<N;k++){
-    var az=k*DAZ, a0=az*D2R, a1=(az+DAZ)*D2R, fr=(((az-AZ_OFF)%360)+360)%360/360;
+    var az=k*DAZ, a0=az*D2R, a1=(az+DAZ)*D2R, fr=((((az-AZ_OFF)*NT)%360)+360)%360/360;
     proj(vp,cb*Math.sin(a0),cb*Math.cos(a0),sb); var bx=px,by=py,bf=pf;
     proj(vp,cb*Math.sin(a1),cb*Math.cos(a1),sb); var rx=px-bx, ry=py-by, rf=pf;
     proj(vp,ct*Math.sin(a0),ct*Math.cos(a0),stt); var tx=px-bx, ty=py-by, tf=pf;
@@ -1077,8 +1078,12 @@ function fgPass(vp,idx){
     var x2=bx+tx, y2=by+ty, M=60;
     if(Math.max(bx,x2)<-M||Math.min(bx,x2)>vp.w+M||Math.max(by,y2)<-M||Math.min(by,y2)>vp.h+M)continue;
     var sx0=fr*iw; if(sx0+sw0>iw)sx0=iw-sw0;
-    var a=rx/sw0, b=ry/sw0, c=-tx/ih, d=-ty/ih;
-    var e=bx+tx-sx0*a, f2=by+ty-sx0*b;
+    // upright, undistorted trees: height follows the local scale and the local 'up' direction at the base,
+    // instead of stretching to a far-away top point (which bent and smeared them in wide views)
+    var tl=Math.hypot(rx,ry)||1e-6, Lk=tl/(DAZ*D2R*cb), ux=ry/tl, uy=-rx/tl; if(ux*tx+uy*ty<0){ux=-ux;uy=-uy;}
+    var Hp=TH*D2R*Lk, hx=ux*Hp, hy=uy*Hp;
+    var a=rx/sw0, b=ry/sw0, c=-hx/ih, d=-hy/ih;
+    var e=bx+hx-sx0*a, f2=by+hy-sx0*b;
     g.setTransform(DPR*a,DPR*b,DPR*c,DPR*d,DPR*e,DPR*f2);
     g.drawImage(img,sx0,0,Math.min(sw0+1.2,iw-sx0),ih,sx0,0,Math.min(sw0+1.2,iw-sx0),ih);
   }
@@ -1120,11 +1125,15 @@ function drawArt(vp,dark){
     var a=(ux*(y2-y0)-wx*(y1-y0))/det, c=(wx*(x1-x0)-ux*(x2-x0))/det, b=(uy*(y2-y0)-wy*(y1-y0))/det, d=(wy*(x1-x0)-uy*(x2-x0))/det;
     var e=q[0][0]-a*x0-c*y0, f=q[0][1]-b*x0-d*y0, sc=Math.sqrt(Math.abs(a*d-b*c)); if(sc*o.w>vp.w*8)return;
     var cxs=a*o.w/2+c*o.h/2+e, cys=b*o.w/2+d*o.h/2+f, rad=sc*Math.max(o.w,o.h); if(cxs<-rad||cxs>vp.w+rad||cys<-rad||cys>vp.h+rad)return;
-    ctx.save(); ctx.transform(a,b,c,d,e,f); ctx.drawImage(o.img,0,0,o.w,o.h); ctx.restore(); });
+    var fa=1; if(st.art===2){ var dd=Math.hypot(cxs-vp.w/2,cys-vp.h/2), lim2=0.3*Math.min(vp.w,vp.h); fa=clamp(1.35-dd/lim2,0,1); if(fa<=0.01)return; }
+    ctx.save(); ctx.globalAlpha=0.34*dark*fa; ctx.transform(a,b,c,d,e,f); ctx.drawImage(o.img,0,0,o.w,o.h); ctx.restore(); });
   ctx.restore();
 }
+/* ---------- Messier photos: NASA / ESA Hubble Messier Catalog ---------- */
+var MPH=null, MPHI={}; fetch('messier/index.json').then(function(r){return r.json();}).then(function(d){MPH=d; dirty=true;}).catch(function(){});
+function mphImg(code){ if(!MPH||!MPH[code])return null; var im=MPHI[code]; if(!im){ im=MPHI[code]=new Image(); im.onload=function(){dirty=true;}; im.src='messier/'+code+'.webp'; } return im; }
 /* ---------- field-of-view frames (binoculars, telescope eyepieces, camera) ---------- */
-var FOVP=[null,{en:'Binoculars 10×50',fr:'Jumelles 10×50',d:6.5},{en:'Telescope · 25 mm eyepiece',fr:'Télescope · oculaire 25 mm',d:2.0},{en:'Telescope · 10 mm eyepiece',fr:'Télescope · oculaire 10 mm',d:0.8},{en:'Planets · 6 mm eyepiece',fr:'Planètes · oculaire 6 mm',d:0.35},{en:'Camera · 50 mm lens',fr:'Appareil photo · 50 mm',w:39.6,h:27}];
+var FOVP=[null,{en:'Binoculars 10×50',fr:'Jumelles 10×50',d:6.5},{en:'Telescope · 25 mm eyepiece',fr:'Télescope · oculaire 25 mm',d:2.0},{en:'Telescope · 10 mm eyepiece',fr:'Télescope · oculaire 10 mm',d:0.8},{en:'Planets · 6 mm eyepiece',fr:'Planètes · oculaire 6 mm',d:0.35},{en:'Camera · 50 mm lens',fr:'Appareil photo · 50 mm',w:39.6,h:27},{en:'Phone camera · main lens',fr:'Téléphone · objectif principal',w:65,h:49}];
 function drawFovFrame(vp){
   var o=FOVP[st.fovOv||0]; if(!o||st.cam||st.vr)return; var ppd=vp.flat?vp.ppd:vp.S*D2R, cx=vp.w/2, cy=vp.h/2, lab=o[st.lang==='fr'?'fr':'en'];
   ctx.save(); ctx.strokeStyle='rgba(240,157,81,.9)'; ctx.lineWidth=1.6; ctx.setLineDash([7,5]); ctx.beginPath(); var top;
@@ -1234,6 +1243,7 @@ function drawView(vp,idx,tt,collect){
       else if(mc==='nebula'){ctx.moveTo(px,py-rr2*1.2);ctx.lineTo(px+rr2*1.2,py);ctx.lineTo(px,py+rr2*1.2);ctx.lineTo(px-rr2*1.2,py);ctx.closePath();}
       else {ctx.arc(px,py,rr2,0,6.2832);}
       ctx.stroke();
+      if(MPH&&MPH[mm[0]]){ var ppdM=vp.flat?vp.ppd:vp.S*D2R, szp=MPH[mm[0]].s/60*ppdM, pa2=clamp((szp-26)/40,0,1); if(pa2>0){ var mi=mphImg(mm[0]); if(mi&&mi.complete&&mi.naturalWidth){ var Dm=clamp(szp,46,0.6*Math.min(vp.w,vp.h)); ctx.save(); ctx.globalAlpha=pa2*0.95; ctx.beginPath(); ctx.arc(px,py,Dm/2,0,6.2832); ctx.clip(); ctx.drawImage(mi,px-Dm/2,py-Dm/2,Dm,Dm); ctx.restore(); ctx.globalAlpha=1; ctx.strokeStyle='rgba(240,157,81,'+(0.6*pa2).toFixed(2)+')'; ctx.lineWidth=1.2; ctx.beginPath(); ctx.arc(px,py,Dm/2,0,6.2832); ctx.stroke(); } } }
       if(st.names&&(dsoCatOn?mm[4]<9:mm[4]<6.2)){ctx.fillStyle=dsoCatOn?CATC[mc]:'rgba(240,157,81,0.85)';ctx.font='600 9px Montserrat,sans-serif';var ml=mLabel(mm), mw=ctx.measureText(ml).width; if(lblOK(px+7,py-7,mw,11))ctx.fillText(ml,px+7*mk,py+3);}
       if(collect)hits.push({x:px,y:py,r:16,o:{kind:'dso',i:i},pri:2}); }
   }
@@ -1406,7 +1416,7 @@ function fillCard(){
   } else if(o.kind==='dso'){
     var m=SD.M[o.i]; name=mTitle(m); type=(isFr?SD.TYF:SD.TY)[m[3]]||''; try{var cd=A.Constellation(SD.M[o.i][5]/15,SD.M[o.i][6]);var ck=Object.keys(SD.CN).filter(function(k){return SD.CN[k][0]===cd.name||k===cd.symbol;})[0];type+=' · '+T('inc')+' '+(ck?SD.CN[ck][li]:cd.name);}catch(e){}
     stats=[[T('mag'),String(m[4])],[T('alt'),Math.round(aa[1])+'°'],[T('az'),Math.round(aa[0])+'° '+dirLetter(aa[0])]]; fact=m[2]||'';
-    var dc=document.createElement('canvas');dc.width=dc.height=168;dc.style.width=dc.style.height='84px';var g4=dc.getContext('2d');var gr=g4.createRadialGradient(84,84,0,84,84,60);gr.addColorStop(0,'rgba(240,157,81,.9)');gr.addColorStop(1,'rgba(240,157,81,0)');g4.fillStyle=gr;g4.fillRect(0,0,168,168);media.appendChild(dc);
+    if(MPH&&MPH[m[0]]){ var mimg=document.createElement('img'); mimg.alt=name; mimg.src='messier/'+m[0]+'.webp'; mimg.style.cssText='width:84px;height:84px;border-radius:50%;object-fit:cover'; var mw=document.createElement('div'); mw.appendChild(mimg); var mcr=document.createElement('small'); mcr.className='mcred'; mcr.textContent=T('phCred')+': '+MPH[m[0]].c; mw.appendChild(mcr); media.appendChild(mw); } else { var dc=document.createElement('canvas');dc.width=dc.height=168;dc.style.width=dc.style.height='84px';var g4=dc.getContext('2d');var gr=g4.createRadialGradient(84,84,0,84,84,60);gr.addColorStop(0,'rgba(240,157,81,.9)');gr.addColorStop(1,'rgba(240,157,81,0)');g4.fillStyle=gr;g4.fillRect(0,0,168,168);media.appendChild(dc); }
   } else if(o.kind==='iss'){
     var ip=issAt(issTime()); name=T('issName'); type=T('issType')+(ip?' · '+Math.round(ip.height)+' '+T('km')+' · '+(Math.round(ip.spd/100)*100).toLocaleString(isFr?'fr':'en')+' km/h':'');
     stats=[[T('alt'),Math.round(aa[1])+'°'],[T('az'),Math.round(aa[0])+'° '+dirLetter(aa[0])],[T('dist'),ip?Math.round(ip.range).toLocaleString(isFr?'fr':'en')+' '+T('km'):'--']];
@@ -1483,7 +1493,7 @@ cv.addEventListener('pointerup',upPtr); cv.addEventListener('pointercancel',upPt
 var gyroTarget=null, oriBound=false, gotAbs=false;
 function onOri(e){
   if(calOpen)calTrack(e);
-  if(e.webkitCompassAccuracy!=null&&(e.webkitCompassAccuracy<0||e.webkitCompassAccuracy>35)&&st.gyro&&!calShownAuto&&!calOpen){ calShownAuto=true; openCalib(); }
+  if(false){ calShownAuto=true; openCalib(); }
   if(!st.gyro)return; var a=e.alpha,b=e.beta,g=e.gamma; if(b==null||a==null)return;
   var al=a*D2R,be=b*D2R,ga=g*D2R, ca=Math.cos(al),sa=Math.sin(al),cb=Math.cos(be),sb=Math.sin(be),cg=Math.cos(ga),sg=Math.sin(ga);
   var d=[-(ca*sg+sa*sb*cg),-(sa*sg-ca*sb*cg),-(cb*cg)];            // camera (back of phone) direction, E,N,U
@@ -1513,9 +1523,9 @@ function calTrack(e){
   calLast=[a,b,g]; var p=Math.min(1,calAcc/1100); $('calfill').style.width=(p*100)+'%';
   if(p>=1){ $('clS').textContent=T('clOk'); $('calib').classList.add('ok'); if(!calTrack.done){ calTrack.done=true; setTimeout(closeCalib,1100); } }
 }
-function openCalib(needStart){ calAcc=0; calLast=null; calTrack.done=false; $('calib').classList.remove('ok'); $('calfill').style.width='0'; $('clS').textContent=needStart?'':T('clMot'); $('clSkip').textContent=T('clSkip'); $('clT').textContent=T('clT'); $('cmOn').textContent=needStart?T('cmTap'):T('cmOn'); $('calib').classList.toggle('tap',!!needStart); $('cl1').textContent=T('cl1'); $('cl2').textContent=T('cl2');
+function openCalib(needStart){ calAcc=0; calLast=null; calTrack.done=false; $('calib').classList.remove('ok'); $('calfill').style.width='0'; $('clS').textContent=needStart?'':T('clMot'); $('clSkip').textContent=T('clSkip'); $('clT').textContent=T('clT'); $('cl3')&&($('cl3').textContent=T('cl3')); $('cmOn').textContent=needStart?T('cmTap'):T('cmOn'); $('calib').classList.toggle('tap',!!needStart); $('cl1').textContent=T('cl1'); $('cl2').textContent=T('cl2');
   var d=$('clDone'); d.classList.add('pri'); d.textContent=needStart?T('clStart'):T('clDone');
-  d.onclick=needStart?function(){ enableGyro(function(ok){ if(ok){ compassView(); openCalib(false); } else closeCalib(); }); }:closeCalib;
+  d.onclick=needStart?function(){ enableGyro(function(ok){ if(ok)compassView(); closeCalib(); }); }:closeCalib;
   calOpen=true; $('calib').style.display='flex'; }
 function closeCalib(){ var was=calOpen; calOpen=false; $('calib').style.display='none'; calStore(1); if(was&&autoCompass.pend){ autoCompass.pend=false; setTimeout(afterIntro,400); } }
 /* load straight into compass mode, fully zoomed, then ask for a figure-8 calibration */
@@ -1524,7 +1534,7 @@ function compassView(){ st.fov=COMPASS_FOV; var pmz=minPitch(); if(st.pitch<pmz)
 function autoCompass(){ if(!AUTO_C||autoCompass.ran)return; autoCompass.ran=true; autoCompass.pend=true; compassView();
   var needTap=(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function');
   if(needTap){ openCalib(true); return; }       /* iPhone: permission needs a tap */
-  enableGyro(function(ok){ if(ok)openCalib(false); else { autoCompass.pend=false; afterIntro(); } }); }
+  enableGyro(function(ok){ autoCompass.pend=false; setTimeout(afterIntro,300); }); }
 function afterIntroGate(){ if(AUTO_C&&!autoCompass.ran){ autoCompass.wantIntro=true; return; } if(AUTO_C&&autoCompass.pend)return; afterIntro(); }
 function calibrate(){ enableGyro(function(ok){ if(ok)openCalib(); }); }
 function maybeCalib(){ if(!calStore()&&!calOpen){ openCalib(); } }
@@ -1563,7 +1573,7 @@ function updateReadout(){
 }
 $('lang').onclick=function(){st.lang=st.lang==='fr'?'en':'fr';applyLang();};
 $('bSouth').onclick=function(){ disableGyro(); look={t0:performance.now(),dur:600,y0:st.yaw,dy:((180-st.yaw+540)%360)-180,p0:st.pitch,dp:Math.max(42,minPitch())-st.pitch}; };
-$('bGyro').onclick=function(){ if(st.gyro){disableGyro();} else enableGyro(function(ok){ if(ok)maybeCalib(); }); };
+$('bGyro').onclick=function(){ if(st.gyro){disableGyro();} else enableGyro(function(ok){ if(ok)compassView(); }); };
 function locate(cb){ if(!navigator.geolocation){toast(T('locErr'));if(cb)cb(false);return;} navigator.geolocation.getCurrentPosition(function(p){ setObs(p.coords.latitude,p.coords.longitude,-new Date().getTimezoneOffset()/60,T('loc'),true); toast(T('loc')); if(cb)cb(true); },function(){toast(T('locErr'));if(cb)cb(false);},{timeout:8000}); }
 $('bLoc').onclick=function(){ openLoc(); };
 function setTime(ms,keepLive){ st.tMs=ms; if(!keepLive)st.live=false; st.anim=null; hideToast(); update(true); updateReadout(); }
@@ -1574,8 +1584,34 @@ $('bPlay').onclick=function(){st.play=!st.play;st.live=false;this.classList.togg
 $('tLines').onclick=function(){st.lines=!st.lines;this.classList.toggle('on',st.lines);dirty=true;};
 $('tNames').onclick=function(){st.names=!st.names;this.classList.toggle('on',st.names);dirty=true;};
 $('tGrid').onclick=function(){st.grid=!st.grid;this.classList.toggle('on',st.grid);dirty=true;};
-$('tCam').onclick=function(){ if(st.cam){stopCam();disableGyro();} else { startCam(function(ok){ if(ok){ enableGyro(function(g){ if(g)maybeCalib(); }); } }); } };
+$('tCam').onclick=function(){ if(st.cam){stopCam();disableGyro();} else { startCam(function(ok){ if(ok){ enableGyro(function(g){}); } }); } };
 $('cClose').onclick=function(){select(null);};
+/* ---------- right-side tool rail (always shown; fades while you read, back on touch) ---------- */
+var railT=null;
+function railWake(){ document.body.classList.remove('railidle'); clearTimeout(railT); railT=setTimeout(function(){ if(!$('rpop')||$('rpop').style.display!=='flex')document.body.classList.add('railidle'); },4500); }
+['pointerdown','touchstart'].forEach(function(ev){ document.addEventListener(ev,railWake,{passive:true,capture:true}); });
+function railSync(){ if(!$('rail'))return; [['rTon',tonightOpen],['rGyro',st.gyro],['rAtmo',st.atmo],['rNight',st.night],['rArt',!!st.art],['rFov',!!st.fovOv]].forEach(function(x){ $(x[0]).classList.toggle('on',!!x[1]); });
+  [].forEach.call(document.querySelectorAll('[data-rt]'),function(el){ el.textContent=T(el.getAttribute('data-rt')); }); }
+function rpopOpen(btn,html,bind){ var p=$('rpop'); if(p.style.display==='flex'&&p.dataset.k===btn.id){ rpopClose(); return; } p.dataset.k=btn.id; p.innerHTML=html; p.style.display='flex'; var r=btn.getBoundingClientRect(); p.style.top=Math.max(12,Math.min(innerHeight-p.offsetHeight-12,r.top-4))+'px'; bind(p); railWake(); }
+function rpopClose(){ var p=$('rpop'); if(p){ p.style.display='none'; p.dataset.k=''; } }
+function setArt(m){ st.art=m; $('vArt')&&$('vArt').classList.toggle('on',!!m); if(m&&!CFIG)toast(T('artLoad')); dirty=true; dirtyBG=true; railSync(); }
+function setFov(i){ st.fovOv=i-1; cycleFov(); railSync(); }
+if($('rail')){
+  $('rTon').onclick=function(){ rpopClose(); if(tonightOpen)closeTonight(); else openTonight(); railSync(); };
+  $('rGyro').onclick=function(){ rpopClose(); $('bGyro').click(); setTimeout(railSync,400); };
+  $('rAtmo').onclick=function(){ rpopClose(); $('vAtmo').click(); railSync(); };
+  $('rNight').onclick=function(){ rpopClose(); $('vNight').click(); railSync(); };
+  $('rArt').onclick=function(){ var L=[[0,T('artOff'),''],[1,T('artAll'),''],[2,T('artSel'),T('artSelD')]];
+    rpopOpen($('rArt'),'<h4>'+T('artH')+'</h4>'+L.map(function(x){return '<button data-m="'+x[0]+'" class="'+((st.art||0)===x[0]?'on':'')+'"><span>'+x[1]+'</span>'+(x[2]?'<small>'+x[2]+'</small>':'')+'</button>';}).join(''),
+      function(p){ [].forEach.call(p.querySelectorAll('[data-m]'),function(b){ b.onclick=function(){ setArt(+b.getAttribute('data-m')); rpopClose(); }; }); }); };
+  $('rFov').onclick=function(){ var li=st.lang==='fr'?'fr':'en';
+    rpopOpen($('rFov'),'<h4>'+T('fovH')+'</h4>'+FOVP.map(function(o,i){ return '<button data-i="'+i+'" class="'+((st.fovOv||0)===i?'on':'')+'"><span>'+(o?o[li]:T('artOff'))+'</span>'+(o?'<small>'+(o.d?fmtFov(o.d):fmtFov(o.w)+' × '+fmtFov(o.h))+'</small>':'')+'</button>'; }).join(''),
+      function(p){ [].forEach.call(p.querySelectorAll('[data-i]'),function(b){ b.onclick=function(){ setFov(+b.getAttribute('data-i')); rpopClose(); }; }); }); };
+  cv.addEventListener('pointerdown',rpopClose); setInterval(railSync,700); railSync(); railWake();
+}
+/* keep the screen awake while the sky map is open */
+var wakeL=null; function keepAwake(){ try{ if(!('wakeLock' in navigator)||document.visibilityState!=='visible'||wakeL)return; navigator.wakeLock.request('screen').then(function(l){ wakeL=l; l.addEventListener('release',function(){ wakeL=null; }); }).catch(function(){}); }catch(e){} }
+document.addEventListener('visibilitychange',keepAwake); document.addEventListener('pointerdown',keepAwake,{passive:true}); keepAwake();
 function zoomToSel(){ var o=st.sel; if(!o)return; st.zoomAnim=null;
   if(st.track&&st.fov<10){ st.track=false; st.zoomAnim={t0:performance.now(),dur:900,f0:st.fov,f1:Math.min(60,fovMaxFor(W,H))}; zoomBtn(); return; }
   var f1=2.5;
@@ -1585,7 +1621,7 @@ function zoomToSel(){ var o=st.sel; if(!o)return; st.zoomAnim=null;
   lookAt(o,f1); st.zoomAnim={t0:performance.now(),dur:1400,f0:st.fov,f1:f1}; st.track=o.kind!=='const'; zoomBtn(); }
 function zoomBtn(){ var z=$('cZoom'); if(!z)return; var out=st.track&&st.fov<10; z.setAttribute('aria-label',T(out?'zOut2':'zIn2')); z.innerHTML='<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2M8 11h6'+(out?'':'M11 8v6')+'"/></svg>'; }
 $('cZoom')&&($('cZoom').onclick=zoomToSel);
-$('vArt')&&($('vArt').onclick=function(){ st.art=!st.art; $('vArt').classList.toggle('on',st.art); if(st.art&&!CFIG)toast(T('artLoad')); dirty=true; dirtyBG=true; });
+$('vArt')&&($('vArt').onclick=function(){ st.art=st.art?0:1; $('vArt').classList.toggle('on',st.art); if(st.art&&!CFIG)toast(T('artLoad')); dirty=true; dirtyBG=true; });
 $('vFov')&&($('vFov').onclick=cycleFov);
 $('cGo').onclick=function(){ if(st.sel){ lookAt(st.sel); var p=selPos(st.sel); if(p&&p[2]<0)toast($('cname').textContent+' '+T('below')); } };
 $('toastSkip').onclick=function(){ var a=!!st.anim; if(st.anim){ st.tMs=st.anim.to; st.anim=null; update(true); } hideToast(); st.live=false; updateReadout(); if(a)setTimeout(autoCompass,200); };
@@ -1813,6 +1849,7 @@ function renderTonight(){
       var go=document.createElement('button'); go.className='go';
       var rn=document.createElement('div'); rn.className='rn'; var b1=document.createElement('b'); b1.textContent=candName(c); var s1=document.createElement('small'); s1.textContent=candSub(c); rn.appendChild(b1); rn.appendChild(s1);
       var rt=document.createElement('div'); rt.className='rt'; var b2=document.createElement('b'); b2.textContent=candWhen(c,tn); var s2=document.createElement('small'); s2.textContent=T('peak')+' '+Math.round(c.peak)+'° · '+fmtTime(c.peakT); rt.appendChild(b2); rt.appendChild(s2);
+      if(c.o.kind==='dso'&&MPH&&MPH[SD.M[c.o.i][0]]){ var th=document.createElement('img'); th.className='thumb'; th.alt=''; th.loading='lazy'; th.src='messier/'+SD.M[c.o.i][0]+'.webp'; go.appendChild(th); }
       go.appendChild(rn); go.appendChild(rt); go.onclick=function(){ goObj(c.o,c.peakT); };
       var lm=document.createElement('button'); lm.className='lm'; lm.textContent='i'; lm.title=T('learn'); lm.setAttribute('aria-label',T('learn')+' '+candName(c)); lm.onclick=function(){ openTalk(c.o); };
       row.appendChild(go); row.appendChild(lm); box.appendChild(row);
