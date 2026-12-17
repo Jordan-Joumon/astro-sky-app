@@ -1,0 +1,378 @@
+/* Astro Sky App V2 — shell, router and sky screens. Screens are the approved mockup boards, made live here. */
+(function () {
+  const S = window.Sky;
+  const view = document.getElementById('view');
+  const $ = (q, r = document) => r.querySelector(q);
+  const $$ = (q, r = document) => [...r.querySelectorAll(q)];
+  const cache = {};
+  const store = { get: (k, d) => { try { const v = localStorage.getItem('astro.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+                  set: (k, v) => { try { localStorage.setItem('astro.' + k, JSON.stringify(v)); } catch (e) {} } };
+
+  // ---------- text helpers: the boards carry sample values; we swap them for live ones ----------
+  function textNodes(root) { const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const out = []; let n; while ((n = w.nextNode())) if (n.nodeValue.trim()) out.push(n); return out; }
+  function txt(root, from, to, nth = 0) {
+    const hits = textNodes(root).filter(n => n.nodeValue.trim() === from);
+    const list = nth === 'all' ? hits : hits[nth] ? [hits[nth]] : [];
+    list.forEach(n => { n.nodeValue = n.nodeValue.replace(from, to == null ? '–' : String(to)); });
+    return list.length ? list[0].parentElement : null;
+  }
+  // replace a run of sample values in document order (grab all nodes first, then write)
+  function txtSeq(root, samples, values) {
+    const nodes = textNodes(root); let i = 0; const hits = [];
+    for (const n of nodes) { if (i < samples.length && n.nodeValue.trim() === samples[i]) { hits.push(n); i++; } }
+    hits.forEach((n, k) => n.nodeValue = n.nodeValue.replace(samples[k], values[k] == null ? '–' : String(values[k])));
+    return hits.length;
+  }
+  const findText = (root, t, nth = 0) => { const h = textNodes(root).filter(n => n.nodeValue.trim() === t); return h[nth] ? h[nth].parentElement : null; };
+  const findIncl = (root, t, nth = 0) => { const h = textNodes(root).filter(n => n.nodeValue.includes(t)); return h[nth] ? h[nth].parentElement : null; };
+  function itemOf(el, stop) { // climb to the repeated item that holds el
+    for (let e = el; e && e.parentElement && e !== stop; e = e.parentElement) {
+      const p = e.parentElement, sib = [...p.children].filter(c => c.tagName === e.tagName && (c.getAttribute('style') || '').slice(0, 24) === (e.getAttribute('style') || '').slice(0, 24));
+      if (sib.length >= 3) return e;
+    }
+    return null;
+  }
+  const onTap = (el, fn) => { const t = el && (el.closest('a,button,[role=button]') || el); if (t) t.addEventListener('click', e => { e.preventDefault(); fn(e); }); };
+  const bind = (root, key, v) => $$(`[data-b="${key}"]`, root).forEach(e => { e.textContent = v; });
+  function countUp(el, to, ms = 1400, fmt = v => Math.round(v)) { if (!el) return; const t0 = performance.now(); const f = t => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(to * e); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+
+  // ---------- toast and sheets ----------
+  let tt; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); }
+  const sheetEl = $('#sheet');
+  function sheet(html, onMount) { const c = $('.sheet-card', sheetEl); c.innerHTML = '<div class="grab"></div>' + html; sheetEl.hidden = false; onMount && onMount(c); return c; }
+  function closeSheet() { sheetEl.hidden = true; }
+  sheetEl.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeSheet(); });
+
+  // ---------- router ----------
+  const EXTERNAL = { Planets: 'explore/#planets', PlanetsLoading: 'explore/#planets', SkyMap: 'skymap/', SkyFind: 'skymap/', SkyNotVisible: 'skymap/', TonightNight: '#/Tonight' };
+  const ALIAS = { Me: 'Settings', ModMail: 'Forum', PushDiscussion: 'Forum', WebLink: 'Contest', Planet: 'Planets' };
+  const C = {}; // controllers
+  async function route() {
+    let name = (location.hash.match(/^#\/(\w+)/) || [])[1];
+    if (!name) name = store.get('onboarded', false) ? 'Tonight' : 'Main';
+    name = ALIAS[name] || name;
+    if (EXTERNAL[name] && !EXTERNAL[name].startsWith('#')) { location.href = EXTERNAL[name]; return; }
+    if (EXTERNAL[name]) { location.hash = EXTERNAL[name]; return; }
+    let html = cache[name];
+    if (!html) { const r = await fetch('screens/' + name + '.html'); if (!r.ok) { location.hash = '#/Tonight'; return; } html = cache[name] = await r.text(); }
+    view.innerHTML = html; window.scrollTo(0, 0);
+    const root = view.firstElementChild;
+    common(root, name);
+    try { await (C[name] && C[name](root, params())); } catch (e) { console.error(name, e); }
+  }
+  const params = () => Object.fromEntries(new URLSearchParams((location.hash.split('?')[1]) || ''));
+  addEventListener('hashchange', route);
+  function go(name, q) { location.hash = '#/' + name + (q ? '?' + new URLSearchParams(q) : ''); }
+
+  // ---------- shared behaviour on every screen ----------
+  function common(root, name) {
+    const loc = S.getLoc();
+    txt(root, 'Thu 3 Dec · 22:27', S.fmtHead(new Date()), 'all');
+    // location chip
+    $$('button', root).filter(b => b.textContent.trim() === 'Flic en Flac').forEach(b => {
+      const tn = textNodes(b).find(n => n.nodeValue.trim() === 'Flic en Flac'); if (tn) tn.nodeValue = short(loc.n);
+      b.addEventListener('click', placePicker);
+    });
+    // display mode
+    const grp = $('[aria-label="Display mode"]', root);
+    if (grp) {
+      const [std, nightB] = $$('button', grp);
+      const paint = () => { const n = document.body.classList.contains('night'); std.setAttribute('aria-pressed', !n); nightB.setAttribute('aria-pressed', n); std.style.background = n ? 'transparent' : '#F09D51'; nightB.style.background = n ? '#F09D51' : 'transparent'; };
+      std.onclick = () => { document.body.classList.remove('night'); store.set('night', false); paint(); };
+      nightB.onclick = () => { document.body.classList.add('night'); store.set('night', true); paint(); };
+      paint();
+    }
+    // switches: any label/row holding a 46x28 track toggles
+    $$('span[style*="width:46px;height:28px"]', root).forEach(tr => {
+      const row = tr.closest('label,a,div'); if (!row || row.dataset.sw) return; row.dataset.sw = 1; row.style.cursor = 'pointer';
+      row.addEventListener('click', e => { if (e.target.closest('a[href^="#/"]') && !e.target.closest('label')) return; e.preventDefault(); setSwitch(tr, !isOn(tr)); tr.dispatchEvent(new CustomEvent('sw', { bubbles: true, detail: isOn(tr) })); });
+    });
+    // dead sample links
+    $$('a[href="#"]', root).forEach(a => a.addEventListener('click', e => e.preventDefault()));
+    // tab bar: Explore points at the Moon tab (explore page)
+  }
+  const short = n => n.replace(/ \(Rodrigues\)$/, '');
+  const isOn = tr => /F09D51|240, 157, 81/.test(tr.style.background);
+  function setSwitch(tr, on) { tr.style.background = on ? '#F09D51' : 'rgba(196,200,210,.18)'; const k = tr.firstElementChild; if (k) { k.style.left = on ? '' : '3px'; k.style.right = on ? '3px' : ''; k.style.background = on ? '#FFFFFF' : '#C4C8D2'; } }
+
+  function placePicker() {
+    const loc = S.getLoc();
+    sheet(`<h3>Your observing place</h3><p>Sky times, weather and light pollution follow this place.</p>
+      <button class="sh-btn" data-gps>Use my location (GPS)</button>
+      <div style="margin-top:12px">${S.PLACES.map((p, i) => `<button class="sh-row" data-i="${i}">${p.n}<small>Bortle ${p.b}${p.n === loc.n ? ' · selected' : ''}</small></button>`).join('')}</div>`, c => {
+      $('[data-gps]', c).onclick = async () => { try { const v = await S.useGPS(); toast('Location: ' + v.n); closeSheet(); route(); } catch (e) { toast('Location is off. Allow it in your phone settings.'); } };
+      $$('[data-i]', c).forEach(b => b.onclick = () => { const p = S.PLACES[+b.dataset.i]; S.setLoc({ ...p, src: 'pick' }); closeSheet(); route(); });
+    });
+  }
+
+  // ---------- onboarding ----------
+  C.Main = root => {
+    const lang = $$('button', root).filter(b => /^(EN|FR)$/.test(b.textContent.trim()));
+    lang.forEach(b => b.onclick = () => toast(b.textContent.trim() === 'FR' ? 'Version française bientôt disponible' : 'English'));
+    const use = findText(root, 'Use my location'), choose = findText(root, 'Choose a place in Mauritius');
+    const done = () => { store.set('onboarded', true); go('Permissions'); };
+    use && use.closest('a,button').addEventListener('click', async e => { e.preventDefault(); try { await S.useGPS(); } catch (er) {} done(); });
+    onTap(choose, e => { store.set('onboarded', true); placePicker(); });
+  };
+  C.Permissions = root => {
+    const rows = ['Location', 'Notifications', 'Motion sensors', 'Camera'].map(t => { const el = findText(root, t); return el && el.closest('label'); });
+    const tracks = rows.map(r => r && $('span[style*="width:46px"]', r));
+    async function ask(i) {
+      try {
+        if (i === 0) await S.useGPS();
+        if (i === 1 && 'Notification' in window) await Notification.requestPermission();
+        if (i === 2 && window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission();
+        if (i === 3 && navigator.mediaDevices) { const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); s.getTracks().forEach(t => t.stop()); }
+        return true;
+      } catch (e) { return false; }
+    }
+    tracks.forEach((tr, i) => tr && tr.addEventListener('sw', async e => { if (e.detail && !(await ask(i))) { setSwitch(tr, false); toast('Permission declined. You can allow it later in Settings.'); } }));
+    const all = findText(root, 'Allow all'), not = findText(root, 'Not now');
+    all && all.closest('a').addEventListener('click', async e => { e.preventDefault(); for (let i = 0; i < 4; i++) if (tracks[i] && isOn(tracks[i])) await ask(i); store.set('perms', true); go('Tonight'); });
+    not && not.closest('a').addEventListener('click', () => store.set('perms', true));
+  };
+
+  // ---------- Tonight ----------
+  let wxCache = null;
+  async function wx(loc) { if (wxCache && wxCache.k === loc.n) return wxCache.d; try { const d = await S.weather(loc); wxCache = { k: loc.n, d }; return d; } catch (e) { return null; } }
+  // swap a sample planet picture for a live 3D render (Moon: realistic phase for tonight)
+  function livePlanet(im, name, css) {
+    const id = name.toLowerCase(), c = document.createElement('canvas');
+    c.setAttribute('style', im.getAttribute('style')); c.setAttribute('role', 'img'); c.setAttribute('aria-label', name);
+    if (id === 'moon') { MoonPhase.draw(c, S.A.MoonPhase(new Date()), css * 2).then(() => { c.style.width = c.style.height = Math.round(css * .76) + 'px'; c.style.margin = `-${Math.round(css * .38)}px 0 0 -${Math.round(css * .38)}px`; im.replaceWith(c); }); return; }
+    if (!window.MiniPlanets) { let n = 0; const w = () => window.MiniPlanets ? livePlanet(im, name, css) : (n++ < 40 && im.isConnected && setTimeout(w, 100)); w(); return; }
+    im.replaceWith(c); MiniPlanets.mount(c, id, css).then(ok => { if (!ok) c.replaceWith(im); });
+  }
+  const PIMG = {}; // planet artwork from the boards
+  C.Tonight = async root => {
+    const loc = S.getLoc(), now = new Date(), nt = S.night(loc, now);
+    txt(root, '18:42', S.fmtT(nt.sunset)); txt(root, '05:22', S.fmtT(nt.sunrise));
+    const w = await wx(loc); const span = w && nt.sunset && nt.sunrise ? S.between(w, nt.sunset, nt.sunrise) : [];
+    const cloud = span.length ? S.avg(span, 'cc') : null, rh = span.length ? S.avg(span, 'rh') : null, wind = span.length ? S.avg(span, 'wind') : null;
+    const sc = S.score({ cloud, moonIllum: nt.moon.illum, moonUpFrac: nt.moon.upFrac, darkH: nt.darkH, bortle: loc.b, rh });
+    countUp($('[data-b="score"]', root), sc);
+    txt(root, 'GREAT NIGHT', S.label(sc));
+    // best window: darkest, clearest 4–6 h stretch
+    let best = [nt.darkS, nt.darkE];
+    if (span.length && nt.darkS) { const dk = S.between(w, nt.darkS, nt.darkE); if (dk.length > 3) { let bi = 0, bv = 1e9; for (let i = 0; i + 3 < dk.length; i++) { const v = dk.slice(i, i + 4).reduce((s, x) => s + x.cc, 0); if (v < bv) { bv = v; bi = i; } } best = [dk[bi].t, new Date(dk[Math.min(dk.length - 1, bi + 5)].t)]; } }
+    txt(root, 'Best 22:00 – 04:00', `Best ${S.fmtT(best[0])} – ${S.fmtT(best[1])}`);
+    const arcBox = $('[data-arc]', root); if (arcBox && window.NightArc && nt.sunset && nt.sunrise) arcBox.innerHTML = NightArc.svg({ sunset: nt.sunset, sunrise: nt.sunrise, darkS: nt.darkS, darkE: nt.darkE, best, now });
+    // four stats
+    const stat = (from, v) => { const el = txt(root, from, v); return el; };
+    stat('18%', cloud == null ? '–' : Math.round(cloud) + '%');
+    stat('25%', Math.round(nt.moon.illum * 100) + '%');
+    stat('13', wind == null ? '–' : Math.round(wind));
+    stat('77', cloud == null ? '–' : S.clarity(cloud, rh || 70, 20000));
+    // next event chip
+    const vis = nt.planets.filter(p => p.visible);
+    const upcoming = [...nt.planets.filter(p => p.rise && p.rise > now).map(p => ({ n: p.name + ' rises', t: p.rise })), ...(nt.moon.rise && nt.moon.rise > now ? [{ n: 'Moon rises', t: nt.moon.rise }] : []), ...(nt.darkS && nt.darkS > now ? [{ n: 'Full darkness', t: nt.darkS }] : [])].sort((a, b) => a.t - b.t)[0];
+    if (upcoming) { const chipImg = $('img[alt="Jupiter"]', root); if (chipImg) { const body = upcoming.n.split(' ')[0]; if (body === 'Full') chipImg.parentElement.style.display = 'none'; else { chipImg.alt = body; livePlanet(chipImg, body, 34); } } const m = Math.round((upcoming.t - now) / 60e3); txt(root, 'Jupiter rises', upcoming.n); txt(root, 'in 1h 15', 'in ' + (m >= 60 ? Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') : m + ' min')); txt(root, '23:42', S.fmtT(upcoming.t)); }
+    // visible tonight carousel
+    const first = findText(root, 'Saturn'); const tpl = first && itemOf(first, root);
+    if (tpl) {
+      const list = tpl.parentElement; $$('img', list).forEach(im => { const it = itemOf(im, list) || im; const nm = textNodes(it).map(n => n.nodeValue.trim()).find(t => /^(Saturn|Jupiter|Mars|Moon|Neptune)$/.test(t)); if (nm) PIMG[nm] = im.getAttribute('src'); });
+      const items = [...vis.map(p => ({ n: p.name, alt: Math.round(p.best.alt) + '°', dir: S.dir(p.best.az), t: S.fmtT(p.best.t), img: PIMG[p.name] || 'explore/thumbs/' + p.name.toLowerCase() + '.webp' }))];
+      if (nt.moon.illum > 0.03) items.push({ n: 'Moon', alt: 'rise', dir: S.dir(S.horiz('Moon', nt.moon.rise || now, nt.obs).az), t: S.fmtT(nt.moon.rise), img: PIMG.Moon || 'explore/thumbs/moon.webp' });
+      const proto = tpl.cloneNode(true); [...list.children].filter(c => c.tagName === tpl.tagName).forEach(c => c.remove());
+      items.forEach(p => {
+        const el = proto.cloneNode(true); const tn = textNodes(el);
+        const set = (i, v) => { if (tn[i]) tn[i].nodeValue = v; };
+        // sample order in an item: name, alt, ·, dir, ·, time
+        const vals = tn.map(n => n.nodeValue.trim()); const iN = vals.findIndex(v => /^(Saturn|Jupiter|Mars|Moon|Neptune)$/.test(v));
+        set(iN, p.n); set(iN + 1, p.alt); set(iN + 3, p.dir); set(iN + 5, p.t);
+        const im = $('img', el); if (im) { const z = p.n === 'Saturn' ? 212 : 121; im.src = p.img; im.alt = p.n; Object.assign(im.style, { width: z + 'px', height: z + 'px', margin: `-${z / 2}px 0 0 -${z / 2}px` }); livePlanet(im, p.n, z); }
+        if (el.tagName === 'A') el.setAttribute('href', 'explore/#' + (p.n === 'Moon' ? 'moon' : 'planets/' + p.n.toLowerCase()));
+        list.appendChild(el);
+      });
+      if (!items.length) list.insertAdjacentHTML('beforeend', '<div class="empty-note">No bright planet is up tonight.</div>');
+    }
+    const ns = findText(root, 'Point your phone at the sky'); ns && ns.closest('a,div').addEventListener('click', () => location.href = 'skymap/');
+  };
+
+  // ---------- Moon ----------
+  const MU = 4 * 3600e3; // Mauritius is UTC+4 all year
+  const mLocal = d => { const t = new Date(d.getTime() + MU); return { y: t.getUTCFullYear(), m: t.getUTCMonth(), d: t.getUTCDate() }; };
+  const mAt = (y, m, d, h = 22) => new Date(Date.UTC(y, m, d, h) - MU);
+  const MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const MON3 = MON.map(x => x.slice(0, 3)), WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  let moonSel = null, moonView = null;
+  C.Moon = async root => {
+    const A = S.A, loc = S.getLoc(), obs = S.observer(loc);
+    const today = mLocal(new Date());
+    if (!moonSel) moonSel = today; if (!moonView) moonView = { y: moonSel.y, m: moonSel.m };
+    // main moon: swap the sample picture for a live, realistic render
+    const mainImg = $$('img[alt="Moon phase"]', root)[0];
+    const cv = document.createElement('canvas'); if (mainImg) { cv.setAttribute('style', mainImg.getAttribute('style')); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Moon phase'); mainImg.replaceWith(cv); }
+    const dot = $('.dotgo', root), ring = $('.ringdraw', root);
+    const nameEl = findText(root, 'Waning Crescent'), dayNode = textNodes(root).find(n => /day 24\.6 of 29\.5/.test(n.nodeValue));
+    const chips = ['01:21', 'Rise · Thu', '13:47', 'Set · Thu', '389k'].map(t => findText(root, t));
+    function showDay(sel) {
+      const at = mAt(sel.y, sel.m, sel.d), el = A.MoonPhase(at), il = A.Illumination('Moon', at).phase_fraction;
+      MoonPhase.draw(cv, el, 196 * (devicePixelRatio || 2));
+      if (dot) { dot.style.setProperty('--a', el.toFixed(1) + 'deg'); dot.style.transform = ''; }
+      if (ring) { ring.style.setProperty('--r', (el / 360 * 100).toFixed(1)); ring.setAttribute('stroke-dasharray', `${(el / 360 * 100).toFixed(1)} 100`); }
+      if (nameEl) nameEl.textContent = S.phaseName(el);
+      bind(root, 'lit', Math.round(il * 100));
+      if (dayNode) dayNode.nodeValue = dayNode.nodeValue.replace(/day [\d.]+ of 29\.5/, `day ${(el / 360 * 29.53).toFixed(1)} of 29.5`);
+      const d0 = mAt(sel.y, sel.m, sel.d, 0); let rise = null, set = null;
+      try { const r = A.SearchRiseSet('Moon', obs, +1, d0, 1); rise = r && r.date; } catch (e) {}
+      try { const r = A.SearchRiseSet('Moon', obs, -1, rise || d0, rise ? 1.1 : 1); set = r && r.date; } catch (e) {}
+      const wd = d => WD[new Date(d.getTime() + MU).getUTCDay()];
+      if (chips[0]) chips[0].textContent = rise ? S.fmtT(rise) : '—'; if (chips[1]) chips[1].textContent = rise ? 'Rise · ' + wd(rise) : 'No rise';
+      if (chips[2]) chips[2].textContent = set ? S.fmtT(set) : '—'; if (chips[3]) chips[3].textContent = set ? 'Set · ' + wd(set) : 'No set';
+      const km = S.horiz('Moon', at, obs).dist * 149597870.7; if (chips[4]) chips[4].textContent = Math.round(km / 1000) + 'k';
+    }
+    // four key phases of the month in view
+    const keys = $$('img[alt="Moon phase"]', root).slice(0, 4), keyDates = ['9 Dec', '17 Dec', '24 Dec', '30 Dec'].map(t => findText(root, t));
+    keys.forEach((im, i) => MoonPhase.url([0, 90, 180, 270][i], 96).then(u => im.src = u));
+    // calendar
+    const grid = (() => { const b = $('button[aria-label="1 December"]', root); return b && b.parentElement; })();
+    const proto = grid && $('button[aria-label="2 December"]', grid).cloneNode(true);
+    const title = findText(root, 'December 2026');
+    function quarters(y, m) {
+      const out = [null, null, null, null]; let q; try { q = A.SearchMoonQuarter(mAt(y, m, 1, 0)); } catch (e) { return out; }
+      for (let k = 0; k < 8 && q; k++) { const l = mLocal(q.time.date); if (l.m === m && l.y === y && !out[q.quarter]) out[q.quarter] = l; q = A.NextMoonQuarter(q); }
+      return out;
+    }
+    async function renderMonth() {
+      const { y, m } = moonView; if (title) title.textContent = `${MON[m]} ${y}`;
+      const qs = quarters(y, m);
+      // key phases: the next New, 1st Qtr, Full and Last Qtr from the selected day
+      const nx = [null, null, null, null]; try { let q = A.SearchMoonQuarter(mAt(moonSel.y, moonSel.m, moonSel.d, 0)); for (let k = 0; k < 6 && q; k++) { if (!nx[q.quarter]) nx[q.quarter] = mLocal(q.time.date); q = A.NextMoonQuarter(q); } } catch (e) {}
+      keyDates.forEach((e, i) => { if (e) e.textContent = nx[i] ? `${nx[i].d} ${MON3[nx[i].m]}` : '—'; });
+      if (!grid || !proto) return;
+      [...grid.children].filter(c => c.tagName === 'BUTTON' || (c.tagName === 'SPAN' && !c.textContent.trim())).forEach(c => c.remove());
+      const first = new Date(Date.UTC(y, m, 1)).getUTCDay(), lead = (first + 6) % 7, days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+      for (let i = 0; i < lead; i++) grid.appendChild(document.createElement('span'));
+      const marks = new Set([qs[0] && qs[0].d, qs[2] && qs[2].d]);
+      for (let d = 1; d <= days; d++) {
+        const b = proto.cloneNode(true), isSel = moonSel.y === y && moonSel.m === m && moonSel.d === d;
+        b.setAttribute('aria-label', `${d} ${MON[m]}`);
+        b.style.background = isSel ? 'rgba(240,157,81,.12)' : ''; b.style.borderColor = isSel ? 'rgba(240,157,81,.45)' : 'transparent';
+        const num = [...b.querySelectorAll('span')].pop(); num.textContent = d; num.style.color = isSel ? '#F09D51' : '#FFFFFF'; num.style.fontWeight = isSel ? 600 : 400;
+        const ph = b.querySelector('.mph'); const c = document.createElement('canvas'); c.style.cssText = 'width:20px;height:20px;display:block'; ph.replaceWith(c);
+        MoonPhase.draw(c, A.MoonPhase(mAt(y, m, d)), 60);
+        if (marks.has(d)) { const i = document.createElement('i'); i.style.cssText = 'position:absolute;bottom:3px;right:8px;width:5px;height:5px;border-radius:3px;background:#F09D51'; b.appendChild(i); }
+        b.addEventListener('click', e => { e.preventDefault(); moonSel = { y, m, d }; showDay(moonSel); renderMonth(); });
+        grid.appendChild(b);
+      }
+    }
+    onTap($('button[aria-label="Previous month"]', root), () => { moonView.m--; if (moonView.m < 0) { moonView.m = 11; moonView.y--; } renderMonth(); });
+    onTap($('button[aria-label="Next month"]', root), () => { moonView.m++; if (moonView.m > 11) { moonView.m = 0; moonView.y++; } renderMonth(); });
+    onTap(findText(root, 'Today'), () => { moonSel = mLocal(new Date()); moonView = { y: moonSel.y, m: moonSel.m }; showDay(moonSel); renderMonth(); });
+    await MoonPhase.ready; showDay(moonSel); renderMonth();
+  };
+
+  // ---------- Weather ----------
+  C.Weather = async root => {
+    const loc = S.getLoc(), now = new Date(), nt = S.night(loc, now), w = await wx(loc);
+    if (!w) { toast('Weather is offline. Showing the last sky data.'); return; }
+    const cur = w.reduce((a, b) => Math.abs(b.t - now) < Math.abs(a.t - now) ? b : a);
+    const cond = cur.cc < 20 ? 'Clear' : cur.cc < 50 ? 'Partly' : cur.cc < 80 ? 'Cloudy' : 'Overcast';
+    txt(root, 'Clear', cond); txt(root, '18% cloud · 22°C', `${Math.round(cur.cc)}% cloud · ${Math.round(cur.temp)}°C`);
+    const night = nt.sunset && nt.sunrise ? S.between(w, nt.sunset, nt.sunrise) : [cur];
+    const rh = S.avg(night, 'rh'), wind = S.avg(night, 'wind'), cc = S.avg(night, 'cc');
+    bind(root, 'seeing', S.seeing(wind, rh));
+    txt(root, '77', S.clarity(cc, rh, cur.vis)); txt(root, '85%', Math.round(rh) + '%'); txt(root, '13', Math.round(wind)); txt(root, 'Med', S.dewRisk(cur.temp, cur.dew));
+    // next 7 nights
+    const sample = ['Thu', '86', 'Fri', '49', 'Sat', '40', 'Sun', '70', 'Mon', '66', 'Tue', '69', 'Wed', '70'], vals = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(now.getTime() + i * 864e5), n2 = S.night(loc, d), sp = n2.sunset && n2.sunrise ? S.between(w, n2.sunset, n2.sunrise) : [];
+      const s2 = sp.length ? S.score({ cloud: S.avg(sp, 'cc'), moonIllum: n2.moon.illum, moonUpFrac: n2.moon.upFrac, darkH: n2.darkH, bortle: loc.b, rh: S.avg(sp, 'rh') }) : '–';
+      vals.push(S.fmtDay(d), s2);
+    }
+    txtSeq(root, sample, vals);
+    txt(root, '5', String(loc.b));
+    // cloud layers
+    txt(root, '30%', Math.round(S.avg(night, 'hi')) + '%'); txt(root, '5%', Math.round(S.avg(night, 'mid')) + '%'); txt(root, '6%', Math.round(S.avg(night, 'lo')) + '%');
+    // twilight
+    const T = S.fmtT, tw = nt.tw;
+    txt(root, '7h 50', `${Math.floor(nt.darkH)}h ${String(Math.round(nt.darkH % 1 * 60)).padStart(2, '0')}`);
+    [['18:12–18:42', `${T(tw.goldE)}–${T(nt.sunset)}`], ['05:22–06:02', `${T(nt.sunrise)}–${T(tw.goldM)}`], ['18:42–19:11', `${T(nt.sunset)}–${T(tw.civilE)}`], ['05:02–05:22', `${T(tw.civilM)}–${T(nt.sunrise)}`],
+     ['19:11–19:42', `${T(tw.civilE)}–${T(tw.nautE)}`], ['04:29–05:02', `${T(tw.nautM)}–${T(tw.civilM)}`], ['19:42–20:12', `${T(tw.nautE)}–${T(tw.astroE)}`], ['04:02–04:29', `${T(tw.astroM)}–${T(tw.nautM)}`]].forEach(([a, b]) => txt(root, a, b));
+    txt(root, '18:42', T(nt.sunset), 'all'); txt(root, '05:22', T(nt.sunrise), 'all'); txt(root, '20:12', T(nt.darkS), 'all'); txt(root, '04:02', T(nt.darkE), 'all');
+    txt(root, 'Open-Meteo · updated 22:15', 'Open-Meteo · updated ' + T(new Date()));
+  };
+
+  // ---------- Milky Way ----------
+  C.MilkyWay = root => {
+    const loc = S.getLoc(), now = new Date(), c = S.coreNight(loc, now), T = S.fmtT;
+    const up = c.best.alt > 5;
+    txt(root, '01:00', up ? T(c.best.t) : '–', 0);
+    txt(root, '46°', up ? Math.round(c.best.alt) + '°' : 'below');
+    txt(root, 'ESE', up ? S.dir(c.best.az) : '–', 0); txt(root, '111°', up ? Math.round(c.best.az) + '°' : '');
+    txt(root, '0%', Math.round(c.nt.moon.illum * 100) + '%');
+    txt(root, 'Perfect night · 100%', up ? 'Core up tonight' : 'Core down tonight');
+    txt(root, 'Fri 17 Apr', S.fmtDate(now, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', ''));
+    if (!up) { // when does the core return to a dark sky?
+      let back = null; for (let k = 3; k < 240 && !back; k += 3) { const d = new Date(now.getTime() + k * 864e5), c2 = S.coreNight(loc, d); if (c2.best.alt > 20) back = c2; }
+      const core = findText(root, 'CORE AT'); core && (core.textContent = 'CORE BACK FROM');
+      if (back) { txt(root, '–', S.fmtDate(back.best.t, { day: 'numeric', month: 'short' }), 0); txt(root, 'below', Math.round(back.best.alt) + '°'); txt(root, '–', S.dir(back.best.az), 0); }
+    }
+    const open = findText(root, 'Open in Sky Map'); onTap(open, e => { location.href = 'skymap/?q=Sagittarius'; });
+  };
+
+  // ---------- Events ----------
+  C.Events = root => {
+    const loc = S.getLoc(), now = new Date(), ev = S.events(loc, now, 10);
+    const hi = ev.find(e => e.kind === 'meteor') || ev[0];
+    if (hi) {
+      txt(root, 'Geminids', hi.name);
+      txt(root, 'Peak night Sun 13 → Mon 14 Dec', 'Peak ' + S.fmtDate(hi.date, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', ''));
+      bind(root, 'days', Math.max(0, Math.ceil((hi.date - now) / 864e5)));
+      txt(root, '72', hi.score); txt(root, 'Good from Flic en Flac', (hi.score >= 60 ? 'Good' : hi.score >= 30 ? 'Fair' : 'Poor') + ' from ' + short(loc.n));
+      const card = findText(root, 'NEXT HIGHLIGHT'); card && card.closest('div[style*="border-radius"]') && card.closest('div[style*="border-radius"]').addEventListener('click', () => go('EventDetail', { i: ev.indexOf(hi) }));
+    }
+    // list rows: clone the "New Moon" row
+    const first = findText(root, 'New Moon'); const tpl = first && itemOf(first, root);
+    if (tpl) {
+      const list = tpl.parentElement, proto = tpl.cloneNode(true);
+      [...list.children].filter(c => c.tagName === tpl.tagName && (c.getAttribute('style') || '').slice(0, 24) === (tpl.getAttribute('style') || '').slice(0, 24)).forEach(c => c.remove());
+      const anchor = list.lastElementChild;
+      ev.filter(e => e !== hi).slice(0, 7).forEach((e, i) => {
+        const el = proto.cloneNode(true), tn = textNodes(el), v = tn.map(n => n.nodeValue.trim());
+        // sample: Wed | 9 | Dec | New Moon | Darkest nights | 95
+        const sub = e.kind === 'newmoon' ? 'Darkest nights' : e.kind === 'fullmoon' ? 'Rises ' + S.fmtT(S.night(loc, e.date).moon.rise) : e.kind === 'meteor' ? (e.score > 40 ? 'Good from here' : 'Low radiant from here') : e.kind === 'lunar' ? (e.visible ? 'Visible from Mauritius' : 'Not visible from here') : 'Use a solar filter';
+        const vals = [S.fmtDay(e.date), S.fmtDate(e.date, { day: 'numeric' }), S.fmtDate(e.date, { month: 'short' }), e.name, sub, String(e.score)];
+        tn.slice(0, 6).forEach((n, k) => n.nodeValue = vals[k]);
+        el.style.cursor = 'pointer'; el.addEventListener('click', ev2 => { if (ev2.target.closest('button')) { ev2.preventDefault(); toast('Reminder set for ' + e.name); return; } go('EventDetail', { i: ev.indexOf(e) }); });
+        list.insertBefore(el, anchor && anchor.tagName !== tpl.tagName ? anchor : null);
+      });
+    }
+  };
+  C.EventDetail = (root, q) => {
+    const loc = S.getLoc(), ev = S.events(loc, new Date(), 10), e = ev[+q.i || 0] || ev[0]; if (!e) return;
+    txt(root, 'Geminids', e.name);
+    txt(root, 'Meteor shower · Sun 13 → Mon 14 Dec', ({ meteor: 'Meteor shower', newmoon: 'Moon phase', fullmoon: 'Moon phase', lunar: 'Lunar eclipse', solar: 'Solar eclipse' })[e.kind] + ' · ' + S.fmtDate(e.date, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', ''));
+    countUp($('[data-b="score"]', root), e.score);
+    txt(root, 'Good from Flic en Flac', (e.score >= 60 ? 'Good' : e.score >= 30 ? 'Fair' : 'Poor') + ' from ' + short(loc.n));
+    txt(root, 'Bortle 5 · Flic en Flac', `Bortle ${loc.b} · ${short(loc.n)}`);
+    const nt = S.night(loc, e.date); txt(root, 'Full dark 20:12 – 04:02', `Full dark ${S.fmtT(nt.darkS)} – ${S.fmtT(nt.darkE)}`);
+    txt(root, '19% crescent, sets 22:05', `${Math.round(nt.moon.illum * 100)}% ${nt.moon.name.toLowerCase()}, sets ${S.fmtT(nt.moon.set)}`);
+    if (!e.zhr) txt(root, 'About 35 meteors an hour here, 75 at a dark site', ({ newmoon: 'No moonlight: the darkest nights of the month for faint stars and the Milky Way', fullmoon: 'The Moon rises at sunset and lights the whole night', lunar: e.visible ? 'Visible from Mauritius: the Moon passes through Earth\'s shadow' : 'Below the horizon from Mauritius at maximum', solar: 'Use a certified solar filter, never look directly at the Sun' })[e.kind] || '');
+    if (e.zhr) txt(root, 'About 35 meteors an hour here, 75 at a dark site', `About ${Math.round(e.zhr * e.score / 100 * (1 - (loc.b - 1) / 10))} meteors an hour here, ${Math.round(e.zhr * e.score / 100)} at a dark site`);
+    const back = $('a[href="#/Events"]', root) || $('a', root);
+    const rem = findText(root, 'Remind me'); onTap(rem, ev2 => { remind(e); });
+    const cal = findText(root, 'Add to my calendar'); onTap(cal, ev2 => { ics(e); });
+    const sh = findText(root, 'Share with friends'); onTap(sh, ev2 => { share(e.name + ' from Mauritius', 'Score ' + e.score + ' in Astro Sky App'); });
+    const sm = findText(root, 'Show the radiant in Sky Map'); onTap(sm, ev2 => { location.href = 'skymap/'; });
+  };
+  function remind(e) { if ('Notification' in window && Notification.permission !== 'granted') Notification.requestPermission(); const r = store.get('reminders', []); r.push({ n: e.name, t: +e.date }); store.set('reminders', r); toast('We will remind you on the day'); }
+  function ics(e) {
+    const d = new Date(e.date), z = x => x.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+    const body = `BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//Astro Mauritius//Astro Sky App//EN\nBEGIN:VEVENT\nUID:${+d}@astromauritius.com\nDTSTAMP:${z(new Date())}\nDTSTART:${z(new Date(+d - 3600e3))}\nDTEND:${z(new Date(+d + 3600e3))}\nSUMMARY:${e.name} · Astro Sky App\nEND:VEVENT\nEND:VCALENDAR`;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'text/calendar' })); a.download = e.name.replace(/\W+/g, '-') + '.ics'; a.click();
+  }
+  async function share(title, text, url = 'https://www.astromauritius.com') { try { if (navigator.share) await navigator.share({ title, text, url }); else { await navigator.clipboard.writeText(text + ' ' + url); toast('Link copied'); } } catch (e) {} }
+
+  // ---------- Weather sub-pages ----------
+  C.LightMap = root => { const loc = S.getLoc(); txt(root, '5', String(loc.b), 0); txt(root, 'Flic en Flac · Suburban sky', `${short(loc.n)} · ${['', 'Excellent dark', 'Truly dark', 'Rural', 'Rural/suburban', 'Suburban', 'Bright suburban', 'Suburban/urban', 'City', 'Inner city'][loc.b]} sky`); };
+  C.ClearSky = root => { const b = findText(root, 'Clear here'); onTap(b, e => { window.Community ? Community.report('clear') : toast('Thanks! Report sent'); }); const c = findText(root, 'Cloudy'); c && c.closest('a,button') && c.closest('a,button').addEventListener('click', e => { e.preventDefault(); window.Community ? Community.report('cloudy') : toast('Thanks! Report sent'); }); };
+
+  // ---------- legal / about ----------
+  C.Legal = C.Privacy = C.Credits = C.About = root => { $$('a[href="#"]', root).forEach(a => { const t = a.textContent; if (/full Privacy/i.test(t)) a.href = 'https://www.astromauritius.com/app/privacy/'; if (/full Terms/i.test(t)) a.href = 'https://www.astromauritius.com/app/terms/'; if (/delete-account/.test(t)) a.href = 'https://www.astromauritius.com/delete-account/'; if (a.href.includes('astromauritius')) a.target = '_blank'; }); };
+
+  window.App = { $, $$, txt, findText, findIncl, itemOf, textNodes, bind, toast, sheet, closeSheet, go, route, store, C, countUp, setSwitch, isOn, share, short };
+  if (store.get('night', false)) document.body.classList.add('night');
+  addEventListener('DOMContentLoaded', () => setTimeout(route, 0));
+})();
