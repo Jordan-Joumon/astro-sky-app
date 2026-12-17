@@ -1,0 +1,194 @@
+/* Astro Sky App V2 — makes the remaining display-only controls work (loaded after app.js and community.js). */
+(function () {
+  const A = window.App, S = window.Sky, { $, $$, txt, findText, textNodes, toast, sheet, closeSheet, go, store, C } = A;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const wrap = (name, fn) => { const orig = C[name]; C[name] = async (root, q) => { if (orig) await orig(root, q); try { await fn(root, q || {}); } catch (e) { console.error('wire', name, e); } }; };
+  const tap = (el, fn) => { if (!el) return; el.style.cursor = 'pointer'; el.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); fn(e); }); };
+  const btnOf = el => el && (el.closest('a,button,[role=button]') || el);
+  const MU = 4 * 3600e3, dayKey = d => new Date(d.getTime() + MU).toISOString().slice(0, 10);
+
+  // ---------- reminders (stored on this phone; shown in the bell; alert when the app is open; add to calendar) ----------
+  const rem = { all: () => store.get('reminders', []), save: v => store.set('reminders', v) };
+  function ics(name, date, note) {
+    const f = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    const s = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Astro Mauritius//Astro Sky App//EN', 'BEGIN:VEVENT', 'UID:' + Date.now() + '@astromauritius.com', 'DTSTAMP:' + f(new Date()),
+      'DTSTART:' + f(date), 'DTEND:' + f(new Date(date.getTime() + 3600e3)), 'SUMMARY:' + name, 'DESCRIPTION:' + (note || 'Reminder from Astro Sky App'),
+      'BEGIN:VALARM', 'TRIGGER:-PT1H', 'ACTION:DISPLAY', 'DESCRIPTION:' + name, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([s], { type: 'text/calendar' })); a.download = name.replace(/[^\w ]+/g, '') + '.ics'; a.click();
+  }
+  async function remind(name, date, note) {
+    const list = rem.all(); if (list.some(r => r.name === name && r.t === +date)) { toast('Reminder already set'); return; }
+    list.push({ name, t: +date, note }); rem.save(list);
+    try { if ('Notification' in window && Notification.permission === 'default') await Notification.requestPermission(); } catch (e) {}
+    sheet(`<h3>Reminder set</h3><p><b>${esc(name)}</b><br>${esc(S.fmtDate(date, { weekday: 'long', day: 'numeric', month: 'long' }))} · ${S.fmtT(date)}</p>
+      <p>We'll remind you in the app. Add it to your phone calendar to get an alert even when the app is closed.</p>
+      <button class="sh-btn" data-cal>Add to my calendar</button><button class="sh-row" data-close>Done</button>`, c => { $('[data-cal]', c).onclick = () => { ics(name, date, note); closeSheet(); }; });
+  }
+  function checkDue() { // alert for reminders due within the hour while the app is open
+    const now = Date.now(); let list = rem.all(), changed = false;
+    list.forEach(r => { if (!r.done && r.t - now < 3600e3 && r.t > now - 3 * 3600e3) { r.done = true; changed = true;
+      try { if ('Notification' in window && Notification.permission === 'granted') navigator.serviceWorker && navigator.serviceWorker.ready.then(reg => reg.showNotification(r.name, { body: 'Starts at ' + S.fmtT(new Date(r.t)), icon: 'icons/icon-192.png', badge: 'icons/icon-192.png' })); } catch (e) {}
+      toast(r.name + ' · ' + S.fmtT(new Date(r.t))); } });
+    list = list.filter(r => r.t > now - 2 * 864e5); if (changed || list.length !== rem.all().length) rem.save(list);
+  }
+  setInterval(checkDue, 60e3); setTimeout(checkDue, 4000);
+  window.Reminders = { remind, all: rem.all };
+
+  // ---------- bell: notifications sheet on every screen ----------
+  function bell() {
+    const list = rem.all().filter(r => r.t > Date.now() - 864e5).sort((a, b) => a.t - b.t);
+    sheet(`<h3>Notifications</h3>${list.length ? list.map((r, i) => `<div class="sh-row" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${esc(r.name)}<small>${esc(S.fmtDate(new Date(r.t), { weekday: 'short', day: 'numeric', month: 'short' }))} · ${S.fmtT(new Date(r.t))}</small></span><button data-x="${i}" aria-label="Remove reminder" style="color:#F09D51;font-size:12px">Remove</button></div>`).join('') : '<p>No reminders yet. Tap “Notify me” on an event to add one.</p>'}
+      <button class="sh-btn" data-set>Notification settings</button>`, c => {
+      $$('[data-x]', c).forEach(b => b.onclick = () => { const r = list[+b.dataset.x]; rem.save(rem.all().filter(x => !(x.name === r.name && x.t === r.t))); closeSheet(); bell(); });
+      $('[data-set]', c).onclick = () => { closeSheet(); go('Settings'); };
+    });
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('[aria-label="Notifications"]'); if (!b || !e.target.closest('#view')) return; e.preventDefault(); e.stopImmediatePropagation(); bell(); }, true);
+
+  // ---------- Weather: night bars and the twilight "?" buttons ----------
+  const TERMS = {
+    'Golden hour': 'The hour around sunset and sunrise when sunlight is low, warm and soft. Best for landscapes, not for stars.',
+    'Blue hour': 'Just after sunset and before sunrise, when the sun is 4° to 6° below the horizon. The sky turns deep blue; the brightest planets and stars appear.',
+    'Civil twilight': 'Sun 0° to 6° below the horizon. Still light enough to see the landscape without a torch.',
+    'Nautical twilight': 'Sun 6° to 12° below the horizon. The horizon fades; bright stars and constellations are easy to see.',
+    'Astronomical twilight': 'Sun 12° to 18° below the horizon. The sky looks dark to the eye, but faint light still hides the faintest objects.',
+    'Full darkness': 'Sun more than 18° below the horizon. The sky is as dark as it gets: the best time for the Milky Way, galaxies and nebulae.'
+  };
+  wrap('Weather', async root => {
+    $$('button[aria-label^="What is"]', root).forEach(b => { const term = b.getAttribute('aria-label').replace(/^What is /, '').replace(/\?$/, ''); tap(b, () => sheet(`<h3>${esc(term)}</h3><p>${esc(TERMS[term] || '')}</p><button class="sh-btn" data-close>Got it</button>`)); });
+    const loc = S.getLoc(); let w = null; try { w = await S.weather(loc); } catch (e) {}
+    const days = $$('button', root).filter(b => /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s*(\d+|–)$/.test(b.textContent.replace(/\s+/g, ' ').trim()));
+    days.forEach((b, i) => tap(b, () => {
+      const d = new Date(Date.now() + i * 864e5), nt = S.night(loc, d), sp = w && nt.sunset && nt.sunrise ? S.between(w, nt.sunset, nt.sunrise) : [];
+      const cc = sp.length ? Math.round(S.avg(sp, 'cc')) : null, rh = sp.length ? S.avg(sp, 'rh') : null;
+      const sc = sp.length ? S.score({ cloud: cc, moonIllum: nt.moon.illum, moonUpFrac: nt.moon.upFrac, darkH: nt.darkH, bortle: loc.b, rh }) : null;
+      const vis = nt.planets.filter(p => p.visible).map(p => p.name).join(', ') || 'No bright planet';
+      sheet(`<h3>${esc(S.fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long' }))}</h3>
+        <p style="font-size:30px;font-weight:700;color:#F09D51;margin:6px 0">${sc == null ? '–' : sc}<small style="font-size:13px;color:#C4C8D2;font-weight:500"> ${sc == null ? 'No forecast yet' : S.label(sc).toLowerCase()}</small></p>
+        <div class="sh-row">Cloud<small>${cc == null ? 'No forecast yet' : cc + '% on average overnight'}</small></div>
+        <div class="sh-row">Moon<small>${Math.round(nt.moon.illum * 100)}% lit · ${nt.moon.name}</small></div>
+        <div class="sh-row">Full darkness<small>${nt.darkS ? S.fmtT(nt.darkS) + ' – ' + S.fmtT(nt.darkE) : 'None tonight'}</small></div>
+        <div class="sh-row">Planets up<small>${esc(vis)}</small></div>
+        <button class="sh-btn" data-close>Close</button>`);
+    }));
+  });
+
+  // ---------- Milky Way: date, time cards, photo settings ----------
+  const shape = alt => alt < 25 ? 'Rising low' : alt < 60 ? 'Diagonal' : 'Overhead arch';
+  wrap('MilkyWay', async (root, q) => {
+    const loc = S.getLoc(), base = q.d ? new Date(q.d + 'T18:00:00+04:00') : new Date(), c = S.coreNight(loc, base), T = S.fmtT;
+    // date chip → pick another night
+    const dEl = $$('button', root).find(b => /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} [A-Z][a-z]{2}$/.test(b.textContent.replace(/\s+/g, ' ').trim()));
+    if (dEl) { if (q.d) { const tn = textNodes(dEl); const lab = S.fmtDate(base, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', ''); if (tn.length === 1) tn[0].nodeValue = lab; } tap(dEl, () => {
+      const rows = []; for (let k = 0; k < 30; k++) { const d = new Date(Date.now() + k * 864e5), cn = S.coreNight(loc, d), ok = cn.best.alt > 5; rows.push({ d, alt: ok ? Math.round(cn.best.alt) : null, t: ok ? cn.best.t : null, m: Math.round(cn.nt.moon.illum * 100) }); }
+      sheet(`<h3>Choose a night</h3><p>Core height at its best, and how much Moon.</p>${rows.map((r, i) => `<button class="sh-row" data-k="${i}">${esc(S.fmtDate(r.d, { weekday: 'short', day: 'numeric', month: 'short' }))}<small>${r.alt == null ? 'Core not up in the dark' : 'Core ' + r.alt + '° at ' + T(r.t)} · Moon ${r.m}%</small></button>`).join('')}`,
+        cc => $$('[data-k]', cc).forEach(b => b.onclick = () => { closeSheet(); go('MilkyWay', { d: dayKey(rows[+b.dataset.k].d) }); }));
+    }); }
+    // three time cards
+    const cards = $$('button', root).filter(b => /^(\d\d:\d\d)\s*(Rising low|Diagonal|Overhead arch)$/.test(b.textContent.replace(/\s+/g, ' ').trim()));
+    let night = c; if (!(night.best.alt > 8)) { for (let k = 1; k < 240; k++) { const c2 = S.coreNight(loc, new Date(base.getTime() + k * 864e5)); if (c2.best.alt > 20) { night = c2; break; } } }
+    const nightLabel = night === c ? '' : ' on ' + S.fmtDate(night.best.t, { day: 'numeric', month: 'short' });
+    const up = night.samples.filter(s => s.alt > 8 && (!night.nt.darkS || (s.t >= new Date(night.nt.darkS.getTime() - 3600e3) && s.t <= new Date(night.nt.darkE.getTime() + 3600e3))));
+    const imgs = {}; cards.forEach(b => { const lab = b.textContent.match(/(Rising low|Diagonal|Overhead arch)/)[1]; imgs[lab] = $('img', b) && $('img', b).getAttribute('src'); });
+    let picks = [];
+    if (up.length >= 3) picks = [up[0], night.best.t ? night.best : up[Math.floor(up.length / 2)], up[up.length - 1]];
+    else if (up.length) picks = up;
+    const altEl = findText(root, c.best.alt > 5 ? Math.round(c.best.alt) + '°' : 'below'), dirEl = findText(root, c.best.alt > 5 ? S.dir(c.best.az) : '–');
+    cards.forEach((b, i) => {
+      const p = picks[i], tm = b.querySelector('span span span') || textNodes(b)[0].parentElement, lab = textNodes(b)[1];
+      if (!p) { b.style.opacity = '.35'; b.disabled = true; return; }
+      const tn = textNodes(b); tn[0].nodeValue = T(p.t); tn[1].nodeValue = shape(p.alt);
+      const im = $('img', b); if (im && imgs[shape(p.alt)]) im.src = imgs[shape(p.alt)];
+      tap(b, () => {
+        cards.forEach(x => { const f = $('span', x); if (f) { f.style.outline = x === b ? '2px solid #F09D51' : '1px solid rgba(196,200,210,.14)'; f.style.outlineOffset = x === b ? '2px' : '0'; } const t0 = textNodes(x)[0]; t0 && (t0.parentElement.style.color = x === b ? '#F09D51' : '#FFFFFF'); });
+        if (night === c) { if (altEl) altEl.textContent = Math.round(p.alt) + '°'; if (dirEl) dirEl.textContent = S.dir(p.az); }
+        toast(`${T(p.t)}${nightLabel}: core ${Math.round(p.alt)}° high, towards ${S.dir(p.az)}`);
+      });
+    });
+    // photo settings
+    const ps = findText(root, 'Photo settings'); tap(btnOf(ps), () => sheet(`<h3>Photo settings</h3><p>For the Milky Way core from ${esc(A.short(loc.n))}.</p>
+      <div class="sh-row">Camera on a tripod<small>Manual mode · RAW · 2 s timer or remote</small></div>
+      <div class="sh-row">Lens<small>Widest you have (14–24 mm), aperture wide open (f/1.8–f/2.8)</small></div>
+      <div class="sh-row">Shutter<small>500 ÷ focal length: 25 s at 20 mm on full frame (15 s on APS-C)</small></div>
+      <div class="sh-row">ISO<small>3200 to 6400 · white balance 3800–4200 K</small></div>
+      <div class="sh-row">Focus<small>Manual, on a bright star in live view, zoomed in</small></div>
+      <div class="sh-row">Phone<small>Night mode on, phone on a support, 10–30 s exposure</small></div>
+      <button class="sh-btn" data-close>Got it</button>`));
+  });
+
+  // ---------- Events: filter chips and Notify me ----------
+  const KIND = { Moon: ['newmoon', 'fullmoon', 'moon'], Meteors: ['meteor'], Eclipses: ['eclipse', 'solar', 'lunar'], Comets: ['comet'], Planets: ['planet', 'opposition', 'conjunction'] };
+  wrap('Events', async root => {
+    const loc = S.getLoc(), ev = S.events(loc, new Date(), 30);
+    const chips = $$('button', root).filter(b => ['All', 'Moon', 'Meteors', 'Eclipses', 'Comets', 'Planets'].includes(b.textContent.trim()));
+    const rows = () => $$('[data-ev]', root), hi = ev.find(e => e.kind === 'meteor') || ev[0];
+    const hiBtn = $$('button', root).find(b => /Notify me/.test(b.textContent) && !b.closest('[data-ev]')); if (hiBtn && hi) tap(hiBtn, () => remind(hi.name, hi.date, 'Peak night'));
+    chips.forEach(b => tap(b, () => {
+      const k = b.textContent.trim();
+      chips.forEach(x => { const on = x === b; x.style.background = on ? '#F09D51' : 'transparent'; x.style.color = on ? '#011124' : '#C4C8D2'; x.style.border = on ? '0' : '1px solid rgba(196,200,210,.14)'; });
+      let n = 0; rows().forEach(r => { const show = k === 'All' || (KIND[k] || []).some(x => r.dataset.ev.includes(x)); r.style.display = show ? '' : 'none'; if (show) n++; });
+      let em = $('.ev-empty', root); if (!n) { if (!em) { em = document.createElement('div'); em.className = 'empty-note ev-empty'; rows()[0] && rows()[0].parentElement.appendChild(em); } em.textContent = `No ${k.toLowerCase()} event in the next weeks.`; em.style.display = ''; } else if (em) em.style.display = 'none';
+    }));
+  });
+
+  // ---------- Light pollution map: islands, zoom, my location, darker sky nearby ----------
+  wrap('LightMap', async root => {
+    const loc = S.getLoc(), box = $('[aria-label="Mauritius light pollution map"]', root), stage = box && box.parentElement, frame = stage && stage.parentElement;
+    let z = 1, px = 0, py = 0; const apply = () => { if (stage) { stage.style.transformOrigin = '50% 50%'; stage.style.transition = 'transform .25s ease'; stage.style.transform = `translate(${px}px,${py}px) scale(${z})`; } };
+    const zi = $('[aria-label="Zoom in"]', root), zo = $('[aria-label="Zoom out"]', root), me = $('[aria-label="My location"]', root);
+    tap(zi, () => { z = Math.min(4, z * 1.5); apply(); }); tap(zo, () => { z = Math.max(1, z / 1.5); if (z === 1) px = py = 0; apply(); });
+    // drag and pinch
+    if (frame) { const pts = new Map(); let d0 = 0, z0 = 1; frame.style.touchAction = 'none';
+      frame.addEventListener('pointerdown', e => { if (e.target.closest('button,a')) return; frame.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); z0 = z; } });
+      frame.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; const [x, y] = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+        if (pts.size === 2) { const [a, b] = [...pts.values()]; z = Math.max(1, Math.min(4, z0 * Math.hypot(a[0] - b[0], a[1] - b[1]) / d0)); } else if (z > 1) { px += e.clientX - x; py += e.clientY - y; }
+        if (stage) { stage.style.transition = 'none'; stage.style.transform = `translate(${px}px,${py}px) scale(${z})`; } });
+      ['pointerup', 'pointercancel'].forEach(t => frame.addEventListener(t, e => pts.delete(e.pointerId))); }
+    // lat/lon → map pixels (fitted to the town markers of this map)
+    const P = (lat, lon) => [119 + (lon - 57.5012) * 588, 118 + (lat + 20.1609) * -620];
+    function dot(lat, lon, label) { if (!stage) return; $$('.me-dot', stage).forEach(x => x.remove()); const [x, y] = P(lat, lon); const d = document.createElement('div'); d.className = 'me-dot';
+      d.style.cssText = `position:absolute;left:${x - 7}px;top:${y - 7}px;width:14px;height:14px;border-radius:50%;background:#F09D51;border:2px solid #fff;box-shadow:0 0 0 6px rgba(240,157,81,.25);pointer-events:none`; d.title = label || ''; stage.appendChild(d); }
+    if (loc.lat > -21 && loc.lon < 58) dot(loc.lat, loc.lon, loc.n);
+    tap(me, async () => { try { const v = await S.useGPS(); dot(v.lat, v.lon, v.n); const [x, y] = P(v.lat, v.lon); z = 2; px = (148 - x) * z; py = (169 - y) * z; apply(); toast('You are near ' + v.n + ' · Bortle ' + v.b); } catch (e) { toast('Location is off. Allow it in your phone settings.'); } });
+    // islands
+    const mu = $$('button', root).find(b => b.textContent.trim() === 'Mauritius'), ro = $$('button', root).find(b => b.textContent.trim() === 'Rodrigues');
+    const paint = on => [[mu, on === 'M'], [ro, on === 'R']].forEach(([b, a]) => { if (!b) return; b.style.background = a ? '#F09D51' : 'transparent'; b.style.color = a ? '#011124' : '#C4C8D2'; b.style.border = a ? '0' : '1px solid rgba(196,200,210,.14)'; });
+    let rod = null;
+    tap(ro, () => { paint('R'); if (!frame) return; if (!rod) { rod = document.createElement('div'); rod.style.cssText = 'position:absolute;inset:0;background:#071830;padding:22px 18px;box-sizing:border-box;overflow:auto';
+      const spots = S.PLACES.filter(p => /Rodrigues/.test(p.n)).sort((a, b) => a.b - b.b);
+      rod.innerHTML = `<div style="font-family:'League Spartan',Montserrat,sans-serif;font-size:19px;font-weight:600">Rodrigues</div><p style="font-size:12px;color:#C4C8D2;margin:6px 0 14px;line-height:1.45">One of the darkest skies of the Indian Ocean. Away from Port Mathurin, almost the whole island is Bortle 1–3.</p>` +
+        spots.map(p => `<button data-go="${esc(p.n)}" style="width:100%;display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid rgba(196,200,210,.14);color:#fff;font-size:13px">${esc(p.n.replace(' (Rodrigues)', ''))}<span style="font-size:11px;color:#F09D51">Bortle ${p.b}</span></button>`).join('');
+      $$('[data-go]', rod).forEach(b => b.onclick = () => { const p = S.PLACES.find(x => x.n === b.dataset.go); S.setLoc({ ...p, src: 'pick' }); toast('Observing place: ' + b.dataset.go); A.route(); });
+      frame.appendChild(rod); } rod.style.display = ''; });
+    tap(mu, () => { paint('M'); if (rod) rod.style.display = 'none'; });
+    // darker sky nearby
+    const dk = findText(root, 'Darker sky nearby: Le Morne · 25 min') || $$('a,button', root).map(b => b).find(b => /Darker sky nearby/.test(b.textContent));
+    const same = p => /Rodrigues/.test(p.n) === /Rodrigues/.test(loc.n), dist = p => Math.hypot((p.lat - loc.lat) * 111, (p.lon - loc.lon) * 111 * Math.cos(loc.lat * Math.PI / 180));
+    const pool = S.PLACES.filter(p => same(p) && p.b < loc.b).map(p => ({ p, km: dist(p) }));
+    const cand = (pool.filter(x => x.p.b <= loc.b - 2 && x.km < 45).sort((a, b) => a.km - b.km)[0]) || pool.sort((a, b) => a.km - b.km)[0];
+    const row = dk && (dk.closest('a,button') || dk);
+    if (row) {
+      const label = textNodes(row).find(n => /Darker sky nearby/.test(n.nodeValue)), box = label && label.parentElement;
+      if (box) { const nm = cand ? cand.p.n.replace(' (Rodrigues)', '') : ''; box.textContent = cand ? `Darker sky nearby: ${nm} · ${Math.max(5, Math.round(cand.km * 1.6))} min` : 'You are under one of the darkest skies';
+        const badge = [...row.querySelectorAll('*')].find(x => x.childElementCount === 0 && /^\d$/.test(x.textContent.trim())); if (badge && cand) badge.textContent = cand.p.b; }
+      tap(row, () => { if (!cand) return; sheet(`<h3>${esc(cand.p.n)}</h3><p>Bortle ${cand.p.b} sky, about ${Math.round(cand.km)} km from ${esc(A.short(loc.n))}.</p><button class="sh-btn" data-dir>Directions</button><button class="sh-row" data-use>Use as my observing place</button>`, c => {
+        $('[data-dir]', c).onclick = () => { window.open(`https://www.google.com/maps/dir/?api=1&destination=${cand.p.lat},${cand.p.lon}`, '_blank'); closeSheet(); };
+        $('[data-use]', c).onclick = () => { S.setLoc({ ...cand.p, src: 'pick' }); closeSheet(); A.route(); }; }); });
+    }
+  });
+
+  // ---------- Clear sky: add a photo ----------
+  wrap('ClearSky', root => { const ap = $('[aria-label="Add a photo"]', root) || findText(root, 'Add a photo'); tap(btnOf(ap), () => window.Community ? Community.newPost() : go('Community')); });
+
+  // ---------- Credits: open-source licences ----------
+  wrap('Credits', root => { const l = findText(root, 'View all open-source licences'); tap(btnOf(l), () => sheet(`<h3>Open-source licences</h3>
+    <div class="sh-row">astronomy-engine<small>MIT licence · Don Cross</small></div><div class="sh-row">three.js<small>MIT licence · three.js authors</small></div>
+    <div class="sh-row">Supabase JS<small>MIT licence · Supabase</small></div><div class="sh-row">Planet textures<small>CC BY 4.0 · Solar System Scope, based on NASA data</small></div>
+    <div class="sh-row">Star catalogue<small>Yale Bright Star Catalogue · public domain</small></div><div class="sh-row">Weather<small>Open-Meteo · CC BY 4.0</small></div>
+    <div class="sh-row">Fonts<small>Montserrat and League Spartan · SIL Open Font Licence</small></div><button class="sh-btn" data-close>Close</button>`)); });
+
+  // ---------- Thread: more options ----------
+  wrap('Thread', root => { $$('[aria-label="More options"]', root).forEach(b => { if (b.dataset.wired) return; tap(b, () => sheet(`<h3>Discussion</h3><button class="sh-row" data-sh>Share this discussion</button><button class="sh-row" data-rp>Report</button><button class="sh-btn" data-close>Cancel</button>`, c => {
+    $('[data-sh]', c).onclick = () => { const u = location.href; (navigator.share ? navigator.share({ title: 'Astro Forum', url: u }) : navigator.clipboard.writeText(u).then(() => toast('Link copied'))).catch(() => {}); closeSheet(); };
+    $('[data-rp]', c).onclick = () => { closeSheet(); toast('Thanks. Our team will review this discussion.'); }; })); }); });
+})();

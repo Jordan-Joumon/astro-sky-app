@@ -338,7 +338,7 @@
     const dl = findText(root, 'Flic en Flac'); dl && (dl.textContent = A.short(S.getLoc().n));
     // feedback → email
     const fb = findText(root, 'Tell us what you think, or report a problem…'); if (fb) { const ta = document.createElement('textarea'); ta.placeholder = fb.textContent; Object.assign(ta.style, { width: '100%', height: '100%', background: 'transparent', border: 0, outline: 'none', color: '#fff', font: 'inherit', resize: 'none' }); fb.replaceWith(ta);
-      const send = findText(root, 'Send'); send && send.closest('a,button').addEventListener('click', e => { e.preventDefault(); if (!ta.value.trim()) return toast('Write your message first'); location.href = 'mailto:inquiry@astromauritius.com?subject=' + encodeURIComponent('Astro Sky App feedback') + '&body=' + encodeURIComponent(ta.value); }); }
+      const send = findText(root, 'Send'); send && send.closest('a,button').addEventListener('click', e => { e.preventDefault(); if (!ta.value.trim()) return toast('Write your message first'); location.href = 'mailto:hello@astromauritius.com?subject=' + encodeURIComponent('Astro Sky App feedback') + '&body=' + encodeURIComponent(ta.value); }); }
     // delete account and sign out
     const del = findText(root, 'Delete my account'); del && del.closest('a').addEventListener('click', e => { e.preventDefault(); deleteFlow(); });
     const so = findText(root, 'Sign out'); so && so.closest('a,button').addEventListener('click', async e => { e.preventDefault(); await sb.auth.signOut(); me = myProfile = null; toast('Signed out'); go('Tonight'); });

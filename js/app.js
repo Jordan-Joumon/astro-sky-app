@@ -295,8 +295,8 @@
   };
 
   // ---------- Milky Way ----------
-  C.MilkyWay = root => {
-    const loc = S.getLoc(), now = new Date(), c = S.coreNight(loc, now), T = S.fmtT;
+  C.MilkyWay = (root, q = {}) => {
+    const loc = S.getLoc(), now = q.d ? new Date(q.d + 'T18:00:00+04:00') : new Date(), c = S.coreNight(loc, now), T = S.fmtT;
     const up = c.best.alt > 5;
     txt(root, '01:00', up ? T(c.best.t) : '–', 0);
     txt(root, '46°', up ? Math.round(c.best.alt) + '°' : 'below');
@@ -314,7 +314,7 @@
 
   // ---------- Events ----------
   C.Events = root => {
-    const loc = S.getLoc(), now = new Date(), ev = S.events(loc, now, 10);
+    const loc = S.getLoc(), now = new Date(), ev = S.events(loc, now, 20);
     const hi = ev.find(e => e.kind === 'meteor') || ev[0];
     if (hi) {
       txt(root, 'Geminids', hi.name);
@@ -329,21 +329,21 @@
       const list = tpl.parentElement, proto = tpl.cloneNode(true);
       [...list.children].filter(c => c.tagName === tpl.tagName && (c.getAttribute('style') || '').slice(0, 24) === (tpl.getAttribute('style') || '').slice(0, 24)).forEach(c => c.remove());
       const anchor = list.lastElementChild;
-      ev.filter(e => e !== hi).slice(0, 7).forEach((e, i) => {
+      ev.filter(e => e !== hi).slice(0, 14).forEach((e, i) => {
         const el = proto.cloneNode(true), tn = textNodes(el), v = tn.map(n => n.nodeValue.trim());
         // sample: Wed | 9 | Dec | New Moon | Darkest nights | 95
-        const sub = e.kind === 'newmoon' ? 'Darkest nights' : e.kind === 'fullmoon' ? 'Rises ' + S.fmtT(S.night(loc, e.date).moon.rise) : e.kind === 'meteor' ? (e.score > 40 ? 'Good from here' : 'Low radiant from here') : e.kind === 'lunar' ? (e.visible ? 'Visible from Mauritius' : 'Not visible from here') : 'Use a solar filter';
+        const sub = e.kind === 'newmoon' ? 'Darkest nights' : e.kind === 'fullmoon' ? 'Rises ' + S.fmtT(S.night(loc, e.date).moon.rise) : e.kind === 'meteor' ? (e.score > 40 ? 'Good from here' : 'Low radiant from here') : e.kind === 'lunar' ? (e.visible ? 'Visible from Mauritius' : 'Not visible from here') : e.kind === 'planet' ? (/opposition/.test(e.name) ? 'Up all night, at its brightest' : 'Best seen near twilight') : 'Use a solar filter';
         const vals = [S.fmtDay(e.date), S.fmtDate(e.date, { day: 'numeric' }), S.fmtDate(e.date, { month: 'short' }), e.name, sub, String(e.score)];
         tn.slice(0, 6).forEach((n, k) => n.nodeValue = vals[k]);
-        el.style.cursor = 'pointer'; el.addEventListener('click', ev2 => { if (ev2.target.closest('button')) { ev2.preventDefault(); toast('Reminder set for ' + e.name); return; } go('EventDetail', { i: ev.indexOf(e) }); });
+        el.dataset.ev = e.kind; el.className = 'ph-' + ({ newmoon: 'newmoon', fullmoon: 'fullmoon', meteor: 'meteor', lunar: 'lunar', solar: 'solar', planet: 'mwp' }[e.kind] || 'newmoon'); { const ic = el.querySelector('.ai'); if (ic) ic.className = 'ai ai-' + ({ newmoon: 'new-moon', fullmoon: 'full-moon', meteor: 'shooting', lunar: 'lunar-eclipse', solar: 'solar-eclipse', planet: 'explore' }[e.kind] || 'celestial-event'); } el.style.cursor = 'pointer'; el.addEventListener('click', ev2 => { if (ev2.target.closest('button')) { ev2.preventDefault(); window.Reminders ? Reminders.remind(e.name, e.date, 'Celestial event · ' + short(loc.n)) : toast('Reminder set for ' + e.name); return; } go('EventDetail', { i: ev.indexOf(e) }); });
         list.insertBefore(el, anchor && anchor.tagName !== tpl.tagName ? anchor : null);
       });
     }
   };
   C.EventDetail = (root, q) => {
-    const loc = S.getLoc(), ev = S.events(loc, new Date(), 10), e = ev[+q.i || 0] || ev[0]; if (!e) return;
+    const loc = S.getLoc(), ev = S.events(loc, new Date(), 20), e = ev[+q.i || 0] || ev[0]; if (!e) return;
     txt(root, 'Geminids', e.name);
-    txt(root, 'Meteor shower · Sun 13 → Mon 14 Dec', ({ meteor: 'Meteor shower', newmoon: 'Moon phase', fullmoon: 'Moon phase', lunar: 'Lunar eclipse', solar: 'Solar eclipse' })[e.kind] + ' · ' + S.fmtDate(e.date, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', ''));
+    txt(root, 'Meteor shower · Sun 13 → Mon 14 Dec', ({ meteor: 'Meteor shower', newmoon: 'Moon phase', fullmoon: 'Moon phase', lunar: 'Lunar eclipse', solar: 'Solar eclipse', planet: 'Planet' })[e.kind] + ' · ' + S.fmtDate(e.date, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', ''));
     countUp($('[data-b="score"]', root), e.score);
     txt(root, 'Good from Flic en Flac', (e.score >= 60 ? 'Good' : e.score >= 30 ? 'Fair' : 'Poor') + ' from ' + short(loc.n));
     txt(root, 'Bortle 5 · Flic en Flac', `Bortle ${loc.b} · ${short(loc.n)}`);
@@ -355,9 +355,9 @@
     const rem = findText(root, 'Remind me'); onTap(rem, ev2 => { remind(e); });
     const cal = findText(root, 'Add to my calendar'); onTap(cal, ev2 => { ics(e); });
     const sh = findText(root, 'Share with friends'); onTap(sh, ev2 => { share(e.name + ' from Mauritius', 'Score ' + e.score + ' in Astro Sky App'); });
-    const sm = findText(root, 'Show the radiant in Sky Map'); onTap(sm, ev2 => { location.href = 'skymap/'; });
+    const sm = findText(root, 'Show the radiant in Sky Map'); onTap(sm, ev2 => { location.href = 'skymap/' + (e.body ? '?q=' + e.body : ''); });
   };
-  function remind(e) { if ('Notification' in window && Notification.permission !== 'granted') Notification.requestPermission(); const r = store.get('reminders', []); r.push({ n: e.name, t: +e.date }); store.set('reminders', r); toast('We will remind you on the day'); }
+  function remind(e) { if (window.Reminders) return Reminders.remind(e.name, e.date, 'Celestial event'); if ('Notification' in window && Notification.permission !== 'granted') Notification.requestPermission(); const r = store.get('reminders', []); r.push({ n: e.name, t: +e.date }); store.set('reminders', r); toast('We will remind you on the day'); }
   function ics(e) {
     const d = new Date(e.date), z = x => x.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
     const body = `BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//Astro Mauritius//Astro Sky App//EN\nBEGIN:VEVENT\nUID:${+d}@astromauritius.com\nDTSTAMP:${z(new Date())}\nDTSTART:${z(new Date(+d - 3600e3))}\nDTEND:${z(new Date(+d + 3600e3))}\nSUMMARY:${e.name} · Astro Sky App\nEND:VEVENT\nEND:VCALENDAR`;

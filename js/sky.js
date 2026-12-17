@@ -144,6 +144,10 @@
     for (let i = 0; i < 8; i++) { const q = A.SearchMoonQuarter(t); if (q.quarter === 0 || q.quarter === 2) list.push({ kind: q.quarter ? 'fullmoon' : 'newmoon', name: q.quarter ? 'Full Moon' : 'New Moon', date: q.time.date }); t = new Date(q.time.date.getTime() + 864e5); }
     try { let le = A.SearchLunarEclipse(now); for (let i = 0; i < 3; i++) { const vis = horiz('Moon', le.peak.date, obs).alt > 0; list.push({ kind: 'lunar', name: (le.kind[0].toUpperCase() + le.kind.slice(1)) + ' lunar eclipse', date: le.peak.date, visible: vis }); le = A.NextLunarEclipse(le.peak); } } catch (e) {}
     try { let se = A.SearchLocalSolarEclipse(now, obs); for (let i = 0; i < 2; i++) { list.push({ kind: 'solar', name: (se.kind[0].toUpperCase() + se.kind.slice(1)) + ' solar eclipse', date: se.peak.time.date, visible: true }); se = A.NextLocalSolarEclipse(se.peak.time, obs); } } catch (e) {}
+    // planets: oppositions of the outer planets, greatest elongations of Mercury and Venus (next 12 months)
+    const lim = now.getTime() + 365 * 864e5;
+    for (const b of ['Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune']) { try { const o = A.SearchRelativeLongitude(b, 0, now); if (o && o.date.getTime() < lim) list.push({ kind: 'planet', name: b + ' opposition', date: o.date, body: b }); } catch (e) {} }
+    for (const b of ['Mercury', 'Venus']) { try { const m = A.SearchMaxElongation(b, now); if (m && m.time.date.getTime() < lim) list.push({ kind: 'planet', name: b + (m.visibility === 'morning' ? ', morning star' : ', evening star'), date: m.time.date, body: b }); } catch (e) {} }
     for (const [n, iso, ra, dec, zhr] of SHOWERS) { const d = new Date(iso); if (d > now - 864e5) list.push({ kind: 'meteor', name: n, date: d, ra, dec, zhr }); }
     list.sort((a, b) => a.date - b.date);
     return list.slice(0, count).map(e => ({ ...e, score: eventScore(e, loc) }));
@@ -154,6 +158,7 @@
     if (e.kind === 'fullmoon') return 100;
     if (e.kind === 'lunar') return e.visible ? 90 : 5;
     if (e.kind === 'solar') return 60;
+    if (e.kind === 'planet') return 80;
     if (e.kind === 'meteor') {
       // radiant altitude at 02:00 local on peak night, Moon penalty
       const d = new Date(e.date); const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 22, 0));
