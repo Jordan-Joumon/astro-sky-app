@@ -91,7 +91,7 @@
   // ---------- weather (Open-Meteo, rounded coordinates only) ----------
   async function weather(loc) {
     const key = 'astro.wx.' + loc.lat.toFixed(2) + loc.lon.toFixed(2);
-    try { const c = JSON.parse(localStorage.getItem(key)); if (c && Date.now() - c.t < 30 * 60e3) return c.d; } catch (e) {}
+    try { const c = JSON.parse(localStorage.getItem(key)); if (c && Date.now() - c.t < 30 * 60e3 && c.d && c.d.length) return c.d.map(x => ({ ...x, t: new Date(x.t) })); } catch (e) {}
     const u = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat.toFixed(2)}&longitude=${loc.lon.toFixed(2)}&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,relative_humidity_2m,temperature_2m,dew_point_2m,wind_speed_10m,visibility&timezone=${encodeURIComponent(TZ)}&forecast_days=8`;
     const r = await fetch(u); if (!r.ok) throw new Error('weather ' + r.status);
     const j = await r.json(); const h = j.hourly;

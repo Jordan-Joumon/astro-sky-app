@@ -55,7 +55,37 @@
     'Full darkness': 'Sun more than 18° below the horizon. The sky is as dark as it gets: the best time for the Milky Way, galaxies and nebulae.'
   };
   wrap('Weather', async root => {
-    $$('button[aria-label^="What is"]', root).forEach(b => { const term = b.getAttribute('aria-label').replace(/^What is /, '').replace(/\?$/, ''); tap(b, () => sheet(`<h3>${esc(term)}</h3><p>${esc(TERMS[term] || '')}</p><button class="sh-btn" data-close>Got it</button>`)); });
+    // twilight popover, like the mockup: opens under the tapped row, one at a time
+    const pop = $$('div', root).find(d => d.style.top === '290px' && d.style.zIndex === '2' && /#13284A/i.test(d.getAttribute('style')));
+    const qs = $$('button[aria-label^="What is"]', root);
+    const showPop = (b, term) => {
+      if (!pop) return sheet(`<h3>${esc(term)}</h3><p>${esc(TERMS[term] || '')}</p><button class="sh-btn" data-close>Got it</button>`);
+      const open = pop.dataset.term === term && pop.style.display !== 'none';
+      qs.forEach(x => { x.style.background = ''; x.style.border = '1px solid rgba(196,200,210,.14)'; });
+      if (open) { pop.style.display = 'none'; pop.dataset.term = ''; return; }
+      const row = b.parentElement, sw = row.querySelector('span'), host = pop.offsetParent || pop.parentElement;
+      pop.querySelector('b').textContent = term; pop.querySelector('p').textContent = TERMS[term] || '';
+      const dot = pop.querySelector('div span'); if (dot && sw) dot.style.background = sw.style.background;
+      const hr = host.getBoundingClientRect(), rr = row.getBoundingClientRect();
+      pop.style.top = (rr.bottom - hr.top + 4) + 'px'; pop.style.display = ''; pop.dataset.term = term;
+      b.style.background = 'rgba(240,157,81,.18)'; b.style.border = '0';
+    };
+    if (pop) { pop.style.display = 'none'; pop.style.cursor = 'pointer'; pop.addEventListener('click', () => { pop.style.display = 'none'; pop.dataset.term = ''; qs.forEach(x => { x.style.background = ''; x.style.border = '1px solid rgba(196,200,210,.14)'; }); }); }
+    qs.forEach(b => { b.style.background = ''; b.style.border = '1px solid rgba(196,200,210,.14)'; const term = b.getAttribute('aria-label').replace(/^What is /, '').replace(/\?$/, ''); tap(b, () => showPop(b, term)); });
+    // live twilight bar: real colours, sunrise/sunset and darkness markers, and "now"
+    (() => {
+      const loc0 = S.getLoc(), nt = S.night(loc0, new Date()), tw = nt.tw; if (!nt.sunset || !nt.sunrise) return;
+      const t0 = nt.sunset.getTime() - 72 * 60e3, t1 = nt.sunrise.getTime() + 68 * 60e3, pc = t => Math.max(0, Math.min(100, (t - t0) / (t1 - t0) * 100));
+      const bar = $$('div', root).find(d => /linear-gradient\(90deg,\s*#AFC3E0/i.test(d.getAttribute('style') || '') || /linear-gradient\(90deg, rgb\(175, 195, 224\)/.test(d.style.background || ''));
+      if (!bar) return;
+      const st = [[t0, '#AFC3E0'], [tw.goldE, '#E9C08A'], [nt.sunset, '#F09D51'], [tw.civilE, '#4F72AE'], [tw.nautE, '#2E4D80'], [tw.astroE, '#0E2142'], [nt.darkS || tw.astroE, '#030B18'], [nt.darkE || tw.astroM, '#030B18'], [tw.astroM, '#0E2142'], [tw.nautM, '#2E4D80'], [tw.civilM, '#4F72AE'], [nt.sunrise, '#F09D51'], [tw.goldM, '#E9C08A'], [t1, '#AFC3E0']].filter(x => x[0]);
+      bar.style.background = 'linear-gradient(90deg,' + st.map(([t, c]) => `${c} ${pc(+t).toFixed(1)}%`).join(',') + ')';
+      const nowM = [...bar.children].filter(x => /left:\s*\d/.test(x.getAttribute('style') || ''));
+      const now = Date.now(), nowPos = pc(now), inWin = now > t0 && now < t1; nowM.forEach(x => { x.style.left = nowPos + '%'; x.style.display = inWin ? '' : 'none'; });
+      const top = bar.previousElementSibling, bot = bar.nextElementSibling;
+      if (top) { const m = [...top.children]; if (m[0]) m[0].style.left = pc(+nt.sunset) + '%'; if (m[1]) m[1].style.left = pc(+nt.sunrise) + '%'; }
+      if (bot) { const m = [...bot.children]; if (m[0]) { m[0].style.left = pc(+(nt.darkS || tw.astroE)) + '%'; m[0].style.display = nt.darkS ? '' : 'none'; } if (m[1]) { m[1].style.left = pc(+(nt.darkE || tw.astroM)) + '%'; m[1].style.display = nt.darkE ? '' : 'none'; } }
+    })();
     const loc = S.getLoc(); let w = null; try { w = await S.weather(loc); } catch (e) {}
     const days = $$('button', root).filter(b => /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s*(\d+|–)$/.test(b.textContent.replace(/\s+/g, ' ').trim()));
     days.forEach((b, i) => tap(b, () => {
@@ -175,6 +205,36 @@
         $('[data-dir]', c).onclick = () => { window.open(`https://www.google.com/maps/dir/?api=1&destination=${cand.p.lat},${cand.p.lon}`, '_blank'); closeSheet(); };
         $('[data-use]', c).onclick = () => { S.setLoc({ ...cand.p, src: 'pick' }); closeSheet(); A.route(); }; }); });
     }
+  });
+
+  // ---------- Tonight: Learn more about the score (changes with tonight's data) ----------
+  wrap('Tonight', root => {
+    const b = $('[data-learn]', root); if (!b) return;
+    tap(b, () => {
+      const t = window.__tonight; if (!t) return toast('Loading tonight…');
+      const { sc, cloud, rh, wind, nt, best, loc } = t, T = S.fmtT, pct = v => Math.round(v * 100);
+      const c = cloud == null ? .6 : 1 - cloud / 100, m = 1 - nt.moon.illum * nt.moon.upFrac, d = Math.min(1, nt.darkH / 8), lp = 1 - (loc.b - 1) / 8, h = rh == null ? .7 : Math.max(0, 1 - Math.max(0, rh - 60) / 40);
+      const parts = [['Clouds', 50, c, cloud == null ? 'No forecast yet' : Math.round(cloud) + '% cloud overnight'], ['Moon', 20, m, `${pct(nt.moon.illum)}% lit, up ${pct(nt.moon.upFrac)}% of the night`],
+        ['Darkness', 10, d, nt.darkS ? `${Math.floor(nt.darkH)}h ${String(Math.round(nt.darkH % 1 * 60)).padStart(2, '0')} of full darkness` : 'No full darkness'], ['Light pollution', 10, lp, `Bortle ${loc.b} at ${A.short(loc.n)}`], ['Humidity', 10, h, rh == null ? 'No forecast yet' : Math.round(rh) + '% humidity']];
+      const tips = [];
+      if (cloud != null && cloud > 60) tips.push('Heavy cloud is forecast. Check the Weather tab for a clearer night this week, or look for gaps after midnight.');
+      else if (cloud != null && cloud > 30) tips.push('Some cloud around: the best window in orange is when the sky should be clearest.');
+      else if (cloud != null) tips.push('Clear sky forecast. A great night to be outside.');
+      if (best && best[0] && best[1]) tips.push(`Plan your session between ${T(best[0])} and ${T(best[1])}, the orange part of the arc.`);
+      if (nt.moon.illum > .6 && nt.moon.upFrac > .4) tips.push(`Bright Moon (${pct(nt.moon.illum)}%): perfect for the Moon, planets and double stars; the Milky Way will be washed out.` + (nt.moon.set ? ` It sets at ${T(nt.moon.set)}.` : ''));
+      else if (nt.moon.illum < .25 || nt.moon.upFrac < .2) tips.push('Little moonlight tonight: ideal for the Milky Way, nebulae and meteors.');
+      const planets = (nt.planets || []).filter(p => p.visible).map(p => p.name); if (planets.length) tips.push('Planets up tonight: ' + planets.join(', ') + '. Swipe the carousel to see where.');
+      if (loc.b >= 5) { const dk = S.PLACES.filter(p => p.b <= 3 && /Rodrigues/.test(p.n) === /Rodrigues/.test(loc.n)).map(p => ({ p, km: Math.hypot((p.lat - loc.lat) * 111, (p.lon - loc.lon) * 104) })).sort((a, b) => a.km - b.km)[0]; if (dk) tips.push(`Your sky is bright (Bortle ${loc.b}). ${dk.p.n} (Bortle ${dk.p.b}) is about ${Math.round(dk.km)} km away.`); }
+      if (rh != null && rh > 85) tips.push('High humidity: expect dew on lenses and telescopes; bring a cloth or lens heater.');
+      if (wind != null && wind > 25) tips.push('Windy: keep tripods low and weighted.');
+      tips.push('Give your eyes 20 minutes in the dark and use the red night mode (moon icon) to keep your night vision.');
+      sheet(`<h3>Tonight's score: ${sc}</h3><p style="margin-top:2px">${esc(S.label(sc))} at ${esc(A.short(loc.n))}</p>
+        <p><b>How to read the arc.</b> It is tonight, from sunset on the left to sunrise on the right. Hour marks run along it, the white dot is now, the light segment is full darkness and the orange segment is the best window to observe.</p>
+        <p style="margin-bottom:4px"><b>What makes the score</b></p>
+        ${parts.map(([n, w, v, s]) => `<div class="sh-row" style="display:block"><div style="display:flex;justify-content:space-between;font-size:13px"><span>${n} <small style="display:inline;color:#8D93A1">· ${w}%</small></span><b style="color:#F09D51">${Math.round(v * w)}/${w}</b></div><div style="height:4px;border-radius:2px;background:rgba(196,200,210,.15);margin:6px 0 4px"><i style="display:block;height:100%;width:${pct(v)}%;border-radius:2px;background:#F09D51"></i></div><small>${esc(s)}</small></div>`).join('')}
+        <p style="margin:14px 0 4px"><b>Tips for tonight</b></p>${tips.map(x => `<div class="sh-row" style="display:block;font-size:12.5px;line-height:1.45">${esc(x)}</div>`).join('')}
+        <button class="sh-btn" data-close>Got it</button>`);
+    });
   });
 
   // ---------- Clear sky: add a photo ----------

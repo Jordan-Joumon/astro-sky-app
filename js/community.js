@@ -67,6 +67,11 @@
       const { data, error } = await sb.auth.signUp({ email: f.email.value.trim(), password: f.pw.value, options: { emailRedirectTo: location.origin + location.pathname + '#/Community',
         data: { full_name: f.name.value.trim(), phone: f.phone.value.trim(), newsletter: !!(nl && nl.on), terms_accepted: true, age_confirmed: true } } });
       if (error) return toast(error.message);
+      if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) { // email already registered: Supabase sends no new email
+        return sheet(`<h3>You already have an account</h3><p><b>${esc(f.email.value)}</b> is already registered. Sign in, or reset your password if you forgot it.</p><button class="sh-btn" data-in>Sign in</button><button class="sh-row" data-rs>Send me a password reset link</button>`, c => {
+          $('[data-in]', c).onclick = () => { closeSheet(); go('SignIn'); };
+          $('[data-rs]', c).onclick = async () => { await sb.auth.resetPasswordForEmail(f.email.value.trim(), { redirectTo: location.origin + location.pathname + '#/SignIn' }); closeSheet(); toast('Reset link sent. Check your inbox and spam folder.'); }; });
+      }
       if (data.session) { me = data.user; await sb.from('profiles').update({ region: regionName }).eq('id', me.id); if (avatarFile) await uploadAvatar(avatarFile); toast('Welcome to the Astro community'); go('Community'); }
       else { store.set('pendingRegion', regionName); sheet(`<h3>Check your email</h3><p>We sent a link to <b>${esc(f.email.value)}</b>. Open it on this phone to confirm your account, then sign in.</p><button class="sh-btn" data-close>OK</button>`); }
     });
@@ -378,6 +383,7 @@
   C.Weather = async root => { await wxBase(root); const { data } = await sb.from('sky_reports').select('status').eq('status', 'clear').gte('created_at', new Date(Date.now() - 2 * 3600e3).toISOString()); if (data) txt(root, '7 clear', data.length + ' clear'); };
 
   // pending region after email confirmation
-  sb.auth.onAuthStateChange(async (ev, s) => { me = s ? s.user : null; if (me && ev === 'SIGNED_IN') { const r = store.get('pendingRegion', null); if (r) { await sb.from('profiles').update({ region: r }).eq('id', me.id); store.set('pendingRegion', null); } } });
+  sb.auth.onAuthStateChange(async (ev, s) => { me = s ? s.user : null; if (ev === 'PASSWORD_RECOVERY') setTimeout(() => sheet(`<h3>Choose a new password</h3><input type="password" data-pw placeholder="New password (8+ characters)" style="width:100%;padding:12px;border-radius:12px;border:1px solid rgba(196,200,210,.2);background:#071830;color:#fff;font:inherit;margin:8px 0"><button class="sh-btn" data-ok>Save password</button>`, c => {
+      $('[data-ok]', c).onclick = async () => { const v = $('[data-pw]', c).value; if (v.length < 8) return toast('8 characters minimum'); const { error } = await sb.auth.updateUser({ password: v }); if (error) return toast(error.message); closeSheet(); toast('Password updated. You are signed in.'); go('Community'); }; }), 400); if (me && ev === 'SIGNED_IN') { const r = store.get('pendingRegion', null); if (r) { await sb.from('profiles').update({ region: r }).eq('id', me.id); store.set('pendingRegion', null); } } });
   window.Community = { sb, report, newPost };
 })();

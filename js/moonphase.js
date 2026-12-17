@@ -36,11 +36,12 @@
       const g0 = Math.max(0, B.gx[i] * sx + B.gy[i] * sy + B.gz[i] * sz);
       let L = 2 * mu0 / (mu0 + mu) * Math.min(1, g0 * 40);
       let I = Math.pow(Math.min(1, B.alb[i] * 1.18 * L), .92); I = Math.min(1, Math.max(0, (I - .04) * 1.12));
-      const a = Math.min(1, L * 6) * ed, j = i * 4;
-      d[j] = I * 255; d[j + 1] = I * 251; d[j + 2] = I * 245; d[j + 3] = a * 255;
+      // night side: a very dark blue-black disc with a faint earthshine, never see-through
+      const a = Math.min(1, L * 6), j = i * 4, es = B.alb[i] * .055;
+      d[j] = (I * a + (4 / 255 + es * .7) * (1 - a)) * 255; d[j + 1] = (I * .984 * a + (9 / 255 + es * .8) * (1 - a)) * 255; d[j + 2] = (I * .96 * a + (20 / 255 + es) * (1 - a)) * 255; d[j + 3] = ed * 255;
     }
     g.putImageData(out, 0, 0);
-    if (newMoon) { g.strokeStyle = 'rgba(196,200,210,.28)'; g.lineWidth = Math.max(1, n / 90); g.beginPath(); g.arc(n / 2, n / 2, n / 2 - g.lineWidth, 0, 7); g.stroke(); }
+    if (newMoon) { g.globalAlpha = .6; g.strokeStyle = 'rgba(196,200,210,.28)'; g.lineWidth = Math.max(1, n / 90); g.beginPath(); g.arc(n / 2, n / 2, n / 2 - g.lineWidth, 0, 7); g.stroke(); }
     return canvas;
   }
   async function url(elong, px) { const c = document.createElement('canvas'); await draw(c, elong, px); return c.toDataURL('image/png'); }

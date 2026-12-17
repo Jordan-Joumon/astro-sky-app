@@ -156,6 +156,7 @@
     let best = [nt.darkS, nt.darkE];
     if (span.length && nt.darkS) { const dk = S.between(w, nt.darkS, nt.darkE); if (dk.length > 3) { let bi = 0, bv = 1e9; for (let i = 0; i + 3 < dk.length; i++) { const v = dk.slice(i, i + 4).reduce((s, x) => s + x.cc, 0); if (v < bv) { bv = v; bi = i; } } best = [dk[bi].t, new Date(dk[Math.min(dk.length - 1, bi + 5)].t)]; } }
     txt(root, 'Best 22:00 – 04:00', `Best ${S.fmtT(best[0])} – ${S.fmtT(best[1])}`);
+    window.__tonight = { sc, cloud, rh, wind, nt, best, loc, now };
     const arcBox = $('[data-arc]', root); if (arcBox && window.NightArc && nt.sunset && nt.sunrise) arcBox.innerHTML = NightArc.svg({ sunset: nt.sunset, sunrise: nt.sunrise, darkS: nt.darkS, darkE: nt.darkE, best, now });
     // four stats
     const stat = (from, v) => { const el = txt(root, from, v); return el; };
