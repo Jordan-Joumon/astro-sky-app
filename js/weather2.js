@@ -52,12 +52,23 @@
     'Full darkness': 'Sun more than 18° below the horizon: the darkest sky of the night, best for the Milky Way and deep sky.',
     'How to read': 'The curve is the Sun’s path. Above the line it is day; below it is night. The orange dot is the Sun now and its depth below the horizon (−6°, −12°, −18° are the twilight limits). The strip under it shows the colour of the sky from 18h to 06h, and the white line is now.'
   };
+  // keep the card's footer and the screen height in step with an open tooltip, and keep the tip above the tab bar
+  function fitTw(card) {
+    const scr = card.closest('.scr'); if (!scr) return;
+    const bottom = card.offsetTop + card.offsetHeight, h0 = +scr.dataset.h || 0;
+    const foot = $$('div', scr).find(d => /^Open-Meteo/.test(d.textContent.trim()) && !d.querySelector('div'));
+    if (foot) { if (!foot.dataset.top0) foot.dataset.top0 = parseFloat(foot.style.top) || 0; foot.style.top = Math.max(+foot.dataset.top0, bottom + 24) + 'px'; }
+    scr.style.height = `max(100dvh, ${Math.max(h0, bottom + 230)}px)`;
+  }
   function inlineTip(after, key, onClose) {
     const box = after.parentElement; $$('.tw2tip', box).forEach(t => t.remove());
     const t = document.createElement('div'); t.className = 'tw2tip'; t.setAttribute('role', 'tooltip');
     t.style.cssText = 'position:relative;margin-top:8px;border-radius:16px;background:#F09D51;color:#011124;padding:11px 14px;cursor:pointer';
     t.innerHTML = `<i style="position:absolute;top:-6px;right:20px;width:12px;height:12px;background:#F09D51;transform:rotate(45deg)"></i><b style="display:block;font-size:13px;font-weight:700;margin-bottom:3px">${esc(key)}</b><span style="font-size:12px;line-height:1.45;font-weight:500">${esc(TW[key])}</span>`;
-    after.insertAdjacentElement('afterend', t); t.onclick = () => { t.remove(); onClose && onClose(); };
+    after.insertAdjacentElement('afterend', t); t.style.scrollMarginBottom = '130px'; t.style.scrollMarginTop = '90px';
+    const card = t.closest('[data-tw2]'); if (card) fitTw(card);
+    requestAnimationFrame(() => { try { t.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { t.scrollIntoView(false); } });
+    t.onclick = () => { t.remove(); if (card) fitTw(card); onClose && onClose(); };
     return t;
   }
   function twilight2(root) {
@@ -73,7 +84,7 @@
     const times = { 'Golden hour': [span(tw.goldE, nt.sunset), span(nt.sunrise, tw.goldM)], 'Blue hour': [span(nt.sunset, tw.civilE), span(tw.civilM, nt.sunrise)],
       'Nautical twilight': [span(tw.civilE, tw.nautE), span(tw.nautM, tw.civilM)], 'Astronomical twilight': [span(tw.nautE, tw.astroE), span(tw.astroM, tw.nautM)], 'Full darkness': [T(nt.darkS), T(nt.darkE)] };
     const rows = $$('div', card).filter(d => /background-image:linear-gradient\(90deg,rgba\(1,17,36,\.96\)/.test(d.getAttribute('style') || ''));
-    const reset = () => { rows.forEach(r => { r.style.borderColor = 'rgba(196,200,210,.14)'; const im = $('img', r); if (im) im.src = TIP_P; }); const hb = $('button[aria-label="How to read"] img', card); if (hb) hb.src = TIP_P; };
+    const reset = () => { requestAnimationFrame(() => fitTw(card)); rows.forEach(r => { r.style.borderColor = 'rgba(196,200,210,.14)'; const im = $('img', r); if (im) im.src = TIP_P; }); const hb = $('button[aria-label="How to read"] img', card); if (hb) hb.src = TIP_P; };
     rows.forEach(r => {
       const name = $('b', r).textContent, tb = $$('span > span > b', r); if (times[name] && tb.length >= 2) { tb[0].textContent = times[name][0]; tb[1].textContent = times[name][1]; }
       const i = $('button', r); if (!i) return;

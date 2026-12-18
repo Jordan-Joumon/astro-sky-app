@@ -80,6 +80,8 @@ body.mob #mPill{display:flex}#mPill img{height:34px;width:auto;display:block}
 #tools .btn{color:#C4C8D2}#tools .btn.on{color:#fff}
 #rail .rb.on{color:#F09D51!important;background:rgba(240,157,81,.16)!important;border-color:rgba(240,157,81,.6)!important}
 #rail .rb{color:#8D93A1}
+@keyframes atblink{50%{box-shadow:0 0 0 3px rgba(240,157,81,.85);background:rgba(240,157,81,.45)}}#rail .rb.blink{animation:atblink 1.1s ease-in-out infinite}@media (prefers-reduced-motion:reduce){#rail .rb.blink{animation:none;box-shadow:0 0 0 3px rgba(240,157,81,.85)}}
+#atmoTip{position:fixed;z-index:6;transform:translateY(-50%);max-width:200px;padding:9px 12px;border-radius:14px;background:#F09D51;color:#011124;font:600 11.5px/1.4 Montserrat,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.45);display:none;pointer-events:none}#atmoTip.show{display:block}#atmoTip::after{content:"";position:absolute;right:-5px;top:50%;width:10px;height:10px;background:#F09D51;transform:translateY(-50%) rotate(45deg)}
 #below{position:absolute;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 54px);transform:translateX(-50%);display:none;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:rgba(1,17,36,.72);border:1px solid rgba(240,157,81,.55);font:600 10.5px Montserrat,sans-serif;color:#fff;white-space:nowrap;z-index:2;pointer-events:none}
 #below svg{width:12px;height:12px;stroke:#F09D51;stroke-width:2.4;fill:none;stroke-linecap:round}
 body.mob #below.show{display:flex}
@@ -354,6 +356,7 @@ body.site:not(.embed) #bHome{display:flex}
 <canvas id="sky" aria-label="Interactive planetarium sky. Drag to look around."></canvas>
 
 <div id="ui">
+  <div id="atmoTip" role="status"></div>
   <div id="below"><svg viewBox="0 0 24 24"><path d="M12 4v15M6 13l6 6 6-6"/></svg><span id="belowT"></span></div>
   <div id="top">
     <div class="tside"><a class="btn sq" id="bHome" href="../#/Tonight" aria-label="Back to Tonight"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><button class="btn sq" id="lang" aria-label="Language">EN</button></div>
@@ -1036,7 +1039,7 @@ function bgPass(vp,idx,scale){
       var r2=X*X+Y*Y, f=(4-r2)/(4+r2), k=(1+f)/2, r=X*k, u=Y*k;
       var y1=f*vp.cp-u*vp.sp; z=f*vp.sp+u*vp.cp; var x1=r;
       e=x1*vp.cy+y1*vp.sy; n=-x1*vp.sy+y1*vp.cy; }
-      if(z<-0.04){d[o]=Hc[0]*0.9;d[o+1]=Hc[1]*0.9;d[o+2]=Hc[2]*0.9;d[o+3]=255;continue;}
+      var blw=z<-0.04;
       var alt=Math.asin(z>1?1:z)*R2D;
       var g=alt<=0?1:Math.exp(-alt/20);
       var cr=Z[0]+(Hc[0]-Z[0])*g, cg=Z[1]+(Hc[1]-Z[1])*g, cb=Z[2]+(Hc[2]-Z[2])*g;
@@ -1051,7 +1054,7 @@ function bgPass(vp,idx,scale){
         var hn=n,hw=-e,hu=z;
         var gx=galM[0][0]*hn+galM[0][1]*hw+galM[0][2]*hu, gy=galM[1][0]*hn+galM[1][1]*hw+galM[1][2]*hu, gz=galM[2][0]*hn+galM[2][1]*hw+galM[2][2]*hu;
         var l=Math.atan2(gy,gx), b=Math.asin(gz>1?1:gz<-1?-1:gz);
-        var ext=alt<2?0:alt>25?1:(alt-2)/23, m=kMW*ext*0.6;
+        var ext=blw?0.85:alt<2?0:alt>25?1:(alt-2)/23, m=kMW*ext*0.6;
         var fx=(l+Math.PI)/(2*Math.PI)*MWW-0.5, fy=(Math.PI/2-b)/Math.PI*MWH-0.5, ix=Math.floor(fx), iy=Math.floor(fy), ax=fx-ix, ay=fy-iy;
         var i0=((ix%MWW)+MWW)%MWW, i1=(i0+1)%MWW, j0=iy<0?0:iy>=MWH?MWH-1:iy, j1=j0+1>=MWH?MWH-1:j0+1, p00=(j0*MWW+i0)*3, p10=(j0*MWW+i1)*3, p01=(j1*MWW+i0)*3, p11=(j1*MWW+i1)*3, w00=(1-ax)*(1-ay), w10=ax*(1-ay), w01=(1-ax)*ay, w11=ax*ay;
         cr+=m*(MW[p00]*w00+MW[p10]*w10+MW[p01]*w01+MW[p11]*w11); cg+=m*(MW[p00+1]*w00+MW[p10+1]*w10+MW[p01+1]*w01+MW[p11+1]*w11); cb+=m*(MW[p00+2]*w00+MW[p10+2]*w10+MW[p01+2]*w01+MW[p11+2]*w11);
@@ -1165,7 +1168,7 @@ function guideOnly(){ $('card').style.display='none'; document.body.classList.re
 function reticle(x,y,r,col,dash){ ctx.save(); ctx.strokeStyle=col; ctx.lineWidth=1.8; if(dash)ctx.setLineDash([4,4]); ctx.beginPath(); ctx.arc(x,y,r,0,6.2832); ctx.stroke(); ctx.setLineDash([]); ctx.beginPath(); ctx.arc(x,y,r*0.55,0,6.2832); ctx.stroke();
   ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x-r-6,y); ctx.lineTo(x-r*0.55,y); ctx.moveTo(x+r*0.55,y); ctx.lineTo(x+r+6,y); ctx.moveTo(x,y-r-6); ctx.lineTo(x,y-r*0.55); ctx.moveTo(x,y+r*0.55); ctx.lineTo(x,y+r+6); ctx.stroke(); ctx.restore(); }
 function drawGuide(vp,tt){
-  GUIDE.disc=null; GUIDE.info=null; var o=st.sel; if(!o||st.vr)return; var p=selPos(o); if(!p)return;
+  GUIDE.disc=null; GUIDE.info=null; var o=st.sel; if(!o||st.vr||!st.guide)return; var p=selPos(o); if(!p)return;
   var below=p[2]<-0.01&&o.kind!=='iss', rs=below?riseOf(o):null, tx,ty,tz, nm=objName(o)||$('cname').textContent||'';
   if(below&&rs&&!rs.none){ var az=rs.az*D2R; tx=Math.sin(az); ty=Math.cos(az); tz=0; } else { tx=p[0]; ty=p[1]; tz=p[2]; }
   proj(vp,tx,ty,tz); var ox=px, oy=py, of=pf, cx=vp.w/2, cy=vp.h/2;
@@ -1499,7 +1502,7 @@ function fillCard(){
   $('stats').innerHTML=stats.map(function(s){return '<div><small>'+s[0]+'</small><b>'+s[1]+'</b></div>';}).join('');
   $('cfact').style.display=fact?'block':'none';
 }
-function select(o,show){ if(!o||!st.sel||o.kind!==st.sel.kind||o.key!==st.sel.key||o.i!==st.sel.i)st.track=false; st.sel=o; setTimeout(zoomBtn,0); if(o&&show){ fillCard(); document.body.classList.add('cardopen'); } else { $('card').style.display='none'; document.body.classList.remove('cardopen'); document.body.classList.remove('cardtop'); } dirty=true; }
+function select(o,show){ if(!o||!st.sel||o.kind!==st.sel.kind||o.key!==st.sel.key||o.i!==st.sel.i){ st.track=false; st.guide=false; } st.sel=o; setTimeout(zoomBtn,0); if(o&&show){ fillCard(); document.body.classList.add('cardopen'); } else { $('card').style.display='none'; document.body.classList.remove('cardopen'); document.body.classList.remove('cardtop'); } dirty=true; }
 function openInfo(){ if(!st.sel)return; lkOpen(); }
 function openFull(){ if(!st.sel)return; lkClose(); fillCard(); document.body.classList.add('cardopen'); dirty=true; }
 /* ---------- v3: compact object card (Found & locked) ---------- */
@@ -1523,7 +1526,7 @@ function lkOpen(){ var o=st.sel; if(!o)return; var p=selPos(o), up=p&&p[2]>0, m=
   $('lkFind').textContent=T('lkFind'); $('lkMore').textContent=T('lkMore'); $('lkHint').textContent=T('lkHint');
   $('card').style.display='none'; document.body.classList.remove('cardopen'); $('lk').classList.add('open'); document.body.classList.add('lkopen'); dirty=true; }
 function lkClose(){ $('lk').classList.remove('open'); document.body.classList.remove('lkopen'); dirty=true; }
-function findInSky(){ lkClose(); if(st.cam||st.vr){ dirty=true; return; } if(!st.gyro){ enableGyro(function(ok){ if(ok)compassView(); else toast(T('compass')); }); } else compassView(); dirty=true; }
+function findInSky(){ st.guide=true; lkClose(); if(st.cam||st.vr){ dirty=true; return; } if(!st.gyro){ enableGyro(function(ok){ if(ok)compassView(); else toast(T('compass')); }); } else compassView(); dirty=true; }
 $('lkX').onclick=function(){ lkClose(); }; $('lkFind').onclick=findInSky; $('lkMore').onclick=openFull; $('lkGrab').onclick=openFull;
 /* ---------- v3: search ---------- */
 var sv3Cat='all';
@@ -1598,7 +1601,7 @@ function lookAt(o,fov){
 }
 
 /* ---------- pointer interaction ---------- */
-var drag=null, vel={y:0,p:0}, ptrs={}, pinch=null, FOV_MIN=0.05, COMPASS_FOV=10, movT=null, tapT=0, tapX=0, tapY=0;
+var drag=null, vel={y:0,p:0}, ptrs={}, pinch=null, FOV_MIN=0.05, COMPASS_FOV=35, movT=null, tapT=0, tapX=0, tapY=0;
 function bump(){ document.body.classList.add('moving'); clearTimeout(movT); movT=setTimeout(function(){document.body.classList.remove('moving');},2200); }
 function zoomAt(f,mx,my){ bump(); if(st.cam||st.vr)return; var f0=st.fov, vp=vpList()[0], S0=vp.S; st.fov=clamp(st.fov*f,FOV_MIN,fovMaxFor(W,H)); if(st.fov===f0)return;
   if(!st.flat&&!st.gyro&&mx!=null){ var S1=(W/2)/(2*Math.tan(st.fov*D2R/4)), dx=mx-W/2, dy=my-H/2, cp=Math.max(0.35,Math.cos(clamp(st.pitch,0,89)*D2R));
@@ -1721,7 +1724,8 @@ function applyLang(){
   $('live').textContent=T('live'); $('toastSkip').textContent=T('skip'); $('cGo').textContent=T('go'); $('cClose').textContent=T('close'); $('vrExit').textContent=T('exit'); $('vrHint').textContent=T('hint'); $('vrCam').textContent=st.cam?T('camOn'):T('camOff'); $('rotate').textContent=T('rot');
   applyLang2(); if(st.sel&&$('card').style.display!=='none')fillCard(); updateReadout(); dirty=true; var bh=$('bHome'); if(bh){ bh.href='../#/Tonight'; bh.setAttribute('aria-label',T('home')); bh.title=T('home'); }
 }
-function updateReadout(){ var bl=$('below'); if(bl){ var sb=!st.flat&&!st.cam&&!st.vr&&st.pitch<-2; bl.classList.toggle('show',sb); if(sb)$('belowT').textContent=(st.lang==='fr'?'Sous l\u2019horizon · ':'Below the horizon · ')+Math.round(st.pitch)+'°'; }
+var atmoWarned=false; function atmoCheck(){ var b=$('rAtmo'); if(!b)return; var day=st.atmo&&sunAlt>-4&&!st.cam; b.classList.toggle('blink',day); if(day&&!atmoWarned){ atmoWarned=true; var w=$('atmoTip'); if(w){ w.textContent=st.lang==='fr'?'Il fait jour : désactivez Atmosphère pour voir les étoiles et les planètes.':'Daylight hides the stars: turn off Atmosphere to see stars and planets.'; var r=b.getBoundingClientRect(); w.style.top=(r.top+r.height/2)+'px'; w.style.right=(innerWidth-r.left+8)+'px'; w.classList.add('show'); clearTimeout(atmoCheck.t); atmoCheck.t=setTimeout(function(){ w.classList.remove('show'); },7000); } } if(!day){ var w2=$('atmoTip'); if(w2)w2.classList.remove('show'); } if(!st.atmo)atmoWarned=false; }
+function updateReadout(){ atmoCheck(); var bl=$('below'); if(bl){ var sb=!st.flat&&!st.cam&&!st.vr&&st.pitch<-2; bl.classList.toggle('show',sb); if(sb)$('belowT').textContent=(st.lang==='fr'?'Sous l\u2019horizon · ':'Below the horizon · ')+Math.round(st.pitch)+'°'; }
   $('loc').textContent=obs.name; var aa=st.yaw; $('rd').textContent=fmtDate(st.tMs)+' · '+dirLetter(st.yaw)+' '+Math.round(st.yaw)+'° · alt '+Math.round(clamp(st.pitch,-90,90))+'° · '+fmtFov(st.fov)+' FOV';
   $('ck').textContent=fmtTime(st.tMs); $('cd').textContent=fmtDate(st.tMs);
   $('live').style.opacity=st.live?0.45:1;
@@ -2268,9 +2272,10 @@ buildIndex(); applyLang(); resize(); update(true); initExtra();
 var needAnim = sunAlt>-3;
 if(!showPerm()){ if(needAnim)dayChoice(); else setTimeout(autoCompass,700); setTimeout(afterIntroGate,600); } else pendingAnim=needAnim;
 requestAnimationFrame(frame);
+window.__skyFind=function(q){ try{ sv3Open(); $('q3').value=q; sv3Render(); var r=document.querySelector('#sv3list .sv3r'); if(r)r.click(); }catch(e){} };
 window.__sky={st:st,update:update,lookAt:lookAt,markDirty:function(){dirty=true;dirtyBG=dirtyFG=true;}};
 })();
 </script>
-<script>/* Astro Sky App: open with ?q=<object> to search it straight away */
-addEventListener('load',()=>{const q=new URLSearchParams(location.search).get('q');if(!q)return;const i=document.getElementById('q');if(!i)return;setTimeout(()=>{i.focus();i.value=q;i.dispatchEvent(new Event('input',{bubbles:true}));setTimeout(()=>{const r=document.querySelector('#results button,#results li,#results [role=option]');r&&r.click();},400);},900);});</script></body>
+<script>/* Astro Sky App: open with ?q=<object> to search it straight away (shows its card; the arrow starts on Find in the sky) */
+addEventListener('load',()=>{const q=new URLSearchParams(location.search).get('q');if(!q)return;setTimeout(()=>{window.__skyFind&&window.__skyFind(q);},1200);});</script></body>
 </html>
