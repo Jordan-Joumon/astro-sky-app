@@ -71,7 +71,8 @@
   wrap('Weather', async root => {
     // twilight popover, like the mockup: opens under the tapped row, one at a time
     const pop = $$('div', root).find(d => d.style.top === '290px' && d.style.zIndex === '2' && /#13284A/i.test(d.getAttribute('style')));
-    const qs = $$('button[aria-label^="What is"]', root);
+    const v2 = !!$('[data-tw2]', root);
+    const qs = v2 ? [] : $$('button[aria-label^="What is"]', root);
     const showPop = (b, term) => {
       if (!pop) return sheet(`<h3>${esc(term)}</h3><p>${esc(TERMS[term] || '')}</p><button class="sh-btn" data-close>Got it</button>`);
       const open = pop.dataset.term === term && pop.style.display !== 'none';
@@ -88,6 +89,7 @@
     qs.forEach(b => { b.style.background = ''; b.style.border = '1px solid rgba(196,200,210,.14)'; const term = b.getAttribute('aria-label').replace(/^What is /, '').replace(/\?$/, ''); tap(b, () => showPop(b, term)); });
     // live twilight bar: real colours, sunrise/sunset and darkness markers, and "now"
     (() => {
+      if (v2) return;
       const loc0 = S.getLoc(), nt = S.night(loc0, new Date()), tw = nt.tw; if (!nt.sunset || !nt.sunrise) return;
       const t0 = nt.sunset.getTime() - 72 * 60e3, t1 = nt.sunrise.getTime() + 68 * 60e3, pc = t => Math.max(0, Math.min(100, (t - t0) / (t1 - t0) * 100));
       const bar = $$('div', root).find(d => /linear-gradient\(90deg,\s*#AFC3E0/i.test(d.getAttribute('style') || '') || /linear-gradient\(90deg, rgb\(175, 195, 224\)/.test(d.style.background || ''));

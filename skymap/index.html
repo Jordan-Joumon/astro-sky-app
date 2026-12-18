@@ -48,9 +48,9 @@ body.mob #searchwrap.open,body.inphone #searchwrap.open{width:calc(100vw - 24px)
 #readout b{font:800 13px 'League Spartan',sans-serif;letter-spacing:.03em;color:var(--orange)}
 #readout span{font-size:11px;font-weight:600;color:var(--orange)}
 @media (max-height:720px){body.cardopen #readout{display:none}}
-#rail{position:fixed;right:10px;top:calc(max(12px,env(safe-area-inset-top)) + 112px);display:flex;flex-direction:column;gap:6px;z-index:3;transition:opacity .6s ease}#rail .rb{width:48px;min-height:48px;border-radius:16px;background:rgba(1,17,36,.72);border:1px solid rgba(196,200,210,.16);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#C4C8D2;padding:4px 0;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}#rail .rb svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#rail .rb span{font:600 8.5px Montserrat,sans-serif;letter-spacing:.02em;line-height:1}#rail .rb.on{color:#011124;background:#F09D51;border-color:#F09D51}body:not(.mob) #rail,body:not(.mob) #rpop{display:none!important}body.railidle #rail{opacity:.14}body.cardopen #rail,body.vr #rail,body.popopen #rail{opacity:0;pointer-events:none}#rpop{position:fixed;right:66px;display:none;flex-direction:column;min-width:188px;max-width:calc(100vw - 84px);padding:6px;border-radius:18px;background:rgba(1,17,36,.95);border:1px solid rgba(196,200,210,.18);z-index:7}#rpop button{width:100%;background:transparent!important;border:0!important;box-shadow:none;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:40px;padding:0 12px;border-radius:12px;font:500 12.5px Montserrat,sans-serif;color:#fff;text-align:left}#rpop button small{color:#8D93A1;font-size:10.5px;white-space:nowrap}#rpop button.on{background:rgba(240,157,81,.16);color:#F09D51}#rpop h4{margin:6px 12px 4px;font:600 10px Montserrat,sans-serif;letter-spacing:.12em;color:#8D93A1;text-transform:uppercase}.trow .thumb{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none;margin-right:8px;border:1px solid rgba(196,200,210,.25)}#media .mcred{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:9px;color:#8D93A1;max-width:84px;line-height:1.25;margin-top:4px}
+#rail{position:fixed;right:10px;top:calc(max(12px,env(safe-area-inset-top)) + 112px);display:flex;flex-direction:column;gap:6px;z-index:3;transition:opacity .6s ease}#rail .rb{width:48px;min-height:48px;border-radius:16px;background:rgba(1,17,36,.72);border:1px solid rgba(196,200,210,.16);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#C4C8D2;padding:4px 0;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}#rail .rb svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#rail .rb span{font:600 8.5px Montserrat,sans-serif;letter-spacing:.02em;line-height:1}#rail .rb.on{color:#011124;background:#F09D51;border-color:#F09D51}body:not(.mob) #rail,body:not(.mob) #rpop{display:none!important}body.railidle #rail,body.railidle #tv3,body.railidle #readout,body.railidle #tools{opacity:.12;transition:opacity .35s}#rail,#tv3,#tools{transition:opacity .35s}body.cardopen #rail,body.vr #rail,body.popopen #rail{opacity:0;pointer-events:none}#rpop{position:fixed;right:66px;display:none;flex-direction:column;min-width:188px;max-width:calc(100vw - 84px);padding:6px;border-radius:18px;background:rgba(1,17,36,.95);border:1px solid rgba(196,200,210,.18);z-index:7}#rpop button{width:100%;background:transparent!important;border:0!important;box-shadow:none;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:40px;padding:0 12px;border-radius:12px;font:500 12.5px Montserrat,sans-serif;color:#fff;text-align:left}#rpop button small{color:#8D93A1;font-size:10.5px;white-space:nowrap}#rpop button.on{background:rgba(240,157,81,.16);color:#F09D51}#rpop h4{margin:6px 12px 4px;font:600 10px Montserrat,sans-serif;letter-spacing:.12em;color:#8D93A1;text-transform:uppercase}.trow .thumb{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none;margin-right:8px;border:1px solid rgba(196,200,210,.25)}#media .mcred{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:9px;color:#8D93A1;max-width:84px;line-height:1.25;margin-top:4px}
 #side{position:absolute;right:12px;top:calc(max(12px,env(safe-area-inset-top)) + 58px);display:flex;flex-direction:column;gap:8px}
-#toast{position:absolute;left:50%;transform:translateX(-50%);width:max-content;top:calc(max(12px,env(safe-area-inset-top)) + 108px);display:none;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-radius:999px;background:var(--glass);border:1px solid rgba(240,157,81,.6);font-size:12px;font-weight:600;max-width:min(520px,calc(100vw - 24px))}
+#toast{position:absolute;left:50%;transform:translateX(-50%);width:max-content;top:calc(max(12px,env(safe-area-inset-top)) + 108px);display:none;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-radius:999px;background:var(--glass);border:1px solid rgba(240,157,81,.6);font-size:12px;font-weight:600;max-width:min(520px,calc(100vw - 84px));margin-left:-30px}
 #toast span{flex:1;line-height:1.35}
 #toast button{min-height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--orange);color:var(--navy);font-weight:800;font-size:12px}
 #bottom{position:absolute;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;max-width:640px;margin:0 auto}
@@ -69,7 +69,7 @@ body.cardtop #card{position:fixed;left:12px;right:12px;max-width:640px;margin:0 
 #cbtns{display:flex;gap:8px;margin-top:2px}
 #cbtns button{flex:1;min-height:44px;border-radius:999px;font-size:12px;font-weight:800;border:1px solid rgba(255,255,255,.3);background:none}
 #cbtns #cZoom{flex:0 0 44px;width:44px;padding:0;display:grid;place-items:center}#cbtns #cZoom svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-#cGo,#bHome{display:none!important}
+#cGo{display:none!important}#bHome{display:grid!important;place-items:center}
 #cbtns button.pri{background:var(--orange);color:var(--navy);border:0}
 #timebar{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:4px;border-radius:999px;background:var(--glass);border:1px solid var(--line)}
 #timebar .btn{border:0;background:rgba(255,255,255,.08);min-width:40px;padding:0 6px}
@@ -172,7 +172,9 @@ body.inphone .prow.mobonly{display:flex}
 #cal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(0,4,13,.7);z-index:35}
 #calbox{width:100%;max-width:440px;max-height:92vh;overflow:auto;border-radius:24px;background:rgba(1,17,36,.98);border:1px solid var(--line);padding:16px}
 #dn{position:fixed;inset:0;z-index:45;display:none;align-items:flex-end;justify-content:center;padding:16px;background:rgba(0,4,13,.45)}#dn.open{display:flex}.dnbox{width:100%;max-width:440px;margin-bottom:max(16px,env(safe-area-inset-bottom));padding:18px 18px 16px;border-radius:26px;background:rgba(7,24,48,.97);border:1px solid rgba(196,200,210,.16);text-align:center}.dnic{width:34px;height:34px;fill:none;stroke:#F09D51;stroke-width:1.6;stroke-linecap:round}#dnT{margin:6px 0 4px;font:600 20px "League Spartan",Montserrat,sans-serif;color:#fff}#dnP{margin:0 0 14px;font-size:12.5px;line-height:1.5;color:#C4C8D2}.dnb{display:flex;gap:8px}.dnb button{flex:1;height:46px;border-radius:23px;border:1px solid rgba(196,200,210,.25);background:transparent;color:#fff;font:600 13.5px Montserrat,sans-serif}.dnb button.pri{background:#F09D51;border-color:#F09D51;color:#011124}#rail.tight{gap:4px}#rail.tight .rb{min-height:40px;width:44px}#rail.tight .rb span{display:none}
+#rail.xtight{gap:3px;top:calc(max(12px,env(safe-area-inset-top)) + 104px)}#rail.xtight .rb{min-height:34px;width:40px;border-radius:13px}#rail.xtight .rb svg{width:18px;height:18px}
 #ffw{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 74px);transform:translateX(-50%);z-index:9;display:none;align-items:center;gap:12px;padding:10px 18px 10px 12px;border-radius:999px;background:rgba(1,17,36,.88);border:1px solid rgba(240,157,81,.5)}#ffw.open{display:flex}#ffwC{display:block;font:600 24px "League Spartan",Montserrat,sans-serif;color:#fff;line-height:1}#ffw small{display:block;font-size:10.5px;color:#C4C8D2;margin-top:2px;white-space:nowrap}.tvtrack{position:relative;margin-top:14px}#tvMk{position:absolute;top:5px;height:6px;border-radius:3px;background:rgba(79,114,174,.45);pointer-events:none}.tvtrack #tvR{margin:0;position:relative}
+@media (max-height:700px){#tv3{padding:6px 12px 4px}#tvR{margin-top:6px}.tvtrack{margin-top:8px}#tvS{display:none}#tools .btn span{font-size:9px}}@media (max-width:340px){#tvNow{padding:0 9px}#readout{font-size:10px}}
 #sv3{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 16px 16px;background:rgba(1,17,36,.9);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}#sv3.open{display:flex}.sv3top{display:flex;gap:8px;align-items:center}.sv3f{flex:1;height:44px;border-radius:22px;background:rgba(9,26,48,.72);border:1px solid rgba(196,200,210,.18);display:flex;align-items:center;gap:10px;padding:0 8px 0 16px}.sv3f svg,#sv3c svg,#q3x svg{width:18px;height:18px;fill:none;stroke:#C4C8D2;stroke-width:1.8;stroke-linecap:round;flex:none}#q3{flex:1;min-width:0;background:none;border:0;outline:0;color:#fff;font:500 15px Montserrat,sans-serif}#q3::-webkit-search-cancel-button{display:none}#q3x{width:28px;height:28px;display:grid;place-items:center;background:none;border:0;padding:0;flex:none}#sv3c{width:44px;height:44px;flex:none;border-radius:50%;background:rgba(9,26,48,.72);border:1px solid rgba(196,200,210,.18);display:grid;place-items:center;padding:0}.sv3f{min-width:0}#sv3chips{display:flex;gap:6px;margin:12px 0 4px;flex-wrap:wrap}#sv3chips button{height:30px;padding:0 13px;border-radius:15px;border:1px solid rgba(196,200,210,.2);background:transparent;color:#C4C8D2;font:600 11.5px Montserrat,sans-serif}#sv3chips button.on{background:#F09D51;border-color:#F09D51;color:#011124}#sv3list{flex:1;overflow-y:auto;scrollbar-width:none;margin-top:4px}#sv3list::-webkit-scrollbar{display:none}.sv3h{font:600 9.5px Montserrat,sans-serif;letter-spacing:.14em;color:#8D93A1;margin:14px 0 2px}.sv3r{display:flex;align-items:center;gap:11px;width:100%;padding:10px 0;border:0;border-top:1px solid rgba(196,200,210,.1);background:none;color:#fff;text-align:left}.sv3r.dim{opacity:.6}.sv3i{width:34px;height:34px;border-radius:50%;flex:none;background-size:cover;background-position:center}.sv3t{flex:1;min-width:0;line-height:1.3}.sv3t b{display:block;font:600 13.5px Montserrat,sans-serif}.sv3t small,.sv3v small{display:block;font-size:10.5px;color:#8D93A1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sv3v{text-align:right;flex:none;line-height:1.3}.sv3v b{display:block;font:600 12px Montserrat,sans-serif;color:#F09D51}.sv3r.dim .sv3v b{color:#C4C8D2}.sv3rec{margin-top:14px;font-size:10.5px;color:#8D93A1}.sv3rec button{background:none;border:0;color:#C4C8D2;font:500 10.5px Montserrat,sans-serif;padding:0 2px}#lk{position:fixed;left:12px;right:12px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 80px);max-width:520px;margin:0 auto;z-index:8;display:none;flex-direction:column;padding:8px 16px 14px;border-radius:26px;background:rgba(9,26,48,.9);border:1px solid rgba(196,200,210,.14);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}#lk.open{display:flex}body.lkopen #rail,body.lkopen #bottom{opacity:0;pointer-events:none}#lkGrab{width:36px;height:4px;border-radius:2px;background:rgba(196,200,210,.3);margin:0 auto 10px;border:0;padding:0}.lkh{display:flex;align-items:center;gap:12px}#lkImg{width:46px;height:46px;border-radius:50%;flex:none;background-size:cover;background-position:center}.lkt{flex:1;min-width:0;line-height:1.3}.lkn{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#lkName{font:600 19px "League Spartan",Montserrat,sans-serif}#lkBadge{height:20px;padding:0 8px;border-radius:10px;background:rgba(240,157,81,.16);color:#F09D51;font:600 10px Montserrat,sans-serif;display:inline-flex;align-items:center}#lkBadge.off{background:rgba(196,200,210,.12);color:#C4C8D2}#lkSub{font-size:11px;color:#8D93A1}#lkX{width:32px;height:32px;border-radius:50%;border:1px solid rgba(196,200,210,.18);background:transparent;display:grid;place-items:center;flex:none}#lkX svg{width:14px;height:14px;fill:none;stroke:#C4C8D2;stroke-width:2;stroke-linecap:round}.lkg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px;text-align:center}.lkg div{padding:8px 0;border-radius:14px;border:1px solid rgba(196,200,210,.12);line-height:1.3}.lkg small{font-size:9.5px;color:#8D93A1}.lkg b{display:block;font:600 13px Montserrat,sans-serif}.lkl{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:#C4C8D2;margin-top:10px}.lkl span:last-child{color:#8D93A1;text-align:right}.lkb{display:flex;gap:8px;margin-top:12px}.lkb button{flex:1;height:42px;border-radius:21px;border:1px solid rgba(196,200,210,.25);background:transparent;color:#fff;font:600 13px Montserrat,sans-serif}.lkb button.pri{background:#F09D51;border-color:#F09D51;color:#011124}.lkhint{text-align:center;font-size:9.5px;color:#8D93A1;margin-top:8px}#tv3{display:none;flex-direction:column;padding:10px 14px 8px;border-radius:24px;background:rgba(9,26,48,.72);border:1px solid rgba(196,200,210,.14);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}body.mob #tv3{display:flex}body.mob #timebar{display:none!important}.tvr{display:flex;align-items:center;gap:8px}#tvP,#tvN{width:32px;height:32px;border-radius:50%;border:1px solid rgba(196,200,210,.16);background:transparent;display:grid;place-items:center;flex:none;padding:0}#tvP svg,#tvN svg{width:16px;height:16px;fill:none;stroke:#C4C8D2;stroke-width:2;stroke-linecap:round}#tvC{flex:1;min-width:0;background:none;border:0;color:#fff;text-align:center;line-height:1.25;padding:0}#tvT{display:block;font:600 13px Montserrat,sans-serif}#tvS{display:block;font-size:10px;color:#8D93A1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tvNow{height:32px;padding:0 12px;border-radius:16px;border:0;background:#F09D51;color:#011124;font:600 11.5px Montserrat,sans-serif;flex:none}#tvNow.live{background:transparent;border:1px solid #F09D51;color:#F09D51}#tvR{-webkit-appearance:none;appearance:none;width:100%;height:16px;margin:10px 0 0;background:transparent}#tvR::-webkit-slider-runnable-track{height:2px;border-radius:1px;background:linear-gradient(90deg,#F09D51 var(--p,50%),rgba(196,200,210,.2) var(--p,50%))}#tvR::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;margin-top:-7px;border:0}#tvR::-moz-range-track{height:2px;background:rgba(196,200,210,.2)}#tvR::-moz-range-progress{height:2px;background:#F09D51}#tvR::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:0}.tvl{display:flex;justify-content:space-between;font-size:9.5px;color:#8D93A1;margin-top:2px}#lyr{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}#lyr button{height:58px;border-radius:16px;border:1px solid rgba(196,200,210,.16);background:transparent;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:0 10px;text-align:left;color:#C4C8D2}#lyr button b{font:600 12px Montserrat,sans-serif}#lyr button small{font-size:9.5px;color:#8D93A1}#lyr button.on{background:rgba(240,157,81,.14);border-color:#F09D51;color:#fff}#lyr button.on small{color:#F09D51}.lymag{display:flex;justify-content:space-between;font-size:11px;color:#C4C8D2;margin-top:12px}.lymag b{color:#fff}#lyMag{-webkit-appearance:none;appearance:none;width:100%;height:16px;background:transparent;margin-top:4px}#lyMag::-webkit-slider-runnable-track{height:2px;background:linear-gradient(90deg,#F09D51 var(--p,70%),rgba(196,200,210,.2) var(--p,70%))}#lyMag::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#fff;margin-top:-6px}#lyMode{display:flex;gap:6px;padding:3px;border-radius:16px;border:1px solid rgba(196,200,210,.16);margin-top:12px}#lyMode button{flex:1;height:32px;border-radius:13px;border:0;background:transparent;color:#C4C8D2;font:600 11.5px Montserrat,sans-serif}#lyMode button.on{background:#F09D51;color:#011124}
 #calTitle{flex:1;text-align:center;font:600 19px "League Spartan",Montserrat,sans-serif;color:#fff}#calbox .calgrid button.sel{background:rgba(240,157,81,.16);box-shadow:inset 0 0 0 1.5px #F09D51;color:#fff}.calnight{margin-top:12px}.calnight small{display:block;font:600 10px Montserrat,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#8D93A1;margin-bottom:8px}#calHours{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}#calHours .hchip{height:36px;border-radius:18px;border:1px solid rgba(196,200,210,.2);background:transparent;color:#C4C8D2;font:600 11.5px Montserrat,sans-serif;padding:0}#calHours .hchip.on{background:#F09D51;border-color:#F09D51;color:#011124}.calgo{width:100%;height:46px;margin-top:14px;border-radius:23px;border:0;background:#F09D51;color:#011124;font:700 14px Montserrat,sans-serif}#clock{cursor:pointer}
 #calbox h3{margin:0 0 10px;font:800 20px/1.1 'League Spartan',sans-serif}
@@ -339,7 +341,7 @@ body.site:not(.embed) #bHome{display:flex}
 
 <div id="ui">
   <div id="top">
-    <div class="tside"><button class="btn sq" id="lang" aria-label="Language">EN</button><a class="btn sq" id="bHome" href="https://www.astromauritius.com/sky-guide" target="_blank" rel="noopener" aria-label="Sky guide"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a></div>
+    <div class="tside"><a class="btn sq" id="bHome" href="../#/Tonight" aria-label="Back to Tonight"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><button class="btn sq" id="lang" aria-label="Language">EN</button></div>
     <div id="searchwrap">
       <div id="search" role="button" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" autocomplete="off" spellcheck="false" aria-label="Search"></div>
       <div id="results"></div>
@@ -1053,7 +1055,7 @@ function fovMaxFor(w,h){ return (mobUI()&&w/h<0.8)?90:180; }
 function fgK(){ return mobUI()?{p:0.35,t:0.10,cap:62}:{p:0.36,t:0.30,cap:45}; }
 function flatPpd(){ return Math.max(W/st.fov,H/110); }
 function maxPitch(){ if(!st.flat)return 90; var ppd=flatPpd(); return clamp(90-H/(2*ppd)+12,minPitch()+5,90); }
-function minPitch(){ if(st.flat){ var pp=flatPpd(); return clamp(H/(2*pp)-3,1,40); } var S=(W/2)/(2*Math.tan(st.fov*D2R/4)), k=fgK(); return clamp(2*Math.atan(k.p*H/(2*S))*R2D,2,k.cap); }
+function minPitch(){ if(st.flat){ var pp=flatPpd(); return clamp(H/(2*pp)-3,1,40); } return -89; }
 function treeScale(vp,natH){ var k=fgK(), S0=(vp.w/2)/(2*Math.tan(fovMaxFor(vp.w,vp.h)*D2R/4)), pm=clamp(2*Math.atan(k.p*vp.h/(2*S0))*R2D,2,k.cap), ppd=S0*D2R*2/(1+Math.cos(pm*D2R)); return clamp(k.t*vp.h/ppd/natH,0.2,1); }
 function fgPass(vp,idx){
   var F=FGS[idx], pw=Math.round(vp.w*DPR), ph=Math.round(vp.h*DPR);
@@ -1195,7 +1197,7 @@ function cycleFov(){ st.fovOv=((st.fovOv||0)+1)%FOVP.length; var o=FOVP[st.fovOv
 var hits=[];
 function effAlt(){ return st.atmo?sunAlt:-40; }
 function visibleLimit(){ var l=magLimit(effAlt()); if(st.magCap)l=Math.min(l,st.magCap); return st.cam?Math.min(l,4.6):l; }
-function drawView(vp,idx,tt,collect){
+function drawView(vp,idx,tt,collect){ var seeBelow=!vp.flat&&(vp.pitch-st.fov/2<2);
   ctx.save(); ctx.beginPath(); ctx.rect(vp.x,vp.y,vp.w,vp.h); ctx.clip(); ctx.translate(vp.x,vp.y);
   var lim=visibleLimit(), night=clamp((lim-1)/5,0,1), ar=st.cam;
   if(ar){
@@ -1241,10 +1243,10 @@ function drawView(vp,idx,tt,collect){
   for(var bk=0;bk<6;bk++){
     var arr=BUCKET[bk]; ctx.fillStyle=BK_COL[bk];
     for(var ii=0;ii<arr.length;ii++){
-      var s2=arr[ii], mg=smag[s2]; if(mg>lim||mg<3.3)continue; var U=sU[s2]; if(U<-0.02)continue;
+      var s2=arr[ii], mg=smag[s2]; if(mg>lim||mg<3.3)continue; var U=sU[s2]; if(U<-0.02&&!seeBelow)continue;
       proj(vp,sE[s2],sN[s2],U); if(px<-4||px>vp.w+4||py<-4||py>vp.h+4||pf<-0.5)continue;
       var tw=1+(0.14+0.3*clamp((0.45-U)/0.45,0,1))*Math.sin(tt*ssp[s2]+sph[s2]);
-      alpha=clamp((lim-mg)/1.1,0,1)*tw*dimF; if(alpha<=0.02)continue;
+      alpha=clamp((lim-mg)/1.1,0,1)*tw*dimF*(U<0?0.6:1); if(alpha<=0.02)continue;
       var rr=(0.26+(6.6-mg)*0.19)*sfs*(0.9+0.1*tw)*(inCL[s2]?1.2:0.8); if(!inCL[s2])alpha*=0.8;
       if(rr<0.95){ctx.globalAlpha=alpha*clamp(rr/0.95,0.35,1);ctx.fillRect(px-0.5,py-0.5,1,1);}
       else{ctx.globalAlpha=alpha;ctx.beginPath();ctx.arc(px,py,rr,0,6.2832);ctx.fill();}
@@ -1253,10 +1255,10 @@ function drawView(vp,idx,tt,collect){
   ctx.globalAlpha=1;
   // bright stars with glow
   for(i=0;i<BRIGHT.length;i++){
-    var s3=BRIGHT[i], mg3=smag[s3]; if(mg3>lim)continue; var U3=sU[s3]; if(U3<-0.02)continue;
+    var s3=BRIGHT[i], mg3=smag[s3]; if(mg3>lim)continue; var U3=sU[s3]; if(U3<-0.02&&!seeBelow)continue;
     proj(vp,sE[s3],sN[s3],U3); if(px<-30||px>vp.w+30||py<-30||py>vp.h+30||pf<-0.5)continue;
     var tw3=1+(0.1+0.28*clamp((0.45-U3)/0.45,0,1))*Math.sin(tt*ssp[s3]+sph[s3]);
-    var a3=clamp((lim-mg3)/1.1,0,1)*dimF;
+    var a3=clamp((lim-mg3)/1.1,0,1)*dimF*(U3<0?0.6:1);
     var r3=(0.3+(6.6-mg3)*0.2)*sfs*(0.92+0.08*tw3)*(inCL[s3]?1.1:0.85), gs=r3*3.2*(0.9+0.1*tw3);
     ctx.globalAlpha=a3*0.75*clamp(tw3,0.6,1.2); ctx.drawImage(SPRITE[sbk[s3]],px-gs,py-gs,gs*2,gs*2);
     ctx.globalAlpha=a3; ctx.fillStyle=BK_COL[sbk[s3]]; ctx.beginPath(); ctx.arc(px,py,Math.max(0.9,r3*0.68),0,6.2832); ctx.fill();
@@ -1270,21 +1272,21 @@ function drawView(vp,idx,tt,collect){
   // constellation names (first: they are the largest)
   if(st.names&&dark>0.05){
     var cfs=vp.w<520?9:11; ctx.font='700 '+cfs+'px "League Spartan",Montserrat,sans-serif'; ctx.textAlign='left'; ctx.fillStyle='rgba(176,198,250,'+(0.8*dark).toFixed(2)+')';
-    for(i=0;i<CIDS.length;i++){ if(cU[i]<0.08)continue; proj(vp,cE[i],cN[i],cU[i]); if(px<20||px>vp.w-20||py<10||py>vp.h-10||pf<0)continue;
+    for(i=0;i<CIDS.length;i++){ if(cU[i]<(seeBelow?-1:0.08))continue; proj(vp,cE[i],cN[i],cU[i]); if(px<20||px>vp.w-20||py<10||py>vp.h-10||pf<0)continue;
       var tx=(SD.CN[CIDS[i]][st.lang==='fr'?1:0]).toUpperCase(), tw2=ctx.measureText(tx).width; if(lblOK(px-tw2/2,py-cfs,tw2,cfs+2))ctx.fillText(tx,px-tw2/2,py); }
   }
   // named-star labels
   var lblMag=vp.w<520?1.6:2.4;
   if(st.names&&dimF===1){
     ctx.font='600 '+(vp.w<520?9:11)+'px Montserrat,sans-serif'; ctx.fillStyle='rgba(157,184,238,'+(0.9*night).toFixed(2)+')';
-    for(i=0;i<BRIGHT.length;i++){var s4=BRIGHT[i];if(smag[s4]>lblMag||smag[s4]>lim||sU[s4]<0.02)continue;var nm=SD.N[s4];if(!nm)continue;
+    for(i=0;i<BRIGHT.length;i++){var s4=BRIGHT[i];if(smag[s4]>lblMag||smag[s4]>lim||sU[s4]<(seeBelow?-1:0.02))continue;var nm=SD.N[s4];if(!nm)continue;
       proj(vp,sE[s4],sN[s4],sU[s4]);if(px<4||px>vp.w-30||py<8||py>vp.h-8||pf<-0.3)continue;var nw=ctx.measureText(nm[0]).width; if(lblOK(px+6,py-8,nw,12))ctx.fillText(nm[0],px+7,py+3);}
   }
   // Messier objects (shape by category: galaxy ellipse, nebula diamond, cluster circle)
   var dsoCatOn=(st.cat==='cluster'||st.cat==='nebula'||st.cat==='galaxy');
   if(!st.noDso&&lim>3.5&&(st.cat==='all'||dsoCatOn)){
     var mk=dsoCatOn?1.35:1, mal=0.75*clamp((lim-3.5)/2,0,1);
-    for(i=0;i<NM;i++){ var mm=SD.M[i], mc=dsoCat(mm[3]); if(dsoCatOn&&mc!==st.cat)continue; if(mm[4]>lim+1.4||mU[i]<0.02)continue; proj(vp,mE[i],mN[i],mU[i]); if(px<-10||px>vp.w+10||py<-10||py>vp.h+10||pf<-0.5)continue;
+    for(i=0;i<NM;i++){ var mm=SD.M[i], mc=dsoCat(mm[3]); if(dsoCatOn&&mc!==st.cat)continue; if(mm[4]>lim+1.4||mU[i]<(seeBelow?-1:0.02))continue; proj(vp,mE[i],mN[i],mU[i]); if(px<-10||px>vp.w+10||py<-10||py>vp.h+10||pf<-0.5)continue;
       ctx.lineWidth=dsoCatOn?1.4:1; ctx.strokeStyle=dsoCatOn?CATC[mc]:'rgba(240,157,81,'+mal.toFixed(2)+')'; var rr2=3.8*sf*mk; ctx.beginPath();
       if(mc==='galaxy'){ctx.ellipse(px,py,rr2*1.5,rr2*0.8,-0.5,0,6.2832);}
       else if(mc==='nebula'){ctx.moveTo(px,py-rr2*1.2);ctx.lineTo(px+rr2*1.2,py);ctx.lineTo(px,py+rr2*1.2);ctx.lineTo(px-rr2*1.2,py);ctx.closePath();}
@@ -1297,7 +1299,7 @@ function drawView(vp,idx,tt,collect){
   // bodies
   BODIES.forEach(function(b){
     var lo=10*sf;
-    if(b.U<-0.06&&b.key!=='Sun')return; if(b.key==='Sun'&&b.U<-0.2)return;
+    if(!seeBelow){ if(b.U<-0.06&&b.key!=='Sun')return; if(b.key==='Sun'&&b.U<-0.2)return; }
     proj(vp,b.E,b.N,b.U);
     // true angular radius in pixels (real proportions: the Sun and the Moon are both about half a degree wide)
     var ppdB=vp.flat?vp.ppd:vp.S*D2R, km=PLR[b.key]||3000, tr=Math.asin(Math.min(1,km/(b.dist*AUKM)))*R2D*ppdB, mg=Math.max(40,tr*2.4);
@@ -1343,7 +1345,7 @@ function drawView(vp,idx,tt,collect){
   // selection ring
   if(false&&st.sel&&idx===0){ var sp0=selPos(st.sel); if(sp0){ proj(vp,sp0[0],sp0[1],sp0[2]); if(pf>-0.5){ ctx.strokeStyle='#F09D51'; ctx.lineWidth=1.8; var rr0=(st.sel.kind==='body'&&BK[st.sel.key]&&BK[st.sel.key]._r>11)?BK[st.sel.key]._r+8:17; ctx.beginPath(); ctx.arc(px,py,rr0+2*Math.sin(tt*3),0,6.2832); ctx.stroke(); } } }
   // foreground (cannot be removed)
-  if(!ar&&!st.noGround){ var F=fgPass.last&&fgPass.last[idx]&&!dirtyFG?fgPass.last[idx]:null; if(!F){F=fgPass(vp,idx);fgPass.last=fgPass.last||[];fgPass.last[idx]=F;} ctx.drawImage(F.c,0,0,vp.w,vp.h);
+  if(!ar&&!st.noGround){ var F=fgPass.last&&fgPass.last[idx]&&!dirtyFG?fgPass.last[idx]:null; if(!F){F=fgPass(vp,idx);fgPass.last=fgPass.last||[];fgPass.last[idx]=F;} var gA=st.cam?1:clamp((vp.pitch+8)/18,0.1,1); ctx.globalAlpha=gA; ctx.drawImage(F.c,0,0,vp.w,vp.h); ctx.globalAlpha=1;
     ['N','E','S','W'].forEach(function(c,ci){var az=ci*90*D2R,al=17*D2R;proj(vp,Math.cos(al)*Math.sin(az),Math.cos(al)*Math.cos(az),Math.sin(al));if(pf<0.05||px<14||px>vp.w-14||py<14||py>vp.h-14)return;
       ctx.fillStyle='rgba(1,17,36,0.85)';ctx.strokeStyle='#F09D51';ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(px,py,10,0,6.2832);ctx.fill();ctx.stroke();ctx.fillStyle='#F09D51';ctx.font='800 11px "League Spartan",sans-serif';ctx.textAlign='center';ctx.fillText(c,px,py+4);ctx.textAlign='start';}); }
   if(st.vr){ var vg=ctx.createRadialGradient(vp.w/2,vp.h/2,vp.h*0.35,vp.w/2,vp.h/2,vp.h*0.75); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.85)'); ctx.fillStyle=vg; ctx.fillRect(0,0,vp.w,vp.h);
@@ -1616,7 +1618,7 @@ function endDrag(e){
     var now=performance.now();
     if(now-tapT<320&&Math.hypot(x-tapX,y-tapY)<34&&!alignOn){ tapT=0; st.zoomAnim=null; zoomAt(1/2.5,x,y); return; }
     tapT=now; tapX=x; tapY=y;
-    if(!alignOn){ if(best&&st.sel&&best.kind===st.sel.kind&&best.key===st.sel.key&&best.i===st.sel.i)openInfo(); else select(best); }
+    if(!alignOn){ if(!best){ if(st.sel&&!st.gyro)select(null); else uiToggle(); return; } if(st.sel&&best.kind===st.sel.kind&&best.key===st.sel.key&&best.i===st.sel.i)openInfo(); else select(best); }
   }
 }
 function upPtr(e){ delete ptrs[e.pointerId]; if(pinch){ if(Object.keys(ptrs).length<2){pinch=null;} drag=null; dragging=false; dirtyBG=true; return; } endDrag(e); }
@@ -1704,7 +1706,7 @@ function applyLang(){
   applyLang2(); if(st.sel&&$('card').style.display!=='none')fillCard(); updateReadout(); dirty=true; var bh=$('bHome'); if(bh){ bh.href=st.lang==='fr'?'/fr/sky-guide':'/sky-guide'; bh.setAttribute('aria-label',T('home')); bh.title=T('home'); }
 }
 function updateReadout(){
-  $('loc').textContent=obs.name; var aa=st.yaw; $('rd').textContent=fmtDate(st.tMs)+' · '+dirLetter(st.yaw)+' '+Math.round(st.yaw)+'° · alt '+Math.round(clamp(st.pitch,0,90))+'° · '+fmtFov(st.fov)+' FOV';
+  $('loc').textContent=obs.name; var aa=st.yaw; $('rd').textContent=fmtDate(st.tMs)+' · '+dirLetter(st.yaw)+' '+Math.round(st.yaw)+'° · alt '+Math.round(clamp(st.pitch,-90,90))+'° · '+fmtFov(st.fov)+' FOV';
   $('ck').textContent=fmtTime(st.tMs); $('cd').textContent=fmtDate(st.tMs);
   $('live').style.opacity=st.live?0.45:1;
 }
@@ -1726,11 +1728,11 @@ $('tCam').onclick=function(){ if(st.cam){stopCam();disableGyro();} else { startC
 $('cClose').onclick=function(){select(null);};
 /* ---------- right-side tool rail (always shown; fades while you read, back on touch) ---------- */
 var railT=null;
-function railFit(){ var r=$('rail'), b=$('bottom'); if(!r||!b||!document.body.classList.contains('mob'))return; r.style.top=''; r.classList.remove('tight');
-  var bt=b.getBoundingClientRect().top, rr=r.getBoundingClientRect(); if(rr.bottom>bt-10){ r.classList.add('tight'); rr=r.getBoundingClientRect(); if(rr.bottom>bt-10)r.style.top=Math.max(64,bt-10-rr.height)+'px'; } }
+function railFit(){ var r=$('rail'), b=$('bottom'); if(!r||!b||!document.body.classList.contains('mob'))return; r.style.top=''; r.classList.remove('tight','xtight');
+  var bt=b.getBoundingClientRect().top, rr=r.getBoundingClientRect(); if(rr.bottom>bt-10){ r.classList.add('tight'); rr=r.getBoundingClientRect(); if(rr.bottom>bt-10){ r.classList.add('xtight'); rr=r.getBoundingClientRect(); var sb=$('search'), lim=sb?sb.getBoundingClientRect().bottom+6:108; if(rr.bottom>bt-10)r.style.top=Math.max(lim,bt-10-rr.height)+'px'; } } }
 addEventListener('resize',function(){ setTimeout(railFit,50); });
-function railWake(){ document.body.classList.remove('railidle'); clearTimeout(railT); railT=setTimeout(function(){ if(!$('rpop')||$('rpop').style.display!=='flex')document.body.classList.add('railidle'); },4500); }
-['pointerdown','touchstart'].forEach(function(ev){ document.addEventListener(ev,railWake,{passive:true,capture:true}); });
+function railWake(){ document.body.classList.remove('railidle'); }
+function uiToggle(){ rpopClose(); document.body.classList.toggle('railidle'); }
 function railSync(){ if($('tCalibT'))$('tCalibT').textContent=T('calib'); if(!$('rail'))return; railFit(); [['rFull',isFull()],['rTon',tonightOpen],['rGyro',st.gyro||st.cam],['rAtmo',st.atmo],['rNight',st.night],['rArt',!!st.art],['rFov',!!st.fovOv]].forEach(function(x){ $(x[0]).classList.toggle('on',!!x[1]); });
   [].forEach.call(document.querySelectorAll('[data-rt]'),function(el){ el.textContent=T(el.getAttribute('data-rt')); }); }
 function rpopOpen(btn,html,bind){ var p=$('rpop'); if(p.style.display==='flex'&&p.dataset.k===btn.id){ rpopClose(); return; } p.dataset.k=btn.id; p.innerHTML=html; p.style.display='flex'; var r=btn.getBoundingClientRect(); p.style.top=Math.max(12,Math.min(innerHeight-p.offsetHeight-12,r.top-4))+'px'; bind(p); railWake(); }
@@ -1757,7 +1759,7 @@ if($('rail')){
 }
 /* keep the screen awake while the sky map is open */
 var wakeL=null; function keepAwake(){ try{ if(!('wakeLock' in navigator)||document.visibilityState!=='visible'||wakeL)return; navigator.wakeLock.request('screen').then(function(l){ wakeL=l; l.addEventListener('release',function(){ wakeL=null; }); }).catch(function(){}); }catch(e){} }
-document.addEventListener('visibilitychange',keepAwake); document.addEventListener('pointerdown',keepAwake,{passive:true}); keepAwake();
+document.addEventListener('visibilitychange',keepAwake); document.addEventListener('pointerdown',keepAwake,{passive:true}); keepAwake(); setInterval(keepAwake,15000);
 function zoomToSel(){ var o=st.sel; if(!o)return; st.zoomAnim=null;
   if(st.track&&st.fov<10){ st.track=false; st.zoomAnim={t0:performance.now(),dur:900,f0:st.fov,f1:Math.min(60,fovMaxFor(W,H))}; zoomBtn(); return; }
   var f1=2.5;
@@ -1833,7 +1835,7 @@ function frame(ts){
   if(st.zoomAnim){ var za=st.zoomAnim, zq=clamp((ts-za.t0)/za.dur,0,1), ze=zq<0.5?2*zq*zq:1-Math.pow(-2*zq+2,2)/2; st.fov=Math.exp(Math.log(za.f0)+(Math.log(za.f1)-Math.log(za.f0))*ze); if(zq>=1)st.zoomAnim=null; dirty=true; dirtyBG=dirtyFG=true; updateReadout(); }
   if(st.track&&st.sel&&!look&&!drag&&!pinch&&!st.gyro&&!st.cam&&!st.vr){ var ap=aimAt(st.sel); if(ap){ st.yaw=ap[0]; st.pitch=ap[1]; dirty=true; dirtyBG=dirtyFG=true; } }
   if(look){ var p=clamp((ts-look.t0)/look.dur,0,1), e=p<0.5?2*p*p:1-Math.pow(-2*p+2,2)/2; st.yaw=((look.y0+look.dy*e)%360+360)%360; st.pitch=look.p0+look.dp*e; if(p>=1)look=null; dirty=true; dirtyBG=dirtyFG=true; }
-  if(gyroTarget&&st.gyro){ var dyaw=((gyroTarget.yaw+off.yaw-st.yaw+540)%360)-180, dpt=gyroTarget.pitch+off.pitch-st.pitch; st.yaw=(st.yaw+dyaw*clamp(0.07+Math.abs(dyaw)*0.035,0.07,0.55)+360)%360; st.pitch+=dpt*clamp(0.07+Math.abs(dpt)*0.035,0.07,0.55); if(gyroTarget.roll!==undefined){ var drl=((gyroTarget.roll-st.roll+540)%360)-180; st.roll+=drl*clamp(0.06+Math.abs(drl)*0.03,0.06,0.5); } bump(); var pm=st.cam||st.vr?-80:2; st.pitch=clamp(st.pitch,pm,90); dirty=true; dirtyBG=dirtyFG=true; }
+  if(gyroTarget&&st.gyro){ var dyaw=((gyroTarget.yaw+off.yaw-st.yaw+540)%360)-180, dpt=gyroTarget.pitch+off.pitch-st.pitch; st.yaw=(st.yaw+dyaw*clamp(0.07+Math.abs(dyaw)*0.035,0.07,0.55)+360)%360; st.pitch+=dpt*clamp(0.07+Math.abs(dpt)*0.035,0.07,0.55); if(gyroTarget.roll!==undefined){ var drl=((gyroTarget.roll-st.roll+540)%360)-180; st.roll+=drl*clamp(0.06+Math.abs(drl)*0.03,0.06,0.5); } bump(); var pm=st.cam||st.vr?-80:-89; st.pitch=clamp(st.pitch,pm,90); dirty=true; dirtyBG=dirtyFG=true; }
   if(!drag&&(Math.abs(vel.y)>0.01||Math.abs(vel.p)>0.01)&&!st.gyro){ applyMove(vel.y,vel.p); vel.y*=0.92; vel.p*=0.92; }
   if(st.anim){ var q=clamp((ts-st.anim.t0)/st.anim.dur,0,1), ee=q*q*q*(q*(q*6-15)+10); st.tMs=st.anim.from+(st.anim.to-st.anim.from)*ee; update(q>=1); dirtyBG=true; if($('ffw')){ var lt=new Date(st.tMs+obs.tz*3600000), hh=lt.getUTCHours(), mm=lt.getUTCMinutes(); $('ffwC').textContent=String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0'); $('ffwH').setAttribute('transform','rotate('+((hh%12)*30+mm/2)+' 24 24)'); $('ffwM').setAttribute('transform','rotate('+(mm*6)+' 24 24)'); }
     if(q>=1){st.anim=null; $('ffw')&&$('ffw').classList.remove('open'); toast(T('tonight'));setTimeout(autoCompass,250);} if(typeof tvSync==='function')tvSync(); updateReadout(); }

@@ -40,9 +40,73 @@
     b.style.cssText = 'width:16px;height:16px;border-radius:50%;border:1px solid rgba(240,157,81,.7);color:#F09D51;font:700 10px "League Spartan",Montserrat,sans-serif;display:inline-grid;place-items:center;padding:0;margin-left:4px;background:transparent;vertical-align:middle';
     b.addEventListener('click', e => { e.stopPropagation(); tip(b, INFO[k][0], INFO[k][1]); }); return b; };
 
+  // ---------- Sun & twilight v2: photo rows, orange tooltips, live Sun position ----------
+  const TW = {
+    'Golden hour': 'Low, warm sunlight just before sunset and after sunrise. Best for landscapes, too bright for stars.',
+    'Blue hour': 'Sun just below the horizon (0° to 6°): the sky turns deep blue and the brightest planets and stars appear.',
+    'Nautical twilight': 'Sun 6° to 12° below the horizon. The horizon fades and the main constellations are easy to see.',
+    'Astronomical twilight': 'Sun 12° to 18° below the horizon. Dark to the eye, but faint light still hides the faintest objects.',
+    'Full darkness': 'Sun more than 18° below the horizon: the darkest sky of the night, best for the Milky Way and deep sky.',
+    'How to read': 'The curve is the Sun’s path. Above the line it is day; below it is night. The orange dot is the Sun now and its depth below the horizon (−6°, −12°, −18° are the twilight limits). The strip under it shows the colour of the sky from 18h to 06h, and the white line is now.'
+  };
+  function inlineTip(after, key, onClose) {
+    const box = after.parentElement; $$('.tw2tip', box).forEach(t => t.remove());
+    const t = document.createElement('div'); t.className = 'tw2tip'; t.setAttribute('role', 'tooltip');
+    t.style.cssText = 'position:relative;margin-top:8px;border-radius:16px;background:#F09D51;color:#011124;padding:11px 14px;cursor:pointer';
+    t.innerHTML = `<i style="position:absolute;top:-6px;right:20px;width:12px;height:12px;background:#F09D51;transform:rotate(45deg)"></i><b style="display:block;font-size:13px;font-weight:700;margin-bottom:3px">${esc(key)}</b><span style="font-size:12px;line-height:1.45;font-weight:500">${esc(TW[key])}</span>`;
+    after.insertAdjacentElement('afterend', t); t.onclick = () => { t.remove(); onClose && onClose(); };
+    return t;
+  }
+  function twilight2(root) {
+    const card = $('[data-tw2]', root); if (!card) return;
+    const loc = S.getLoc(), now = new Date(), nt = S.night(loc, now), tw = nt.tw || {}, T = d => d ? S.fmtT(d) : '—';
+    const span = (a, b) => (a && b) ? `${T(a)}–${T(b)}` : '—';
+    // header
+    const sub = $$('div', card).find(d => /^Tonight at /.test(d.textContent) && !d.children.length); if (sub) sub.textContent = 'Tonight at ' + loc.n.replace(/ \(Rodrigues\)$/, '');
+    const dk = $$('div', card).find(d => d.textContent === '7h 50'); if (dk) dk.textContent = nt.darkS ? `${Math.floor(nt.darkH)}h ${String(Math.round(nt.darkH % 1 * 60)).padStart(2, '0')}` : 'None';
+    const bs = $$('b', card); const ssb = bs.find(b => b.textContent === '18:47' && b.parentElement.textContent.includes('Sunset')), srb = bs.find(b => b.textContent === '05:26' && b.parentElement.textContent.includes('Sunrise'));
+    if (ssb) ssb.textContent = T(nt.sunset); if (srb) srb.textContent = T(nt.sunrise);
+    // rows
+    const times = { 'Golden hour': [span(tw.goldE, nt.sunset), span(nt.sunrise, tw.goldM)], 'Blue hour': [span(nt.sunset, tw.civilE), span(tw.civilM, nt.sunrise)],
+      'Nautical twilight': [span(tw.civilE, tw.nautE), span(tw.nautM, tw.civilM)], 'Astronomical twilight': [span(tw.nautE, tw.astroE), span(tw.astroM, tw.nautM)], 'Full darkness': [T(nt.darkS), T(nt.darkE)] };
+    const rows = $$('div', card).filter(d => /background-image:linear-gradient\(90deg,rgba\(1,17,36,\.96\)/.test(d.getAttribute('style') || ''));
+    const reset = () => rows.forEach(r => { r.style.borderColor = 'rgba(196,200,210,.14)'; const i = $('button', r); if (i) { i.style.background = 'rgba(1,17,36,.6)'; i.style.color = '#F09D51'; i.style.border = '1.5px solid #F09D51'; } });
+    rows.forEach(r => {
+      const name = $('b', r).textContent, tb = $$('span > span > b', r); if (times[name] && tb.length >= 2) { tb[0].textContent = times[name][0]; tb[1].textContent = times[name][1]; }
+      const i = $('button', r); if (!i) return;
+      i.onclick = e => { e.stopPropagation(); const open = r.nextElementSibling && r.nextElementSibling.classList.contains('tw2tip');
+        reset(); $$('.tw2tip', card).forEach(t => t.remove()); if (open) return;
+        r.style.borderColor = '#F09D51'; i.style.background = '#F09D51'; i.style.color = '#011124'; i.style.border = '0'; inlineTip(r, name, reset); };
+      r.style.cursor = 'pointer'; r.onclick = () => i.click();
+    });
+    // how to read
+    const how = $$('button', card).find(b => /How to read/.test(b.textContent));
+    if (how) how.onclick = e => { e.stopPropagation(); const box = how.closest('div'); const ex = box.nextElementSibling && box.nextElementSibling.classList.contains('tw2tip');
+      $$('.tw2tip', card).forEach(t => t.remove()); reset(); how.style.background = ex ? 'rgba(1,17,36,.7)' : '#F09D51'; how.style.color = ex ? '#F09D51' : '#011124'; if (!ex) inlineTip(box, 'How to read', () => { how.style.background = 'rgba(1,17,36,.7)'; how.style.color = '#F09D51'; }); };
+    // Sun position on the curve
+    const svg = $('svg', card), dots = svg ? $$('circle', svg) : [];
+    if (svg && dots.length >= 2 && nt.sunset && nt.sunrise) {
+      const sunAlt = S.horiz('Sun', now, nt.obs).alt; let x, y;
+      const qb = (t, y1) => { const u = 1 - t; return [u * u * 16 + 2 * u * t * 166 + t * t * 316, u * u * 44 + 2 * u * t * y1 + t * t * 44]; };
+      if (sunAlt < 0 && now >= nt.sunset && now <= nt.sunrise) { [x, y] = qb((now - nt.sunset) / (nt.sunrise - nt.sunset), 140); }
+      else { const rise = new Date(nt.sunset.getTime() - 12 * 3600e3); [x, y] = qb(Math.max(0, Math.min(1, 1 - (now - rise) / (nt.sunset - rise))), -26); }
+      dots.forEach(c => { c.setAttribute('cx', x.toFixed(1)); c.setAttribute('cy', y.toFixed(1)); });
+      const lab = $$('div', card).find(d => /^Now · Sun/.test(d.textContent)); if (lab) { lab.textContent = `Now · Sun ${sunAlt < 0 ? '−' : '+'}${Math.abs(Math.round(sunAlt))}°`; lab.style.left = Math.max(0, Math.min(250, x - 40)) + 'px'; lab.style.top = (y > 60 ? y + 10 : Math.max(46, y + 14)) + 'px'; }
+    }
+    // colour strip 18h → 06h and the now line
+    const band = $$('div', card).find(d => /linear-gradient\(90deg,#AFC3E0/i.test(d.getAttribute('style') || '') || /175, 195, 224/.test(d.style.background || ''));
+    if (band && nt.sunset) {
+      const b0 = new Date(nt.sunset); b0.setHours(18, 0, 0, 0); const t0 = b0.getTime(), t1 = t0 + 12 * 3600e3, pc = t => Math.max(0, Math.min(100, (t - t0) / (t1 - t0) * 100));
+      const st = [[t0, '#AFC3E0'], [tw.goldE, '#E9C08A'], [nt.sunset, '#F09D51'], [tw.civilE, '#4F72AE'], [tw.nautE, '#2E4D80'], [tw.astroE, '#0E2142'], [nt.darkS || tw.astroE, '#030B18'], [nt.darkE || tw.astroM, '#030B18'], [tw.astroM, '#0E2142'], [tw.nautM, '#2E4D80'], [tw.civilM, '#4F72AE'], [nt.sunrise, '#F09D51'], [tw.goldM, '#E9C08A'], [t1, '#AFC3E0']].filter(x => x[0]);
+      band.style.background = 'linear-gradient(90deg,' + st.map(([t, c]) => `${c} ${pc(+t).toFixed(1)}%`).join(',') + ')';
+      const nl = band.querySelector('span'); if (nl) { const n = Date.now(); nl.style.left = pc(n) + '%'; nl.style.display = n > t0 && n < t1 ? '' : 'none'; }
+    }
+  }
+
   const orig = C.Weather;
   C.Weather = async (root, q) => {
     if (orig) await orig(root, q);
+    try { twilight2(root); } catch (e) { console.error('twilight2', e); }
     try { await live(root); } catch (e) { console.error('weather2', e); }
   };
 
