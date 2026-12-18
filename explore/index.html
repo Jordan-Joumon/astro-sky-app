@@ -433,8 +433,8 @@ function ltFmt(km){ const sec = km / C; if (sec < 90) return sec.toFixed(1) + ' 
 const sub = t => t ? `<div class="sk">${t}</div>` : '';
 function planetPane(p){
   const ltTxt = p.km ? ltFmt(p.km) : '-';
-  const vis = p.vis.s === 'up' ? `<span class="dot" style="background:#3DD68C;box-shadow:0 0 0 4px rgba(61,214,140,.15)"></span><div class="t"><b>${esc(p.vis.t)}</b><span>${esc(p.vis.d)}</span></div><button class="cta" id="dirBtn"><span class="ic" style="--m:url(ic/pointing.png);width:16px;height:16px"></span>Show direction</button>`
-    : p.vis.s === 'later' ? `<span class="dot" style="background:var(--or)"></span><div class="t"><b>${esc(p.vis.t)}</b><span>${esc(p.vis.d)}</span></div><button class="cta ghostbtn" id="remBtn"><span class="ic" style="--m:url(ic/notification.png);width:16px;height:16px;color:var(--or)"></span>Remind me</button>${p.kind === 'moon' ? `<button class="cta ghostbtn" id="calBtn"><span class="ic" style="--m:url(ic/calendar.png);width:16px;height:16px;color:var(--or)"></span>Open Moon calendar</button>` : ''}`
+  const vis = p.vis.s === 'up' ? `<span class="dot" style="background:#3DD68C;box-shadow:0 0 0 4px rgba(61,214,140,.15)"></span><div class="t"><b>${esc(p.vis.t)}</b><span>${esc(p.vis.d)}</span></div><button class="cta" id="dirBtn"><span class="ic" style="--m:url(ic/pointing.png);width:16px;height:16px"></span>Locate in Sky Map</button>`
+    : p.vis.s === 'later' ? `<span class="dot" style="background:var(--or)"></span><div class="t"><b>${esc(p.vis.t)}</b><span>${esc(p.vis.d)}</span></div><button class="cta ghostbtn" id="remBtn"><span class="ic" style="--m:url(ic/notification.png);width:16px;height:16px;color:var(--or)"></span>Remind me</button><button class="cta" id="dirBtn"><span class="ic" style="--m:url(ic/pointing.png);width:16px;height:16px"></span>Locate in Sky Map</button>${p.kind === 'moon' ? `<button class="cta ghostbtn" id="calBtn"><span class="ic" style="--m:url(ic/calendar.png);width:16px;height:16px;color:var(--or)"></span>Open Moon calendar</button>` : ''}`
     : p.vis.s === 'here' ? `<span class="ic" style="--m:url(ic/location.png);width:18px;height:18px;color:var(--or)"></span><div class="t"><b>${esc(p.vis.t)}</b><span>${esc(p.vis.d)}</span></div>`
     : `<span class="dot" style="background:var(--sil2)"></span><div class="t"><b>${esc(p.vis.t)}</b><span>${esc(p.vis.d)}</span></div>`;
   const ltK = p.km ? `Light takes <button class="info" id="ltI" aria-label="What is light speed?" aria-expanded="false">i</button>` : 'Light takes';
@@ -558,7 +558,7 @@ function starfield(){
   g.lineTo(r.width, r.height); g.lineTo(0, r.height); g.fill();
 }
 function openSky(p){
-  location.href = '../skymap/?q=' + encodeURIComponent(p.name); return;
+  { const u = '../skymap/?q=' + encodeURIComponent(p.name), D = window.DeviceOrientationEvent; let d = false; const go = () => { if (!d) { d = true; location.href = u; } }; if (D && typeof D.requestPermission === 'function') { try { D.requestPermission().then(go, go); } catch (e) { go(); } setTimeout(go, 2500); } else go(); } return;
   const heading = 0, pitch = 25;
   let dAz = ((p.vis.az - heading + 540) % 360) - 180, dAlt = p.vis.alt - pitch;
   const ang = Math.atan2(-dAlt, dAz) * 180 / Math.PI;
@@ -589,8 +589,8 @@ if (LIVE) { const tp = document.querySelector('.top small'); if (tp) tp.textCont
 // app navigation
 document.querySelectorAll('.tab a').forEach(a => { const t = a.getAttribute('aria-label'); const map = { Tonight: '../#/Tonight', Weather: '../#/Weather', Community: '../#/Community' }; if (map[t]) a.href = map[t]; });
 // ---------- start ----------
-const h = location.hash.slice(1).replace(/^planets\/?/, '');
-if (h === 'moon') { location.replace('../#/Moon'); } else { const i = PL.findIndex(p => p.id === h); cur = i >= 0 ? i : PL.findIndex(p => p.id === 'jupiter'); showPlanet(cur, 1); }
+const raw = location.hash.slice(1), h = raw.replace(/^planets\/?/, '');
+if (raw === 'moon') { location.replace('../#/Moon'); } else { const i = PL.findIndex(p => p.id === h); cur = i >= 0 ? i : PL.findIndex(p => p.id === 'jupiter'); showPlanet(cur, 1); }
 }
 </script>
 </body>

@@ -182,12 +182,12 @@
         const vals = tn.map(n => n.nodeValue.trim()); const iN = vals.findIndex(v => /^(Saturn|Jupiter|Mars|Moon|Neptune)$/.test(v));
         set(iN, p.n); set(iN + 1, p.alt); set(iN + 3, p.dir); set(iN + 5, p.t);
         const im = $('img', el); if (im) { const z = p.n === 'Saturn' ? 212 : 121; im.src = p.img; im.alt = p.n; Object.assign(im.style, { width: z + 'px', height: z + 'px', margin: `-${z / 2}px 0 0 -${z / 2}px` }); livePlanet(im, p.n, z); }
-        if (el.tagName === 'A') el.setAttribute('href', 'explore/#' + (p.n === 'Moon' ? 'moon' : 'planets/' + p.n.toLowerCase()));
+        if (el.tagName === 'A') el.setAttribute('href', 'explore/#planets/' + p.n.toLowerCase());
         list.appendChild(el);
       });
       if (!items.length) list.insertAdjacentHTML('beforeend', '<div class="empty-note">No bright planet is up tonight.</div>');
     }
-    const ns = findText(root, 'Point your phone at the sky'); ns && ns.closest('a,div').addEventListener('click', () => location.href = 'skymap/');
+    const ns = findText(root, 'Point your phone at the sky'); ns && ns.closest('a,div').addEventListener('click', () => (window.openSkyMap ? openSkyMap('skymap/') : location.href = 'skymap/'));
   };
 
   // ---------- Moon ----------
@@ -310,7 +310,7 @@
       const core = findText(root, 'CORE AT'); core && (core.textContent = 'CORE BACK FROM');
       if (back) { txt(root, '–', S.fmtDate(back.best.t, { day: 'numeric', month: 'short' }), 0); txt(root, 'below', Math.round(back.best.alt) + '°'); txt(root, '–', S.dir(back.best.az), 0); }
     }
-    const open = findText(root, 'Open in Sky Map'); onTap(open, e => { location.href = 'skymap/?q=Sagittarius'; });
+    const open = findText(root, 'Open in Sky Map'); onTap(open, e => { (window.openSkyMap ? openSkyMap('skymap/?q=Sagittarius') : location.href = 'skymap/?q=Sagittarius'); });
   };
 
   // ---------- Events ----------
@@ -356,7 +356,7 @@
     const rem = findText(root, 'Remind me'); onTap(rem, ev2 => { remind(e); });
     const cal = findText(root, 'Add to my calendar'); onTap(cal, ev2 => { ics(e); });
     const sh = findText(root, 'Share with friends'); onTap(sh, ev2 => { share(e.name + ' from Mauritius', 'Score ' + e.score + ' in Astro Sky App'); });
-    const sm = findText(root, 'Show the radiant in Sky Map'); onTap(sm, ev2 => { location.href = 'skymap/' + (e.body ? '?q=' + e.body : ''); });
+    const sm = findText(root, 'Show the radiant in Sky Map'); onTap(sm, ev2 => { (window.openSkyMap || (u => location.href = u))('skymap/' + (e.body ? '?q=' + e.body : '')); });
   };
   function remind(e) { if (window.Reminders) return Reminders.remind(e.name, e.date, 'Celestial event'); if ('Notification' in window && Notification.permission !== 'granted') Notification.requestPermission(); const r = store.get('reminders', []); r.push({ n: e.name, t: +e.date }); store.set('reminders', r); toast('We will remind you on the day'); }
   function ics(e) {

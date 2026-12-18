@@ -57,7 +57,7 @@
     const nl = checkbox(root, 'Send me the celestial events newsletter'), keepCb = checkbox(root, 'Keep me signed in'), terms = checkbox(root, 'I agree to the');
     [nl, keepCb, terms].forEach(toggleBox);
     let avatarFile = null; const pic = findText(root, 'Profile picture'); const pr = pic && pic.closest('div[style*="display:flex"]');
-    if (pr) { pr.style.cursor = 'pointer'; pr.addEventListener('click', () => pickFile(fl => { avatarFile = fl; toast('Photo ready: it is added once your account is confirmed'); })); }
+    if (pr) pr.style.display = 'none';
     const btn = findText(root, 'Create account', 1) || findText(root, 'Create account'); const b = btn && btn.closest('a,button');
     b && b.addEventListener('click', async e => {
       e.preventDefault();
@@ -76,7 +76,15 @@
       else { store.set('pendingRegion', regionName); sheet(`<h3>Check your email</h3><p>We sent a link to <b>${esc(f.email.value)}</b>. Open it on this phone to confirm your account, then sign in.</p><button class="sh-btn" data-close>OK</button>`); }
     });
   };
-  function pickFile(cb, accept = 'image/*') { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.onchange = () => i.files[0] && cb(i.files[0]); i.click(); }
+  function pickRaw(cb, accept, capture) { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; if (capture) i.setAttribute('capture', capture); i.onchange = () => i.files[0] && cb(i.files[0]); i.click(); }
+  function pickFile(cb, accept = 'image/*', opts = {}) {
+    if (!/image/.test(accept)) return pickRaw(cb, accept);
+    const keep = document.querySelector('#sheet.open, .sheet.open') ? null : null;
+    sheet(`<h3>${opts.title || 'Add a photo'}</h3><button class="sh-row" data-cam style="display:flex;align-items:center;gap:12px;width:100%"><span class="ai ai-camera" style="width:22px;height:22px;background:#F09D51"></span><span>Take a photo<small>Use the camera now</small></span></button><button class="sh-row" data-gal style="display:flex;align-items:center;gap:12px;width:100%"><span class="ai ai-add-photo" style="width:22px;height:22px;background:#F09D51"></span><span>Choose from gallery<small>Pick a photo already on this phone</small></span></button>`, c => {
+      $('[data-cam]', c).onclick = () => { closeSheet(); pickRaw(cb, accept, opts.selfie ? 'user' : 'environment'); };
+      $('[data-gal]', c).onclick = () => { closeSheet(); pickRaw(cb, accept); };
+    });
+  }
   async function uploadAvatar(file) {
     const blob = await shrink(file, 600, 0.85), path = `${me.id}/avatar-${Date.now()}.jpg`;
     const { error } = await sb.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg', upsert: true }); if (error) return toast('Upload failed');
@@ -134,12 +142,13 @@
     if (!me) return go('SignIn', { next: 'Community' });
     let file = null;
     sheet(`<h3>${contest ? 'Enter the contest' : 'Share your sky'}</h3><p>A photo you took of the night sky. One contest entry per member each month.</p>
-      <button class="sh-btn ghost" data-pick>Choose a photo</button><div data-prev style="margin:10px 0;border-radius:18px;overflow:hidden;display:none"><img style="width:100%;display:block"></div>
+      <div style="display:flex;gap:8px;margin:6px 0"><button class="sh-btn ghost" data-cam style="flex:1;margin:0">Take a photo</button><button class="sh-btn ghost" data-gal style="flex:1;margin:0">Upload</button></div><div data-prev style="margin:10px 0;border-radius:18px;overflow:hidden;display:none"><img style="width:100%;display:block"></div>
       <textarea class="sh-in" data-cap placeholder="Caption: what, where, and your camera settings" maxlength="400"></textarea>
       <label class="sh-row" style="border:0"><input type="checkbox" data-contest ${contest ? 'checked' : ''} style="accent-color:#F09D51;width:18px;height:18px"> Enter this month's contest</label>
       <p style="font-size:11px">By posting you confirm you took this photo and accept the <a href="#/Legal">community rules</a>.</p>
       <button class="sh-btn" data-go>Post</button>`, c => {
-      $('[data-pick]', c).onclick = () => pickFile(f => { file = f; const pv = $('[data-prev]', c); pv.style.display = 'block'; $('img', pv).src = URL.createObjectURL(f); });
+      const got = f => { file = f; const pv = $('[data-prev]', c); pv.style.display = 'block'; $('img', pv).src = URL.createObjectURL(f); };
+      $('[data-cam]', c).onclick = () => pickRaw(got, 'image/*', 'environment'); $('[data-gal]', c).onclick = () => pickRaw(got, 'image/*');
       $('[data-go]', c).onclick = async () => {
         if (!file) return toast('Choose a photo first');
         const b = $('[data-go]', c); b.disabled = true; b.textContent = 'Uploading…';
@@ -326,7 +335,7 @@
     txt(root, 'Black River', p.region || 'Add'); txt(root, '@anais.sky', p.instagram_url ? p.instagram_url.replace(/^https?:\/\/(www\.)?instagram\.com\//, '@').replace(/\/$/, '') : 'Add');
     txt(root, 'anais.r@email.com · ', me.email + ' · ');
     const vp = findText(root, 'View public profile'); vp && vp.closest('a') && (vp.closest('a').href = '#/Profile?u=' + me.id);
-    const pic = $('[aria-label="Change profile picture"]', root); pic && pic.addEventListener('click', e => { e.preventDefault(); pickFile(async f => { await uploadAvatar(f); toast('Profile picture updated'); A.route(); }); });
+    const pic = $('[aria-label="Change profile picture"]', root); pic && pic.addEventListener('click', e => { e.preventDefault(); pickFile(async f => { await uploadAvatar(f); toast('Profile picture updated'); A.route(); }, 'image/*', { title: 'Profile picture', selfie: true }); });
     const edit = (label, field, opts = {}) => { const el = findText(root, label); const row = el && el.closest('a,button,div[style*="min-height"]'); if (!row) return; row.style.cursor = 'pointer';
       row.addEventListener('click', e => { if (e.target.closest('[data-sw]')) return; e.preventDefault();
         sheet(`<h3>${label}</h3>${opts.area ? `<textarea class="sh-in" data-v maxlength="300">${esc(p[field] || '')}</textarea>` : `<input class="sh-in" data-v value="${esc(p[field] || '')}" placeholder="${opts.ph || ''}">`}<button class="sh-btn" data-ok>Save</button>`, c => { $('[data-ok]', c).onclick = async () => { const v = $('[data-v]', c).value.trim(); const { error } = await sb.from('profiles').update({ [field]: v || null }).eq('id', me.id); closeSheet(); toast(error ? 'Could not save' : 'Saved'); A.route(); }; }); }); };
@@ -376,12 +385,12 @@
     sheet(`<h3>Your sky report</h3><p style="margin-top:2px">${esc(A.short(loc.n))} · visible to everyone for 2 hours</p>
       <div data-st style="display:flex;gap:8px;margin:10px 0 12px">${Object.keys(ST).map(k => `<button data-k="${k}" style="flex:1;height:40px;border-radius:20px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:600">${ico(k)}${ST[k][0]}</button>`).join('')}</div>
       <textarea class="sh-in" data-note maxlength="280" placeholder="Add a comment (optional): what you can see, haze, Moon…"></textarea>
-      <button class="sh-btn ghost" data-pick>Add a photo (optional)</button><div data-prev style="margin:10px 0;border-radius:18px;overflow:hidden;display:none"><img style="width:100%;display:block"></div>
+      <small style="display:block;color:#8D93A1;margin-top:8px">Photo (optional)</small><div style="display:flex;gap:8px;margin:6px 0"><button class="sh-btn ghost" data-cam style="flex:1;margin:0">Take a photo</button><button class="sh-btn ghost" data-gal style="flex:1;margin:0">Upload</button></div><div data-prev style="margin:10px 0;border-radius:18px;overflow:hidden;display:none"><img style="width:100%;display:block"></div>
       <button class="sh-btn" data-go>Send report</button>`, c => {
       const paint = () => $$('[data-k]', c).forEach(b => { const on = b.dataset.k === st; b.style.background = on ? 'rgba(240,157,81,.14)' : 'transparent'; b.style.border = '1px solid ' + (on ? ST[b.dataset.k][1] : 'rgba(196,200,210,.2)'); b.style.color = on ? '#fff' : '#C4C8D2'; });
       $$('[data-k]', c).forEach(b => b.onclick = () => { st = b.dataset.k; paint(); }); paint();
-      const pick = () => pickFile(f => { file = f; const pv = $('[data-prev]', c); pv.style.display = 'block'; $('img', pv).src = URL.createObjectURL(f); $('[data-pick]', c).textContent = 'Change photo'; });
-      $('[data-pick]', c).onclick = pick; if (withPhoto) setTimeout(pick, 50);
+      const got = f => { file = f; const pv = $('[data-prev]', c); pv.style.display = 'block'; $('img', pv).src = URL.createObjectURL(f); };
+      $('[data-cam]', c).onclick = () => pickRaw(got, 'image/*', 'environment'); $('[data-gal]', c).onclick = () => pickRaw(got, 'image/*');
       $('[data-go]', c).onclick = async () => {
         const b = $('[data-go]', c); b.disabled = true; b.textContent = file ? 'Uploading…' : 'Sending…';
         try {
@@ -441,6 +450,73 @@
 
   // pending region after email confirmation
   sb.auth.onAuthStateChange(async (ev, s) => { me = s ? s.user : null; if (ev === 'PASSWORD_RECOVERY') setTimeout(() => sheet(`<h3>Choose a new password</h3><input type="password" data-pw placeholder="New password (8+ characters)" style="width:100%;padding:12px;border-radius:12px;border:1px solid rgba(196,200,210,.2);background:#071830;color:#fff;font:inherit;margin:8px 0"><button class="sh-btn" data-ok>Save password</button>`, c => {
-      $('[data-ok]', c).onclick = async () => { const v = $('[data-pw]', c).value; if (v.length < 8) return toast('8 characters minimum'); const { error } = await sb.auth.updateUser({ password: v }); if (error) return toast(error.message); closeSheet(); toast('Password updated. You are signed in.'); go('Community'); }; }), 400); if (me && ev === 'SIGNED_IN') { const r = store.get('pendingRegion', null); if (r) { await sb.from('profiles').update({ region: r }).eq('id', me.id); store.set('pendingRegion', null); } } });
-  window.Community = { sb, report, newPost, reportDetail };
+      $('[data-ok]', c).onclick = async () => { const v = $('[data-pw]', c).value; if (v.length < 8) return toast('8 characters minimum'); const { error } = await sb.auth.updateUser({ password: v }); if (error) return toast(error.message); closeSheet(); toast('Password updated. You are signed in.'); go('Community'); }; }), 400); if (me && ev === 'SIGNED_IN') { const r = store.get('pendingRegion', null); if (r) { await sb.from('profiles').update({ region: r }).eq('id', me.id); store.set('pendingRegion', null); } setTimeout(() => onboard(false), 900); } });
+  async function latest(n = 2) {
+    const [{ data: ps }, { count: reports }] = await Promise.all([
+      sb.from('post_stats').select('*').order('created_at', { ascending: false }).limit(n),
+      sb.from('sky_reports').select('id', { count: 'exact', head: true }).gte('created_at', new Date(Date.now() - 2 * 3600e3).toISOString())]);
+    const ppl = await profilesOf((ps || []).map(p => p.user_id));
+    return { reports: reports || 0, posts: (ps || []).map(p => ({ id: p.id, img: pub('posts', p.image_path), caption: p.caption, likes: p.like_count, ago: ago(p.created_at) + ' ago', who: shortName(ppl[p.user_id] && ppl[p.user_id].full_name), region: ppl[p.user_id] && ppl[p.user_id].region })) };
+  }
+  // one inbox for everything: your reminders, comments and likes on your photos, new community photos
+  const Notifs = {
+    seen: () => store.get('notifSeen', Date.now() - 3 * 864e5),
+    async items() {
+      const since = new Date(this.seen()).toISOString(), out = [];
+      (store.get('reminders', []) || []).filter(r => r.t > Date.now() - 864e5).forEach(r => out.push({ t: new Date(r.t), kind: 'reminder', title: r.name, sub: 'Reminder · ' + S.fmtDate(new Date(r.t), { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + S.fmtT(new Date(r.t)), new: r.t > Date.now() && r.t < Date.now() + 864e5 }));
+      try {
+        const { data: np } = await sb.from('posts').select('id,user_id,caption,created_at').gt('created_at', since).order('created_at', { ascending: false }).limit(10);
+        const others = (np || []).filter(p => !me || p.user_id !== me.id);
+        if (me) {
+          const { data: mine } = await sb.from('posts').select('id,caption').eq('user_id', me.id).limit(200); const ids = (mine || []).map(p => p.id);
+          if (ids.length) {
+            const [{ data: cs }, { data: lk }] = await Promise.all([sb.from('comments').select('post_id,user_id,body,created_at').in('post_id', ids).neq('user_id', me.id).gt('created_at', since).order('created_at', { ascending: false }).limit(20),
+              sb.from('likes').select('post_id,user_id,created_at').in('post_id', ids).neq('user_id', me.id).gt('created_at', since).limit(50)]);
+            const ppl = await profilesOf([...(cs || []).map(c => c.user_id), ...(lk || []).map(l => l.user_id)]);
+            (cs || []).forEach(c => out.push({ t: new Date(c.created_at), kind: 'comment', title: shortName(ppl[c.user_id] && ppl[c.user_id].full_name) + ' commented on your photo', sub: '“' + c.body.slice(0, 80) + '”', href: '#/Photo?id=' + c.post_id, new: true }));
+            if (lk && lk.length) out.push({ t: new Date(Math.max(...lk.map(l => +new Date(l.created_at)))), kind: 'like', title: `${lk.length} new like${lk.length > 1 ? 's' : ''} on your photos`, sub: 'Community', href: '#/Profile', new: true });
+          }
+        }
+        const ppl2 = await profilesOf(others.map(p => p.user_id));
+        others.slice(0, 5).forEach(p => out.push({ t: new Date(p.created_at), kind: 'post', title: shortName(ppl2[p.user_id] && ppl2[p.user_id].full_name) + ' shared a new photo', sub: p.caption || 'Night sky photo', href: '#/Photo?id=' + p.id, new: true }));
+      } catch (e) {}
+      return out.sort((a, b) => b.t - a.t);
+    },
+    async count() { const it = await this.items(); return it.filter(x => x.new).length; },
+    markSeen() { store.set('notifSeen', Date.now()); }
+  };
+  window.Notifs = Notifs;
+
+  // welcome steps for a new member: profile details (photo after sign-up), then a short tour
+  async function onboard(force) {
+    if (!me) return; const key = 'onb.' + me.id; if (!force && store.get(key, false)) return;
+    const p = await profile(true); if (!p) return; if (!force && p.username && p.avatar_path) { store.set(key, true); return; } let photo = null;
+    const step1 = () => sheet(`<h3>Welcome, ${esc((p.full_name || '').split(' ')[0] || 'stargazer')}</h3><p>Set up your profile so the community knows who shares these skies.</p>
+      <button data-ph style="display:flex;align-items:center;gap:14px;width:100%;padding:8px 0;background:none;border:0;color:#fff;text-align:left"><span data-av style="width:64px;height:64px;border-radius:50%;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,rgba(240,157,81,.35),rgba(93,93,98,.35));border:1.5px solid #F09D51;font:600 22px 'League Spartan',Montserrat,sans-serif;background-size:cover;background-position:center"></span><span><b style="display:block;font-size:14px">Profile photo</b><small style="color:#8D93A1">Optional</small></span></button>
+      <div style="display:flex;gap:8px;margin:4px 0 10px"><button class="sh-btn ghost" data-cam style="flex:1;margin:0">Take a selfie</button><button class="sh-btn ghost" data-gal style="flex:1;margin:0">Choose photo</button></div>
+      <input class="sh-in" data-u maxlength="30" placeholder="Username, e.g. kevin.sky" value="${esc(p.username || '')}">
+      <select class="sh-in" data-r>${S.PLACES.map(x => `<option ${x.n === (p.region || S.getLoc().n) ? 'selected' : ''}>${esc(x.n)}</option>`).join('')}</select>
+      <textarea class="sh-in" data-b maxlength="160" placeholder="A line about you (optional): what you like to observe or shoot">${esc(p.bio || '')}</textarea>
+      <button class="sh-btn" data-ok>Save and continue</button><button class="sh-row" data-skip style="text-align:center;width:100%">Skip for now</button>`, c => {
+        const av = $('[data-av]', c); avatar(av, p);
+        const show = f => { photo = f; av.textContent = ''; av.style.backgroundImage = `url(${URL.createObjectURL(f)})`; };
+        $('[data-cam]', c).onclick = () => pickRaw(show, 'image/*', 'user'); $('[data-gal]', c).onclick = () => pickRaw(show, 'image/*'); $('[data-ph]', c).onclick = () => pickRaw(show, 'image/*');
+        $('[data-ok]', c).onclick = async () => {
+          const b = $('[data-ok]', c); b.disabled = true; b.textContent = 'Saving…';
+          const upd = { region: $('[data-r]', c).value, bio: $('[data-b]', c).value.trim() || null }; const un = $('[data-u]', c).value.trim().replace(/^@/, ''); if (un) upd.username = un;
+          const { error } = await sb.from('profiles').update(upd).eq('id', me.id); if (error) { b.disabled = false; b.textContent = 'Save and continue'; return toast(/duplicate|unique/i.test(error.message) ? 'That username is taken' : 'Could not save, try again'); }
+          if (photo) await uploadAvatar(photo); myProfile = null; closeSheet(); tour(0);
+        };
+        $('[data-skip]', c).onclick = () => { closeSheet(); tour(0); };
+      });
+    const T = [['Tonight', 'Your night score, the best hours and what to look at tonight, from your exact location. Tap the bell for reminders and community news.', 'ai-tonight'],
+      ['Sky Map', 'Point your phone at the sky: compass mode follows you, and an arrow leads you to any object you search for.', 'ai-sky-map'],
+      ['Weather', 'Green means a good sky. Check the best hours, cloud layers and the next 7 nights before you head out.', 'ai-weather'],
+      ['Community', 'Share your night photos, report clear skies around the island, and join the monthly contest.', 'ai-community']];
+    const tour = i => sheet(`<div style="text-align:center;padding-top:6px"><span class="ai ${T[i][2]}" style="display:inline-block;width:44px;height:44px;background:#F09D51"></span><h3 style="margin:10px 0 6px">${T[i][0]}</h3><p style="min-height:62px">${T[i][1]}</p>
+      <div style="display:flex;justify-content:center;gap:6px;margin:6px 0 14px">${T.map((_, k) => `<i style="width:${k === i ? 18 : 6}px;height:6px;border-radius:3px;background:${k === i ? '#F09D51' : 'rgba(196,200,210,.3)'}"></i>`).join('')}</div></div>
+      <button class="sh-btn" data-n>${i < T.length - 1 ? 'Next' : 'Start exploring'}</button>`, c => { $('[data-n]', c).onclick = () => { closeSheet(); if (i < T.length - 1) tour(i + 1); else { store.set(key, true); toast('You are all set. Clear skies!'); } }; });
+    step1();
+  }
+  window.Community = { sb, report, newPost, reportDetail, latest, onboard };
 })();

@@ -35,13 +35,17 @@
   window.Reminders = { remind, all: rem.all };
 
   // ---------- bell: notifications sheet on every screen ----------
-  function bell() {
-    const list = rem.all().filter(r => r.t > Date.now() - 864e5).sort((a, b) => a.t - b.t);
-    sheet(`<h3>Notifications</h3>${list.length ? list.map((r, i) => `<div class="sh-row" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${esc(r.name)}<small>${esc(S.fmtDate(new Date(r.t), { weekday: 'short', day: 'numeric', month: 'short' }))} · ${S.fmtT(new Date(r.t))}</small></span><button data-x="${i}" aria-label="Remove reminder" style="color:#F09D51;font-size:12px">Remove</button></div>`).join('') : '<p>No reminders yet. Tap “Notify me” on an event to add one.</p>'}
+  async function bell() {
+    sheet('<h3>Notifications</h3><p style="color:#8D93A1">Loading…</p>');
+    const items = window.Notifs ? await Notifs.items() : rem.all().filter(r => r.t > Date.now() - 864e5).map(r => ({ t: new Date(r.t), kind: 'reminder', title: r.name, sub: S.fmtT(new Date(r.t)) }));
+    const IC = { reminder: 'ai-notification', comment: 'ai-comment', like: 'ai-contest-winner', post: 'ai-add-photo' };
+    sheet(`<h3>Notifications</h3>${items.length ? items.map((r, i) => `<div class="sh-row" data-i="${i}" style="display:flex;align-items:center;gap:10px;cursor:${r.href ? 'pointer' : 'default'}"><span class="ai ${IC[r.kind] || 'ai-notification'}" style="width:20px;height:20px;flex:none;background:${r.new ? '#F09D51' : '#8D93A1'}"></span><span style="flex:1;min-width:0">${esc(r.title)}<small>${esc(r.sub || '')}</small></span>${r.kind === 'reminder' ? `<button data-x="${i}" aria-label="Remove reminder" style="color:#F09D51;font-size:12px;font-weight:600">Remove</button>` : ''}</div>`).join('') : '<p>Nothing new. Set reminders from Events, and community news will appear here.</p>'}
       <button class="sh-btn" data-set>Notification settings</button>`, c => {
-      $$('[data-x]', c).forEach(b => b.onclick = () => { const r = list[+b.dataset.x]; rem.save(rem.all().filter(x => !(x.name === r.name && x.t === r.t))); closeSheet(); bell(); });
+      $$('[data-x]', c).forEach(b => b.onclick = e => { e.stopPropagation(); const r = items[+b.dataset.x]; rem.save(rem.all().filter(x => !(x.name === r.title && x.t === +r.t))); closeSheet(); bell(); });
+      $$('[data-i]', c).forEach(el => el.onclick = () => { const r = items[+el.dataset.i]; if (r.href) { closeSheet(); location.hash = r.href; } });
       $('[data-set]', c).onclick = () => { closeSheet(); go('Settings'); };
     });
+    window.Notifs && Notifs.markSeen(); $$('[aria-label="Notifications"] [data-badge]').forEach(b => b.style.display = 'none');
   }
   document.addEventListener('click', e => { const b = e.target.closest('[aria-label="Notifications"]'); if (!b || !e.target.closest('#view')) return; e.preventDefault(); e.stopImmediatePropagation(); bell(); }, true);
 
@@ -243,4 +247,15 @@
   wrap('Thread', root => { $$('[aria-label="More options"]', root).forEach(b => { if (b.dataset.wired) return; tap(b, () => sheet(`<h3>Discussion</h3><button class="sh-row" data-sh>Share this discussion</button><button class="sh-row" data-rp>Report</button><button class="sh-btn" data-close>Cancel</button>`, c => {
     $('[data-sh]', c).onclick = () => { const u = location.href; (navigator.share ? navigator.share({ title: 'Astro Forum', url: u }) : navigator.clipboard.writeText(u).then(() => toast('Link copied'))).catch(() => {}); closeSheet(); };
     $('[data-rp]', c).onclick = () => { closeSheet(); toast('Thanks. Our team will review this discussion.'); }; })); }); });
+})();
+
+/* Sky Map opens in compass mode: ask for motion access on the tap that opens it (browsers only allow it during a tap) */
+(function () {
+  window.openSkyMap = href => { const D = window.DeviceOrientationEvent; let done = false; const goNow = () => { if (!done) { done = true; location.href = href; } };
+    if (!D || typeof D.requestPermission !== 'function') return goNow(); try { D.requestPermission().then(goNow, goNow); } catch (err) { goNow(); } setTimeout(goNow, 2500); };
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href*="skymap/"], [data-skymap]'); if (!a) return;
+    const D = window.DeviceOrientationEvent; if (!D || typeof D.requestPermission !== 'function') return;
+    e.preventDefault(); openSkyMap(a.getAttribute('href') || 'skymap/');
+  }, true);
 })();
