@@ -47,7 +47,7 @@
       store.set('keep', keepCb ? keepCb.on : true);
       const { error } = await sb.auth.signInWithPassword({ email: email.value.trim(), password: pw.value });
       if (error) return toast(/confirm/i.test(error.message) ? 'Please confirm your email first' : 'Wrong email or password');
-      await session(); toast('Welcome back'); go(q.next || 'Community');
+      await session(); toast('Welcome back'); go(q.next || 'Profile');
     });
   };
   C.SignUp = async root => {
@@ -64,7 +64,7 @@
       if (!f.name.value.trim() || !f.email.value.trim() || f.pw.value.length < 8) return toast('Name, email and a password of 8+ characters are needed');
       if (!terms || !terms.on) return toast('Please accept the Terms of use and Privacy policy');
       store.set('keep', keepCb ? keepCb.on : true);
-      const { data, error } = await sb.auth.signUp({ email: f.email.value.trim(), password: f.pw.value, options: { emailRedirectTo: location.origin + location.pathname + '#/Community',
+      const { data, error } = await sb.auth.signUp({ email: f.email.value.trim(), password: f.pw.value, options: { emailRedirectTo: location.origin + location.pathname + '#/Profile',
         data: { full_name: f.name.value.trim(), phone: f.phone.value.trim(), newsletter: !!(nl && nl.on), terms_accepted: true, age_confirmed: true } } });
       if (error) return toast(error.message);
       if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) { // email already registered: Supabase sends no new email
@@ -85,10 +85,14 @@
       $('[data-gal]', c).onclick = () => { closeSheet(); pickRaw(cb, accept); };
     });
   }
+  const limit = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
   async function uploadAvatar(file) {
-    const blob = await shrink(file, 600, 0.85), path = `${me.id}/avatar-${Date.now()}.jpg`;
-    const { error } = await sb.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg', upsert: true }); if (error) return toast('Upload failed');
-    await sb.from('profiles').update({ avatar_path: path }).eq('id', me.id); myProfile = null;
+    try {
+      const blob = await limit(shrink(file, 512, 0.82), 15000), path = `${me.id}/avatar-${Date.now()}.jpg`;
+      const { error } = await limit(sb.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg' }), 30000); if (error) throw error;
+      const r = await limit(sb.from('profiles').update({ avatar_path: path }).eq('id', me.id), 15000); if (r.error) throw r.error;
+      myProfile = null; return true;
+    } catch (e) { toast(e && e.message === 'timeout' ? 'The photo upload is slow. Try again on a better connection.' : 'Photo upload failed. Try again from Settings.'); return false; }
   }
 
   // ---------- feed ----------
@@ -243,6 +247,7 @@
   C.Profile = async (root, q) => {
     if (!(await needAuth())) return;
     const uid = q.u || me.id; const { data: p } = await sb.from('profiles').select('*').eq('id', uid).maybeSingle(); if (!p) return toast('Profile not found');
+    if (uid === me.id) setTimeout(() => onboard(false), 700);
     avatar(findText(root, 'KL'), p); txt(root, 'Kevin L.', p.full_name); txt(root, '@kevin.sky', p.username ? '@' + p.username : ''); txt(root, 'Rodrigues · Port Mathurin', region(p));
     txt(root, 'Night owl and wide-field shooter. Chasing the darkest skies of Rodrigues.', p.bio || '');
     const [{ data: posts }, { count: fol }] = await Promise.all([sb.from('post_stats').select('*').eq('user_id', uid).order('created_at', { ascending: false }), sb.from('follows').select('follower_id', { count: 'exact', head: true }).eq('followee_id', uid)]);
@@ -450,13 +455,13 @@
 
   // pending region after email confirmation
   sb.auth.onAuthStateChange(async (ev, s) => { me = s ? s.user : null; if (ev === 'PASSWORD_RECOVERY') setTimeout(() => sheet(`<h3>Choose a new password</h3><input type="password" data-pw placeholder="New password (8+ characters)" style="width:100%;padding:12px;border-radius:12px;border:1px solid rgba(196,200,210,.2);background:#071830;color:#fff;font:inherit;margin:8px 0"><button class="sh-btn" data-ok>Save password</button>`, c => {
-      $('[data-ok]', c).onclick = async () => { const v = $('[data-pw]', c).value; if (v.length < 8) return toast('8 characters minimum'); const { error } = await sb.auth.updateUser({ password: v }); if (error) return toast(error.message); closeSheet(); toast('Password updated. You are signed in.'); go('Community'); }; }), 400); if (me && ev === 'SIGNED_IN') { const r = store.get('pendingRegion', null); if (r) { await sb.from('profiles').update({ region: r }).eq('id', me.id); store.set('pendingRegion', null); } setTimeout(() => onboard(false), 900); } });
+      $('[data-ok]', c).onclick = async () => { const v = $('[data-pw]', c).value; if (v.length < 8) return toast('8 characters minimum'); const { error } = await sb.auth.updateUser({ password: v }); if (error) return toast(error.message); closeSheet(); toast('Password updated. You are signed in.'); go('Community'); }; }), 400); if (me && ev === 'SIGNED_IN') { const r = store.get('pendingRegion', null); if (r) { await sb.from('profiles').update({ region: r }).eq('id', me.id); store.set('pendingRegion', null); }  } });
   async function latest(n = 2) {
     const [{ data: ps }, { count: reports }] = await Promise.all([
       sb.from('post_stats').select('*').order('created_at', { ascending: false }).limit(n),
       sb.from('sky_reports').select('id', { count: 'exact', head: true }).gte('created_at', new Date(Date.now() - 2 * 3600e3).toISOString())]);
     const ppl = await profilesOf((ps || []).map(p => p.user_id));
-    return { reports: reports || 0, posts: (ps || []).map(p => ({ id: p.id, img: pub('posts', p.image_path), caption: p.caption, likes: p.like_count, ago: ago(p.created_at) + ' ago', who: shortName(ppl[p.user_id] && ppl[p.user_id].full_name), region: ppl[p.user_id] && ppl[p.user_id].region })) };
+    return { reports: reports || 0, posts: (ps || []).map(p => ({ id: p.id, img: pub('posts', p.image_path), caption: p.caption, likes: p.like_count, ago: ago(p.created_at) + ' ago', who: shortName(ppl[p.user_id] && ppl[p.user_id].full_name), first: ((ppl[p.user_id] && ppl[p.user_id].full_name) || 'Member').split(' ')[0], ini: initials(ppl[p.user_id] && ppl[p.user_id].full_name), av: ppl[p.user_id] && ppl[p.user_id].avatar_path ? pub('avatars', ppl[p.user_id].avatar_path) : null, region: ppl[p.user_id] && ppl[p.user_id].region, comments: p.comment_count || 0 })) };
   }
   // one inbox for everything: your reminders, comments and likes on your photos, new community photos
   const Notifs = {
@@ -504,8 +509,9 @@
         $('[data-ok]', c).onclick = async () => {
           const b = $('[data-ok]', c); b.disabled = true; b.textContent = 'Saving…';
           const upd = { region: $('[data-r]', c).value, bio: $('[data-b]', c).value.trim() || null }; const un = $('[data-u]', c).value.trim().replace(/^@/, ''); if (un) upd.username = un;
-          const { error } = await sb.from('profiles').update(upd).eq('id', me.id); if (error) { b.disabled = false; b.textContent = 'Save and continue'; return toast(/duplicate|unique/i.test(error.message) ? 'That username is taken' : 'Could not save, try again'); }
-          if (photo) await uploadAvatar(photo); myProfile = null; closeSheet(); tour(0);
+          let error = null; try { ({ error } = await limit(sb.from('profiles').update(upd).eq('id', me.id), 15000)); } catch (e) { error = { message: 'timeout' }; } if (error) { b.disabled = false; b.textContent = 'Save and continue'; return toast(/duplicate|unique/i.test(error.message) ? 'That username is taken' : 'Could not save, try again'); }
+          myProfile = null; closeSheet(); tour(0);
+          if (photo) { toast('Uploading your photo…'); uploadAvatar(photo).then(ok => { if (ok) { toast('Profile photo saved'); if (/Profile|Settings/.test(location.hash)) A.route(); } }); }
         };
         $('[data-skip]', c).onclick = () => { closeSheet(); tour(0); };
       });

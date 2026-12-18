@@ -35,15 +35,25 @@
   window.Reminders = { remind, all: rem.all };
 
   // ---------- bell: notifications sheet on every screen ----------
+  // panel that drops from the top of the screen
+  function topPanel(html, bind) {
+    let ov = document.getElementById('ntop'); if (ov) ov.remove();
+    ov = document.createElement('div'); ov.id = 'ntop';
+    ov.innerHTML = `<div class="ntop-bg"></div><div class="ntop-box" role="dialog" aria-label="Notifications">${html}</div>`;
+    document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add('open'));
+    const close = () => { ov.classList.remove('open'); setTimeout(() => ov.remove(), 220); };
+    ov.querySelector('.ntop-bg').onclick = close; bind && bind(ov.querySelector('.ntop-box'), close); return close;
+  }
   async function bell() {
-    sheet('<h3>Notifications</h3><p style="color:#8D93A1">Loading…</p>');
+    let close = topPanel('<div class="ntop-h"><h3>Notifications</h3></div><p style="color:#8D93A1;margin:6px 0 4px">Loading…</p>');
     const items = window.Notifs ? await Notifs.items() : rem.all().filter(r => r.t > Date.now() - 864e5).map(r => ({ t: new Date(r.t), kind: 'reminder', title: r.name, sub: S.fmtT(new Date(r.t)) }));
     const IC = { reminder: 'ai-notification', comment: 'ai-comment', like: 'ai-contest-winner', post: 'ai-add-photo' };
-    sheet(`<h3>Notifications</h3>${items.length ? items.map((r, i) => `<div class="sh-row" data-i="${i}" style="display:flex;align-items:center;gap:10px;cursor:${r.href ? 'pointer' : 'default'}"><span class="ai ${IC[r.kind] || 'ai-notification'}" style="width:20px;height:20px;flex:none;background:${r.new ? '#F09D51' : '#8D93A1'}"></span><span style="flex:1;min-width:0">${esc(r.title)}<small>${esc(r.sub || '')}</small></span>${r.kind === 'reminder' ? `<button data-x="${i}" aria-label="Remove reminder" style="color:#F09D51;font-size:12px;font-weight:600">Remove</button>` : ''}</div>`).join('') : '<p>Nothing new. Set reminders from Events, and community news will appear here.</p>'}
-      <button class="sh-btn" data-set>Notification settings</button>`, c => {
-      $$('[data-x]', c).forEach(b => b.onclick = e => { e.stopPropagation(); const r = items[+b.dataset.x]; rem.save(rem.all().filter(x => !(x.name === r.title && x.t === +r.t))); closeSheet(); bell(); });
-      $$('[data-i]', c).forEach(el => el.onclick = () => { const r = items[+el.dataset.i]; if (r.href) { closeSheet(); location.hash = r.href; } });
-      $('[data-set]', c).onclick = () => { closeSheet(); go('Settings'); };
+    close = topPanel(`<div class="ntop-h"><h3>Notifications</h3><button data-cl aria-label="Close">✕</button></div>${items.length ? items.map((r, i) => `<div class="sh-row" data-i="${i}" style="display:flex;align-items:center;gap:10px;cursor:${r.href ? 'pointer' : 'default'}"><span class="ai ${IC[r.kind] || 'ai-notification'}" style="width:20px;height:20px;flex:none;background:${r.new ? '#F09D51' : '#8D93A1'}"></span><span style="flex:1;min-width:0">${esc(r.title)}<small>${esc(r.sub || '')}</small></span>${r.kind === 'reminder' ? `<button data-x="${i}" aria-label="Remove reminder" style="color:#F09D51;font-size:12px;font-weight:600">Remove</button>` : ''}</div>`).join('') : '<p>Nothing new. Set reminders from Events, and community news will appear here.</p>'}
+      <button class="sh-btn" data-set>Notification settings</button>`, (c, cl) => {
+      $('[data-cl]', c).onclick = cl;
+      $$('[data-x]', c).forEach(b => b.onclick = e => { e.stopPropagation(); const r = items[+b.dataset.x]; rem.save(rem.all().filter(x => !(x.name === r.title && x.t === +r.t))); cl(); bell(); });
+      $$('[data-i]', c).forEach(el => el.onclick = () => { const r = items[+el.dataset.i]; if (r.href) { cl(); location.hash = r.href; } });
+      $('[data-set]', c).onclick = () => { cl(); go('Settings'); };
     });
     window.Notifs && Notifs.markSeen(); $$('[aria-label="Notifications"] [data-badge]').forEach(b => b.style.display = 'none');
   }

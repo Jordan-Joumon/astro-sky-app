@@ -15,15 +15,16 @@
     }
     return best;
   }
+  function riseSet(nt, raH, dec) {
+    try { const A = S.A; A.DefineStar(A.Body.Star1, raH, dec, 1000); const t0 = new Date(nt.sunset.getTime() - 12 * 3600e3);
+      const r = A.SearchRiseSet(A.Body.Star1, nt.obs, +1, t0, 1.5), st = r ? A.SearchRiseSet(A.Body.Star1, nt.obs, -1, r, 1.2) : null, hi = A.SearchHourAngle(A.Body.Star1, nt.obs, 0, r || t0);
+      return { rise: r && r.date, set: st && st.date, high: hi && hi.time.date, highAlt: hi && hi.hor.altitude, highAz: hi && hi.hor.azimuth }; } catch (e) { return {}; }
+  }
   function list(loc, now) {
-    const nt = S.night(loc, now), out = [];
-    nt.planets.filter(p => p.visible).forEach(p => out.push({ kind: 'planet', n: p.name, sub: P_DESC[p.name] || 'Planet', t: p.best.t, alt: p.best.alt, az: p.best.az, img: 'explore/thumbs/' + p.name.toLowerCase() + '.webp', w: 100 - (p.mag || 0) * 5 }));
-    if (nt.moon.illum > 0.03) { let mb = null; for (let t = nt.sunset.getTime(); t < nt.sunrise.getTime(); t += 1800e3) { const h = S.horiz('Moon', new Date(t), nt.obs); if (!mb || h.alt > mb.alt) mb = { t: new Date(t), alt: h.alt, az: h.az }; }
-      if (mb && mb.alt > 5) out.push({ kind: 'moon', n: 'Moon', sub: `${nt.moon.name} · ${Math.round(nt.moon.illum * 100)}% lit`, t: mb.t, alt: mb.alt, az: mb.az, img: 'explore/thumbs/moon.webp', w: 90 }); }
-    DSO.map(d => { const b = bestOf(loc, nt, d[2], d[3]); return b && b.alt > 30 ? { kind: 'dso', code: d[0], n: d[1] ? `${d[1]} · ${d[0]}` : d[0], sub: `${d[5]} · mag ${d[4]}`, type: d[5], t: b.t, alt: b.alt, az: b.az, img: 'skymap/messier/' + d[0] + '.webp', w: 60 - d[4] * 4 + b.alt / 5 } : null; })
-      .filter(Boolean).sort((a, b) => b.w - a.w).slice(0, 4).forEach(x => out.push(x));
-    const pl = out.filter(x => x.kind === 'planet').sort((a, b) => b.w - a.w).slice(0, 3), mo = out.filter(x => x.kind === 'moon'), ds = out.filter(x => x.kind === 'dso');
-    return [...pl, ...mo, ...ds].slice(0, 5);
+    const nt = S.night(loc, now);
+    return DSO.map(d => { const b = bestOf(loc, nt, d[2], d[3]); if (!b || b.alt < 30) return null; const rs = riseSet(nt, d[2], d[3]);
+      return { kind: 'dso', code: d[0], n: d[1] ? `${d[1]} · ${d[0]}` : d[0], sub: `${d[5]} · ${/Galaxy|Globular|Planetary/.test(d[5]) ? 'binoculars' : d[4] < 4.5 ? 'naked eye' : 'binoculars'}`, type: d[5], t: b.t, alt: b.alt, az: b.az, rise: rs.rise, set: rs.set, high: rs.high, img: 'skymap/messier/' + d[0] + '.webp', w: 60 - d[4] * 4 + b.alt / 5 }; })
+      .filter(Boolean).sort((a, b) => b.w - a.w).slice(0, 3);
   }
   function detail(x) {
     if (x.kind !== 'dso') { location.href = 'explore/#planets/' + x.n.toLowerCase(); return; }
@@ -46,29 +47,31 @@
   function fillBest(root) {
     const h = findText(root, 'Best tonight'); if (!h) return; const box = h.closest('div').parentElement;
     const rows = $$(':scope > a', box); const proto = rows[0]; if (!proto) return; rows.forEach(r => r.remove());
-    const loc = S.getLoc(), items = list(loc, new Date());
-    if (!items.length) { box.insertAdjacentHTML('beforeend', '<p style="font-size:12px;color:#C4C8D2;margin:10px 0">Nothing bright is up tonight. Check the Weather tab for a better night.</p>'); return; }
+    const items = list(S.getLoc(), new Date()), T = d => d ? S.fmtT(d) : '—';
+    if (!items.length) { box.insertAdjacentHTML('beforeend', '<p style="font-size:12px;color:#C4C8D2;margin:10px 0">No bright deep-sky object is high tonight. Try the Sky Map search.</p>'); return; }
     items.forEach((x, i) => {
-      const el = proto.cloneNode(true); el.removeAttribute('href'); el.setAttribute('role', 'button'); el.style.cursor = 'pointer'; if (i === 0) el.style.borderTop = '0'; else el.style.borderTop = '1px solid rgba(196,200,210,.1)';
-      const im = $('img', el); im.src = x.img; im.alt = x.n; im.style.width = im.style.height = x.kind === 'dso' ? '44px' : '52px'; im.style.objectFit = 'cover';
-      const b = $$('b', el), sm = $$('small', el);
-      b[0].textContent = x.n; sm[0].textContent = x.sub;
-      const up = x.t && Math.abs(x.t - Date.now()) < 3600e3 && x.alt > 10;
-      b[1].textContent = up ? 'Up now' : S.fmtT(x.t); sm[1].textContent = `${S.dir(x.az)} · ${Math.round(x.alt)}°`;
+      const el = proto.cloneNode(true); el.removeAttribute('href'); el.setAttribute('role', 'button'); el.style.cursor = 'pointer'; el.style.borderTop = i ? '1px solid rgba(196,200,210,.1)' : '0';
+      const im = $('img', el); im.src = x.img; im.alt = x.n;
+      const bs = $$('b', el); bs[0].textContent = x.n; $('small', el).textContent = x.sub;
+      if (bs[1]) bs[1].textContent = T(x.rise); if (bs[2]) bs[2].textContent = T(x.high || x.t); if (bs[3]) bs[3].textContent = T(x.set);
+      const pos = [...el.children].find(c => c.tagName === 'SPAN' && /text-align:right/.test(c.getAttribute('style') || '')); if (pos) pos.textContent = `${S.dir(x.az)} · ${Math.round(x.alt)}°`;
       el.addEventListener('click', e => { e.preventDefault(); detail(x); });
       box.appendChild(el);
     });
   }
   async function fillFeed(root) {
-    const h = findText(root, 'From the community'); if (!h) return; const box = h.closest('div').parentElement;
-    const row = $$(':scope > div', box)[1], cards = row ? $$(':scope > a', row) : [], clear = $$(':scope > a', box)[0];
+    const h = findText(root, 'Astro') && [...root.querySelectorAll('span')].find(s => /^Astro\s+community$/.test(s.textContent.trim())); if (!h) return; const box = h.closest('div').parentElement;
+    const post = $('a[href*="Photo"]', box) || $$(':scope > a', box)[0], clear = $$(':scope > a', box).find(a => /clear-sky|ClearSky/.test(a.textContent + a.getAttribute('href')));
     if (!window.Community || !Community.latest) return;
-    const { posts, reports } = await Community.latest(2);
-    cards.forEach((a, i) => { const p = posts[i]; if (!p) { a.style.visibility = 'hidden'; return; }
-      a.setAttribute('href', '#/Photo?id=' + p.id); $('img', a).src = p.img; $('img', a).alt = p.caption || 'Night sky photo';
-      const b = $('b', a), sm = $$('small', a); b.textContent = p.who + (p.region ? ' · ' + p.region : '');
-      if (sm[0]) sm[0].textContent = p.caption || 'New photo'; const meta = sm[1] && sm[1].children; if (meta && meta[0]) meta[0].textContent = p.ago; if (meta && meta[1]) meta[1].textContent = '♥ ' + (p.likes || 0); });
-    if (!posts.length && row) { row.innerHTML = '<a href="#/Community" style="flex:1;display:block;padding:18px 14px;border-radius:20px;background:rgba(196,200,210,.05);border:1px dashed rgba(196,200,210,.25);color:#C4C8D2;text-decoration:none;font-size:12px;text-align:center">No photos shared yet · <b style="color:#F09D51">share the first one</b></a>'; }
+    const { posts, reports } = await Community.latest(1); const p = posts[0];
+    if (post && p) {
+      post.setAttribute('href', '#/Photo?id=' + p.id);
+      const av = post.querySelector('span'); if (av) { if (p.av) { av.textContent = ''; av.style.backgroundImage = `url(${p.av})`; av.style.backgroundSize = 'cover'; } else av.textContent = p.ini; }
+      const nm = post.querySelector('b'); nm && (nm.textContent = p.who); const sm = post.querySelector('small'); sm && (sm.textContent = (p.region ? p.region + ' · ' : '') + p.ago.replace(' ago', ''));
+      const im = $('img', post); im.src = p.img; im.alt = p.caption || 'Night sky photo';
+      const act = im.parentElement.nextElementSibling; if (act) { const sp = act.children; if (sp[0]) sp[0].lastChild.nodeValue = p.likes || 0; if (sp[1]) sp[1].lastChild.nodeValue = p.comments || 0; }
+      const cap = $('p', post); if (cap) cap.innerHTML = `<b style="color:#FFFFFF;font-weight:600">${esc(p.first)}</b> ${esc(p.caption || 'shared a new photo')}`;
+    } else if (post) { post.outerHTML = '<a href="#/Community" style="display:block;padding:20px 14px;border-radius:24px;background:rgba(196,200,210,.05);border:1px solid rgba(196,200,210,.14);color:#C4C8D2;text-decoration:none;font-size:12.5px;text-align:center">No photos shared yet · <b style="color:#F09D51">share the first one</b></a>'; }
     if (clear) { const sp = $$('span', clear)[1]; sp && (sp.textContent = reports ? `${reports} clear-sky report${reports > 1 ? 's' : ''} in the last 2 hours` : 'No sky reports yet tonight · add yours'); clear.setAttribute('href', '#/ClearSky'); }
   }
   async function badge(root) {
