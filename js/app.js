@@ -76,12 +76,18 @@
     // display mode
     const grp = $('[aria-label="Display mode"]', root);
     if (grp) {
-      const [std, nightB] = $$('button', grp);
-      const paint = () => { const n = document.body.classList.contains('night'); std.setAttribute('aria-pressed', !n); nightB.setAttribute('aria-pressed', n); std.style.background = n ? 'transparent' : '#F09D51'; nightB.style.background = n ? '#F09D51' : 'transparent'; };
-      std.onclick = () => { document.body.classList.remove('night'); store.set('night', false); paint(); };
-      nightB.onclick = () => { document.body.classList.add('night'); store.set('night', true); paint(); };
+      grp.style.cssText = 'height:36px;padding:0;border:0;display:flex;align-items:center';
+      grp.innerHTML = '<button type="button" style="padding:0;border:0;background:none;height:36px;display:flex;align-items:center"><img alt="" style="height:30px;width:auto;display:block"></button>';
+      const btn = $('button', grp), im = $('img', grp);
+      const paint = () => { const n = document.body.classList.contains('night'); im.src = 'assets/ic/' + (n ? 'night' : 'day') + '.png'; btn.setAttribute('aria-label', n ? 'Red night mode on: switch to day mode' : 'Day mode: switch to red night mode'); };
+      btn.onclick = () => { const n = !document.body.classList.contains('night'); document.body.classList.toggle('night', n); store.set('night', n); paint(); };
       paint();
     }
+    // universal tooltip icon in place of the round "i"
+    $$('span,button', root).filter(e => e.textContent.trim() === 'i' && /border-radius:50%/.test(e.getAttribute('style') || '')).forEach(e => {
+      e.innerHTML = '<img class="tipi" src="assets/ic/tip_passive.png" alt="" style="width:18px;height:18px;display:block">';
+      e.style.border = '0'; e.style.background = 'none'; e.style.width = '20px'; e.style.height = '20px';
+    });
     // switches: any label/row holding a 46x28 track toggles
     $$('span[style*="width:46px;height:28px"]', root).forEach(tr => {
       const row = tr.closest('label,a,div'); if (!row || row.dataset.sw) return; row.dataset.sw = 1; row.style.cursor = 'pointer';
@@ -374,6 +380,7 @@
   C.Legal = C.Privacy = C.Credits = C.About = root => { $$('a[href="#"]', root).forEach(a => { const t = a.textContent; if (/full Privacy/i.test(t)) a.href = 'https://www.astromauritius.com/app/privacy/'; if (/full Terms/i.test(t)) a.href = 'https://www.astromauritius.com/app/terms/'; if (/delete-account/.test(t)) a.href = 'https://www.astromauritius.com/delete-account/'; if (a.href.includes('astromauritius')) a.target = '_blank'; }); };
 
   window.App = { $, $$, txt, findText, findIncl, itemOf, textNodes, bind, toast, sheet, closeSheet, go, route, store, C, countUp, setSwitch, isOn, share, short };
-  if (store.get('night', false)) document.body.classList.add('night');
+  const syncNight = () => document.body.classList.toggle('night', !!store.get('night', false)); syncNight();
+  addEventListener('pageshow', syncNight); addEventListener('storage', e => { if (e.key === 'astro.night') syncNight(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNight(); });
   addEventListener('DOMContentLoaded', () => setTimeout(route, 0));
 })();

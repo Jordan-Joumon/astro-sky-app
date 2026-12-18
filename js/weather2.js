@@ -14,9 +14,12 @@
   const goodDew = d => ({ Low: 90, Med: 60, Medium: 60, High: 25 })[d] ?? 60;
 
   // orange tooltip, opened under the tapped element; tap anywhere to close
-  let tipEl = null;
+  let tipEl = null, tipAnchor = null;
+  const TIP_P = 'assets/ic/tip_passive.png', TIP_A = 'assets/ic/tip_active.png';
+  const tipImg = (a, on) => { const im = a && a.querySelector('img.tipi'); if (im) im.src = on ? TIP_A : TIP_P; };
+  window.TipIcon = (size) => `<img class="tipi" src="${TIP_P}" alt="" style="width:${size || 20}px;height:${size || 20}px;display:block">`;
   function tip(anchor, title, text) {
-    closeTip();
+    closeTip(); tipAnchor = anchor; tipImg(anchor, true);
     const host = anchor.closest('.screen, #view') || document.body, hr = host.getBoundingClientRect(), ar = anchor.getBoundingClientRect();
     tipEl = document.createElement('div'); tipEl.setAttribute('role', 'tooltip');
     tipEl.style.cssText = 'position:absolute;z-index:40;left:16px;right:16px;padding:12px 14px;border-radius:16px;background:#F09D51;color:#011124;box-shadow:0 10px 30px rgba(0,0,0,.45);font-family:Montserrat,sans-serif';
@@ -25,7 +28,7 @@
     host.appendChild(tipEl); tipEl.style.top = (ar.bottom - hr.top + host.scrollTop + 8) + 'px';
     setTimeout(() => document.addEventListener('click', closeTip, { once: true, capture: true }), 0);
   }
-  function closeTip() { if (tipEl) { tipEl.remove(); tipEl = null; } }
+  function closeTip() { if (tipEl) { tipEl.remove(); tipEl = null; } if (tipAnchor) { tipImg(tipAnchor, false); tipAnchor = null; } }
   window.AstroTip = tip;
 
   const INFO = {
@@ -36,8 +39,8 @@
     Dew: ['Dew risk', 'Chance of dew forming on lenses and mirrors, from the gap between air temperature and dew point. Low is good; on High nights bring a cloth or a lens heater.'],
     Best: ['Best hours', 'Each bar is one hour from 18h to 06h. Longer bars mean a clearer sky. Green is a good hour (80% or more), orange is fair, red is poor. The white dot is now.']
   };
-  const infoBtn = (k) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'About ' + INFO[k][0]); b.textContent = 'i';
-    b.style.cssText = 'width:16px;height:16px;border-radius:50%;border:1px solid rgba(240,157,81,.7);color:#F09D51;font:700 10px "League Spartan",Montserrat,sans-serif;display:inline-grid;place-items:center;padding:0;margin-left:4px;background:transparent;vertical-align:middle';
+  const infoBtn = (k) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'About ' + INFO[k][0]); b.innerHTML = window.TipIcon(16);
+    b.style.cssText = 'width:20px;height:20px;border:0;display:inline-grid;place-items:center;padding:0;margin-left:3px;background:transparent;vertical-align:middle';
     b.addEventListener('click', e => { e.stopPropagation(); tip(b, INFO[k][0], INFO[k][1]); }); return b; };
 
   // ---------- Sun & twilight v2: photo rows, orange tooltips, live Sun position ----------
@@ -70,28 +73,28 @@
     const times = { 'Golden hour': [span(tw.goldE, nt.sunset), span(nt.sunrise, tw.goldM)], 'Blue hour': [span(nt.sunset, tw.civilE), span(tw.civilM, nt.sunrise)],
       'Nautical twilight': [span(tw.civilE, tw.nautE), span(tw.nautM, tw.civilM)], 'Astronomical twilight': [span(tw.nautE, tw.astroE), span(tw.astroM, tw.nautM)], 'Full darkness': [T(nt.darkS), T(nt.darkE)] };
     const rows = $$('div', card).filter(d => /background-image:linear-gradient\(90deg,rgba\(1,17,36,\.96\)/.test(d.getAttribute('style') || ''));
-    const reset = () => rows.forEach(r => { r.style.borderColor = 'rgba(196,200,210,.14)'; const i = $('button', r); if (i) { i.style.background = 'rgba(1,17,36,.6)'; i.style.color = '#F09D51'; i.style.border = '1.5px solid #F09D51'; } });
+    const reset = () => { rows.forEach(r => { r.style.borderColor = 'rgba(196,200,210,.14)'; const im = $('img', r); if (im) im.src = TIP_P; }); const hb = $('button[aria-label="How to read"] img', card); if (hb) hb.src = TIP_P; };
     rows.forEach(r => {
       const name = $('b', r).textContent, tb = $$('span > span > b', r); if (times[name] && tb.length >= 2) { tb[0].textContent = times[name][0]; tb[1].textContent = times[name][1]; }
       const i = $('button', r); if (!i) return;
       i.onclick = e => { e.stopPropagation(); const open = r.nextElementSibling && r.nextElementSibling.classList.contains('tw2tip');
         reset(); $$('.tw2tip', card).forEach(t => t.remove()); if (open) return;
-        r.style.borderColor = '#F09D51'; i.style.background = '#F09D51'; i.style.color = '#011124'; i.style.border = '0'; inlineTip(r, name, reset); };
+        r.style.borderColor = '#F09D51'; const im = $('img', i); if (im) im.src = TIP_A; inlineTip(r, name, reset); };
       r.style.cursor = 'pointer'; r.onclick = () => i.click();
     });
-    // how to read
-    const how = $$('button', card).find(b => /How to read/.test(b.textContent));
-    if (how) how.onclick = e => { e.stopPropagation(); const box = how.closest('div'); const ex = box.nextElementSibling && box.nextElementSibling.classList.contains('tw2tip');
-      $$('.tw2tip', card).forEach(t => t.remove()); reset(); how.style.background = ex ? 'rgba(1,17,36,.7)' : '#F09D51'; how.style.color = ex ? '#F09D51' : '#011124'; if (!ex) inlineTip(box, 'How to read', () => { how.style.background = 'rgba(1,17,36,.7)'; how.style.color = '#F09D51'; }); };
+    // how to read: tooltip icon next to the title
+    const how = $('button[aria-label="How to read"]', card), head = card.firstElementChild;
+    if (how && head) how.onclick = e => { e.stopPropagation(); const ex = head.nextElementSibling && head.nextElementSibling.classList.contains('tw2tip');
+      $$('.tw2tip', card).forEach(t => t.remove()); reset(); if (!ex) { $('img', how).src = TIP_A; const t = inlineTip(head, 'How to read', reset), ar = $('i', t), hb = how.getBoundingClientRect(), cb = t.getBoundingClientRect(); if (ar) { ar.style.right = 'auto'; ar.style.left = Math.max(12, hb.left + hb.width / 2 - cb.left - 6) + 'px'; } } };
     // Sun position on the curve
     const svg = $('svg', card), dots = svg ? $$('circle', svg) : [];
     if (svg && dots.length >= 2 && nt.sunset && nt.sunrise) {
       const sunAlt = S.horiz('Sun', now, nt.obs).alt; let x, y;
-      const qb = (t, y1) => { const u = 1 - t; return [u * u * 16 + 2 * u * t * 166 + t * t * 316, u * u * 44 + 2 * u * t * y1 + t * t * 44]; };
-      if (sunAlt < 0 && now >= nt.sunset && now <= nt.sunrise) { [x, y] = qb((now - nt.sunset) / (nt.sunrise - nt.sunset), 140); }
-      else { const rise = new Date(nt.sunset.getTime() - 12 * 3600e3); [x, y] = qb(Math.max(0, Math.min(1, 1 - (now - rise) / (nt.sunset - rise))), -26); }
+      const qb = (t, y1) => { const u = 1 - t; return [u * u * 20 + 2 * u * t * 152 + t * t * 284, u * u * 54 + 2 * u * t * y1 + t * t * 54]; };
+      if (sunAlt < 0 && now >= nt.sunset && now <= nt.sunrise) { [x, y] = qb((now - nt.sunset) / (nt.sunrise - nt.sunset), 146); }
+      else { const rise = new Date(nt.sunset.getTime() - 12 * 3600e3); [x, y] = qb(Math.max(0, Math.min(1, 1 - (now - rise) / (nt.sunset - rise))), -16); }
       dots.forEach(c => { c.setAttribute('cx', x.toFixed(1)); c.setAttribute('cy', y.toFixed(1)); });
-      const lab = $$('div', card).find(d => /^Now · Sun/.test(d.textContent)); if (lab) { lab.textContent = `Now · Sun ${sunAlt < 0 ? '−' : '+'}${Math.abs(Math.round(sunAlt))}°`; lab.style.left = Math.max(0, Math.min(250, x - 40)) + 'px'; lab.style.top = (y > 60 ? y + 10 : Math.max(46, y + 14)) + 'px'; }
+      const lab = $$('text', svg).find(d => /^Now · Sun/.test(d.textContent)); if (lab) { lab.textContent = `Now · Sun ${sunAlt < 0 ? '−' : '+'}${Math.abs(Math.round(sunAlt))}°`; const rt = x > 152; lab.setAttribute('text-anchor', rt ? 'end' : 'start'); lab.setAttribute('x', (rt ? x - 16 : x + 16).toFixed(1)); lab.setAttribute('y', (y < 54 ? Math.max(14, y + 4) : Math.min(124, y + 4)).toFixed(1)); }
     }
     // colour strip 18h → 06h and the now line
     const band = $$('div', card).find(d => /linear-gradient\(90deg,#AFC3E0/i.test(d.getAttribute('style') || '') || /175, 195, 224/.test(d.style.background || ''));

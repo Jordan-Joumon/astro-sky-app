@@ -17,8 +17,52 @@
 <link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@500;600;700&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/boards.css">
 <link rel="stylesheet" href="css/app.css">
+<style>
+#boot{position:fixed;inset:0;z-index:100000;background:#011124 url(assets/splash.jpg) center/cover no-repeat;background-image:image-set(url(assets/splash.webp) type("image/webp"),url(assets/splash.jpg) type("image/jpeg"));transition:opacity .45s ease;font-family:Montserrat,system-ui,sans-serif;color:#fff}
+#boot.out{opacity:0;pointer-events:none}
+#boot .bt{position:absolute;left:50%;top:calc(76.5% - 8px);transform:translateX(-50%);width:min(264px,calc(100% - 64px));padding:9px 14px 11px;border-radius:16px;background:rgba(1,17,36,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-sizing:border-box}
+#boot .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+#boot #btS{font-size:10.5px;color:#C4C8D2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#boot #btP{font:700 14px 'League Spartan',Montserrat,sans-serif}
+#boot .tr{height:5px;border-radius:3px;background:rgba(196,200,210,.22);margin-top:6px;overflow:hidden}
+#boot #btB{display:block;height:5px;width:0;border-radius:3px;background:#F09D51;transition:width .35s ease}
+@media (prefers-reduced-motion:reduce){#boot,#boot #btB{transition:none}}
+body.night #boot{filter:grayscale(1) sepia(1) saturate(6) hue-rotate(-42deg) brightness(.62) contrast(1.05)}
+</style>
 </head>
 <body>
+<div id="boot" role="progressbar" aria-label="Loading Astro Sky App" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="bt"><div class="row"><span id="btS">Sky data…</span><b id="btP">0%</b></div><div class="tr"><i id="btB"></i></div></div></div>
+<script>
+/* Loading screen: stays until the app, sky data, weather, community feed and Sky Map are loaded (each step gives up after 12 s, offline-safe) */
+(function () {
+  try { if (JSON.parse(localStorage.getItem('astro.night') || 'false')) document.body.classList.add('night'); } catch (e) {}
+  var steps = [['app', 'App', 20], ['fonts', 'Fonts', 5], ['sky', 'Sky data', 15], ['weather', 'Weather', 20], ['community', 'Community', 15], ['skymap', 'Sky Map', 20], ['screen', 'Tonight', 5]];
+  var done = {}, shown = 0, t0 = Date.now(), finished = false;
+  function pct() { var p = 0; steps.forEach(function (s) { if (done[s[0]]) p += s[2]; }); return p; }
+  function paint() {
+    var p = pct(), pend = steps.filter(function (s) { return !done[s[0]]; })[0];
+    document.getElementById('btP').textContent = p + '%'; document.getElementById('btB').style.width = p + '%';
+    document.getElementById('btS').textContent = p >= 100 ? 'Ready' : (pend ? pend[1] + '…' : '');
+    document.getElementById('boot').setAttribute('aria-valuenow', p);
+    if (p >= 100 && !finished) { finished = true; setTimeout(function () { var b = document.getElementById('boot'); b.classList.add('out'); setTimeout(function () { b.remove(); }, 500); }, Math.max(350, 900 - (Date.now() - t0))); }
+  }
+  function mark(k) { if (!done[k]) { done[k] = 1; paint(); } }
+  function task(k, fn) { var tm = setTimeout(function () { mark(k); }, 12000); try { Promise.resolve(fn()).then(function () {}, function () {}).then(function () { clearTimeout(tm); mark(k); }); } catch (e) { mark(k); } }
+  window.Boot = { mark: mark };
+  setTimeout(function () { steps.forEach(function (s) { mark(s[0]); }); }, 20000);
+  paint();
+  addEventListener('load', function () {
+    mark('app');
+    task('fonts', function () { return document.fonts && document.fonts.ready; });
+    task('sky', function () { var S = window.Sky; if (S) { S.night(S.getLoc(), new Date()); } });
+    task('weather', function () { var S = window.Sky; return S && S.weather(S.getLoc()); });
+    task('community', function () { return window.Community && window.Community.latest && window.Community.latest(2); });
+    task('skymap', function () { return Promise.all([fetch('skymap/index.html', { cache: 'reload' }).then(function (r) { return r.text(); }), fetch('skymap/art/index.json').catch(function () {})]); });
+    task('screen', function () { return new Promise(function (res) { (function chk() { var v = document.getElementById('view'); if (v && v.firstElementChild) res(); else setTimeout(chk, 120); })(); }); });
+    if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.update(); }).catch(function () {});
+  });
+})();
+</script>
 <div id="view" aria-live="polite"></div>
 <div id="sheet" class="sheet" hidden><div class="sheet-bg" data-close></div><div class="sheet-card" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status"></div>

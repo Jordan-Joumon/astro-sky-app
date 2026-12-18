@@ -21,6 +21,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--or);outline-off
 .ic{display:inline-block;flex:none;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<style>#nightveil{position:fixed;inset:0;z-index:2147483000;pointer-events:none;display:none;-webkit-backdrop-filter:grayscale(1) sepia(1) saturate(6) hue-rotate(-42deg) brightness(.62) contrast(1.05);backdrop-filter:grayscale(1) sepia(1) saturate(6) hue-rotate(-42deg) brightness(.62) contrast(1.05)}html.night #nightveil{display:block}</style>
+<script>(function(){function s(){try{document.documentElement.classList.toggle('night',JSON.parse(localStorage.getItem('astro.night')||'false'))}catch(e){}}s();addEventListener('pageshow',s);addEventListener('storage',s);addEventListener('DOMContentLoaded',function(){var v=document.createElement('div');v.id='nightveil';document.body.appendChild(v)})})();</script>
 </head>
 <body>
 <style>
@@ -118,7 +120,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--or);outline-off
 .st .v{font:600 22px/1.15 'League Spartan',sans-serif;margin-top:4px;white-space:nowrap}
 .st .v small{font:500 11px Montserrat;color:var(--sil);margin-left:3px}.st .sk{font-size:10px;color:var(--sil2);margin-top:2px}
 .st.wide{grid-column:1/-1}
-.info{width:18px;height:18px;border-radius:50%;border:1px solid var(--sil2);color:var(--sil);font:600 10px/16px Montserrat;text-align:center}
+.info{width:20px;height:20px;border:0;background:none;padding:0;vertical-align:middle}.info img{width:18px;height:18px;display:block}.info[aria-expanded="true"] img{content:url(../assets/ic/tip_active.png)}
 .tip{position:absolute;left:10px;right:10px;top:calc(100% + 6px);z-index:5;border-radius:16px;background:#0b2142;border:1px solid rgba(240,157,81,.4);padding:12px;font-size:12px;color:var(--sil);line-height:1.5;box-shadow:0 16px 40px rgba(0,0,0,.5);display:none}
 .tip.on{display:block}
 .card{margin-top:10px;border-radius:24px;background:var(--surf);border:1px solid var(--line);padding:14px 15px}
@@ -437,7 +439,7 @@ function planetPane(p){
     : p.vis.s === 'later' ? `<span class="dot" style="background:var(--or)"></span><div class="t"><b>${esc(p.vis.t)}</b><span>${esc(p.vis.d)}</span></div><button class="cta ghostbtn" id="remBtn"><span class="ic" style="--m:url(ic/notification.png);width:16px;height:16px;color:var(--or)"></span>Remind me</button><button class="cta" id="dirBtn"><span class="ic" style="--m:url(ic/pointing.png);width:16px;height:16px"></span>Locate in Sky Map</button>${p.kind === 'moon' ? `<button class="cta ghostbtn" id="calBtn"><span class="ic" style="--m:url(ic/calendar.png);width:16px;height:16px;color:var(--or)"></span>Open Moon calendar</button>` : ''}`
     : p.vis.s === 'here' ? `<span class="ic" style="--m:url(ic/location.png);width:18px;height:18px;color:var(--or)"></span><div class="t"><b>${esc(p.vis.t)}</b><span>${esc(p.vis.d)}</span></div>`
     : `<span class="dot" style="background:var(--sil2)"></span><div class="t"><b>${esc(p.vis.t)}</b><span>${esc(p.vis.d)}</span></div>`;
-  const ltK = p.km ? `Light takes <button class="info" id="ltI" aria-label="What is light speed?" aria-expanded="false">i</button>` : 'Light takes';
+  const ltK = p.km ? `Light takes <button class="info" id="ltI" aria-label="What is light speed?" aria-expanded="false"><img class="tipi" src="../assets/ic/tip_passive.png" alt=""></button>` : 'Light takes';
   const ltTip = p.km ? `<div class="tip" id="ltT"><b style="color:#fff">Light speed</b> is the fastest speed in the universe: 299,792 km every second, enough to circle Earth 7.5 times in one second. The ${p.name} you see tonight is light that left it ${ltTxt} ago.</div>` : '';
   const ic = n => `<span class="ic" style="--m:url(ic/${n}.png);width:16px;height:16px"></span>`;
   return `<div class="fin"><div class="name"><div><h2>${p.name}</h2><div class="sub">${p.diam} km wide</div></div><span class="pill">${p.type}</span></div></div>
