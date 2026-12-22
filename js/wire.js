@@ -18,7 +18,7 @@
   }
   async function remind(name, date, note) {
     const list = rem.all(); if (list.some(r => r.name === name && r.t === +date)) { toast('Reminder already set'); return; }
-    list.push({ name, t: +date, note }); rem.save(list);
+    list.push({ name, t: +date, note }); rem.save(list); window.Push && Push.sync();
     try { if ('Notification' in window && Notification.permission === 'default') await Notification.requestPermission(); } catch (e) {}
     sheet(`<h3>Reminder set</h3><p><b>${esc(name)}</b><br>${esc(S.fmtDate(date, { weekday: 'long', day: 'numeric', month: 'long' }))} · ${S.fmtT(date)}</p>
       <p>We'll remind you in the app. Add it to your phone calendar to get an alert even when the app is closed.</p>
@@ -27,12 +27,16 @@
   function checkDue() { // alert for reminders due within the hour while the app is open
     const now = Date.now(); let list = rem.all(), changed = false;
     list.forEach(r => { if (!r.done && r.t - now < 3600e3 && r.t > now - 3 * 3600e3) { r.done = true; changed = true;
-      try { if ('Notification' in window && Notification.permission === 'granted') navigator.serviceWorker && navigator.serviceWorker.ready.then(reg => reg.showNotification(r.name, { body: 'Starts at ' + S.fmtT(new Date(r.t)), icon: 'icons/icon-192.png', badge: 'icons/icon-192.png' })); } catch (e) {}
+      try { if ('Notification' in window && Notification.permission === 'granted') navigator.serviceWorker && navigator.serviceWorker.ready.then(reg => reg.showNotification(r.name, { body: 'Starts at ' + S.fmtT(new Date(r.t)), icon: 'icon-192.png', badge: 'icon-192.png' })); } catch (e) {}
       toast(r.name + ' · ' + S.fmtT(new Date(r.t))); } });
     list = list.filter(r => r.t > now - 2 * 864e5); if (changed || list.length !== rem.all().length) rem.save(list);
   }
   setInterval(checkDue, 60e3); setTimeout(checkDue, 4000);
-  window.Reminders = { remind, all: rem.all };
+  // event reminder: at the start of the best viewing window from here (not the astronomical instant)
+  function eventTime(e) { try { const n = evNight(e, S.getLoc()); return (n.good[0] || {}).d || (n.top.alt > 0 ? n.top.d : null) || new Date(e.date); } catch (er) { return new Date(e.date); } }
+  const remindEvent = e => remind(e.name, eventTime(e), 'Celestial event');
+  const forget = name => { rem.save(rem.all().filter(r => r.name !== name)); window.Push && Push.sync(); toast('Reminder removed'); };
+  window.Reminders = { remind, remindEvent, forget, eventTime, all: rem.all };
 
   // ---------- bell: notifications sheet on every screen ----------
   // panel that drops from the top of the screen
@@ -53,10 +57,26 @@
       $('[data-cl]', c).onclick = cl;
       $$('[data-x]', c).forEach(b => b.onclick = e => { e.stopPropagation(); const r = items[+b.dataset.x]; rem.save(rem.all().filter(x => !(x.name === r.title && x.t === +r.t))); cl(); bell(); });
       $$('[data-i]', c).forEach(el => el.onclick = () => { const r = items[+el.dataset.i]; if (r.href) { cl(); location.hash = r.href; } });
-      $('[data-set]', c).onclick = () => { cl(); go('Settings'); };
+      $('[data-set]', c).onclick = () => { cl(); notifSettings(); };
     });
     window.Notifs && Notifs.markSeen(); $$('[aria-label="Notifications"] [data-badge]').forEach(b => b.style.display = 'none');
   }
+  // notification settings for everyone (no account needed): master switch, topics, test
+  const swHtml = on => `<span class="nsw" style="width:46px;height:28px;border-radius:14px;position:relative;flex:none;background:${on ? '#F09D51' : 'rgba(196,200,210,.18)'}"><span style="position:absolute;top:3px;${on ? 'right' : 'left'}:3px;width:22px;height:22px;border-radius:50%;background:${on ? '#FFFFFF' : '#C4C8D2'}"></span></span>`;
+  function notifSettings() {
+    const P = window.Push, st = P ? P.state() : 'unsupported', on = st === 'on';
+    const why = { ios: 'On iPhone, add Astro Sky App to your Home Screen first (Share › Add to Home Screen), then open it from there.', denied: 'Notifications are blocked for this app. Allow them in your phone settings, then come back.', unsupported: 'This browser cannot receive notifications.' }[st] || '';
+    sheet(`<h3>Notifications</h3><p>Alerts arrive even when the app is closed. No account needed.</p>
+      <div class="sh-row" data-master style="display:flex;align-items:center;gap:10px;cursor:pointer"><span style="flex:1">Allow notifications on this phone</span>${swHtml(on)}</div>
+      ${why ? `<p style="color:#F09D51;font-size:12px">${why}</p>` : ''}
+      ${Object.entries(P ? P.TOPICS : {}).map(([k, label]) => `<div class="sh-row" data-t="${esc(label)}" style="display:flex;align-items:center;gap:10px;cursor:pointer;${on ? '' : 'opacity:.45'}"><span style="flex:1">${esc(label)}</span>${swHtml(store.get('notif.' + label, true))}</div>`).join('')}
+      <button class="sh-btn" data-test ${on ? '' : 'disabled style="opacity:.45"'}>Send me a test notification</button>`, c => {
+      $('[data-master]', c).onclick = async () => { if (!P) return; if (P.state() === 'on') { await P.disable(); toast('Notifications off'); } else { const r = await P.enable(); toast(r.ok ? 'Notifications on' : r.why === 'ios' ? 'Add the app to your Home Screen first' : r.why === 'denied' ? 'Allow notifications in your phone settings' : 'Could not turn notifications on'); } notifSettings(); };
+      $$('[data-t]', c).forEach(r => r.onclick = () => { if (!P || P.state() !== 'on') return; const k = 'notif.' + r.dataset.t, v = !store.get(k, true); store.set(k, v); r.lastElementChild.outerHTML = swHtml(v); P.sync(); });
+      const t = $('[data-test]', c); t && (t.onclick = async () => { t.disabled = true; t.textContent = 'Sending…'; const ok = P && await P.test(); t.disabled = false; t.textContent = 'Send me a test notification'; toast(ok ? 'Test sent: check your notifications' : 'Test failed. Try again later'); });
+    });
+  }
+  A.notifSettings = notifSettings;
   document.addEventListener('click', e => { const b = e.target.closest('[aria-label="Notifications"]'); if (!b || !e.target.closest('#view')) return; e.preventDefault(); e.stopImmediatePropagation(); bell(); }, true);
 
   // ---------- Weather: night bars and the twilight "?" buttons ----------
@@ -167,14 +187,121 @@
   wrap('Events', async root => {
     const loc = S.getLoc(), ev = S.events(loc, new Date(), 30);
     const chips = $$('button', root).filter(b => ['All', 'Moon', 'Meteors', 'Eclipses', 'Comets', 'Planets'].includes(b.textContent.trim()));
-    const rows = () => $$('[data-ev]', root), hi = ev.find(e => e.kind === 'meteor') || ev[0];
-    const hiBtn = $$('button', root).find(b => /Notify me/.test(b.textContent) && !b.closest('[data-ev]')); if (hiBtn && hi) tap(hiBtn, () => remind(hi.name, hi.date, 'Peak night'));
+    const rows = () => $$('[data-ev]', root), hi = A.pickHi(ev);
+    const hiBtn = $$('button', root).find(b => /Notify me/.test(b.textContent) && !b.closest('[data-ev]')); if (hiBtn && hi) tap(hiBtn, () => remindEvent(hi));
     chips.forEach(b => tap(b, () => {
       const k = b.textContent.trim();
       chips.forEach(x => { const on = x === b; x.style.background = on ? '#F09D51' : 'transparent'; x.style.color = on ? '#011124' : '#C4C8D2'; x.style.border = on ? '0' : '1px solid rgba(196,200,210,.14)'; });
       let n = 0; rows().forEach(r => { const show = k === 'All' || (KIND[k] || []).some(x => r.dataset.ev.includes(x)); r.style.display = show ? '' : 'none'; if (show) n++; });
       let em = $('.ev-empty', root); if (!n) { if (!em) { em = document.createElement('div'); em.className = 'empty-note ev-empty'; rows()[0] && rows()[0].parentElement.appendChild(em); } em.textContent = `No ${k.toLowerCase()} event in the next weeks.`; em.style.display = ''; } else if (em) em.style.display = 'none';
+      place();
     }));
+    // highlight: chips and the live line from the event night
+    if (hi) { try {
+      const n = evNight(hi, loc), T = S.fmtT, chipsBox = $$('div', root).find(d => /After midnight/.test(d.textContent) && d.children.length >= 2 && !d.querySelector('div'));
+      const first = n.good[0], h = first ? (new Date(first.d.getTime() + 4 * 3600e3).getUTCHours()) : null;
+      const when = !first ? (n.top.alt > 0 ? 'Low all night' : 'Not visible here') : h >= 18 && h < 21 ? 'Early evening' : h >= 21 ? 'Before midnight' : h < 4 ? 'After midnight' : 'Before sunrise';
+      const chips2 = [when];
+      if (n.top.alt > 0) chips2.push('Look ' + ({ N: 'north', S: 'south', E: 'east', W: 'west', NE: 'north-east', NW: 'north-west', SE: 'south-east', SW: 'south-west' }[S.dir(n.top.az)] || S.dir(n.top.az)));
+      if (n.body !== 'Moon') { const m = n.nt.moon, ss = n.nt.sunset, sr = n.nt.sunrise, inN = d => d && ss && sr && d > ss && d < sr;
+        chips2.push(m.illum < 0.05 || m.upFrac === 0 ? 'No Moon' : inN(m.set) ? 'Moon sets ' + T(m.set) : inN(m.rise) ? 'Moon rises ' + T(m.rise) : 'Moon up all night'); }
+      if (chipsBox) { const tpl = chipsBox.firstElementChild; chipsBox.innerHTML = ''; chips2.forEach(c => { const x = tpl.cloneNode(true); x.textContent = c; chipsBox.appendChild(x); }); }
+      const live = textNodes(root).find(t => /^Live · GPS/.test(t.nodeValue.trim()));
+      if (live) { const wn = n.body ? n.what : 'radiant'; live.nodeValue = n.top.alt > 0 ? `Live · GPS · ${wn} ${Math.round(n.top.alt)}° at ${T(n.top.d)}` : `Live · GPS · ${wn} below the horizon`; }
+      if (hi.kind !== 'meteor') { const pk = textNodes(root).find(t => /^Peak /.test(t.nodeValue.trim())); pk && (pk.nodeValue = pk.nodeValue.replace('Peak ', 'Best ')); }
+      const sw = $$('span[style*="width:46px;height:28px"]', root)[0];
+      if (sw) { A.setSwitch(sw, !!Reminders.all().find(r => r.name === hi.name && Math.abs(r.t - hi.date) < 2 * 864e5)); sw.addEventListener('sw', ev2 => { if (ev2.detail) remindEvent(hi); else forget(hi.name); }); }
+      if (hi.kind !== 'meteor') { const st = $$('svg', root).find(s => s.getAttribute('viewBox') === '0 0 328 120'); st && (st.style.display = 'none'); }
+      const ico = $('.ai-shooting', root); if (ico && hi.kind !== 'meteor') ico.className = 'ai ai-' + ({ newmoon: 'new-moon', fullmoon: 'full-moon', lunar: 'lunar-eclipse', solar: 'solar-eclipse', planet: 'discover' }[hi.kind] || 'celestial-event');
+    } catch (er) { console.error('hi', er); } }
+    // the "tap the bell" hint follows the list, the screen grows with it
+    const place = () => { const list = rows()[0] && rows()[0].parentElement, hint = $('[data-evhint]', root); if (list && hint) hint.style.top = (list.offsetTop + list.offsetHeight + 16) + 'px'; A.fit(root); };
+    place(); setTimeout(place, 600);
+  });
+
+  // ---------- Event detail: live chart and score breakdown for the event night ----------
+  function evNight(e, loc) {
+    const obs = S.observer(loc), MUo = 4 * 3600e3;
+    const day0 = new Date(Math.floor((e.date.getTime() + MUo - (e.kind === 'solar' ? 0 : 12 * 3600e3)) / 864e5) * 864e5 - MUo); // local midnight of the event day / evening
+    const startH = e.kind === 'solar' ? 7 : 21, t0 = new Date(day0.getTime() + startH * 3600e3);
+    const body = e.kind === 'meteor' ? null : e.kind === 'planet' ? e.body : e.kind === 'solar' ? 'Sun' : 'Moon';
+    const what = e.kind === 'meteor' ? 'Radiant' : body;
+    const altAz = d => { if (!body) { const h = S.A.Horizon(d, obs, e.ra, e.dec, 'normal'); return { alt: h.altitude, az: h.azimuth }; } return S.horiz(body, d, obs); };
+    const pts = []; for (let k = 0; k <= 8; k++) { const d = new Date(t0.getTime() + k * 3600e3); pts.push({ d, ...altAz(d) }); }
+    const fine = []; for (let k = 0; k <= 32; k++) { const d = new Date(t0.getTime() + k * 900e3); fine.push({ d, ...altAz(d) }); }
+    const top = fine.reduce((a, b) => b.alt > a.alt ? b : a);
+    const nt = S.night(loc, new Date(day0.getTime() + 18 * 3600e3));
+    const need = body ? 10 : 20, dark = p => e.kind === 'solar' || body === 'Moon' || (nt.darkS && nt.darkE && p.d >= nt.darkS && p.d <= nt.darkE);
+    const good = fine.filter(p => p.alt >= need && dark(p));
+    return { obs, startH, t0, body, what, pts, fine, top, nt, dark, good };
+  }
+  wrap('EventDetail', async (root, q) => {
+    const loc = S.getLoc(), ev = S.events(loc, new Date(), 20), e = ev[+q.i || 0] || ev[0]; if (!e) return;
+    const T = S.fmtT, { obs, startH, t0, body, what, pts, fine, top, nt, dark, good } = evNight(e, loc);
+    // score ring follows the score
+    const ring = $$('circle', root).find(c => c.getAttribute('stroke-dasharray')); if (ring) { ring.setAttribute('stroke-dasharray', (e.score / 100 * 251.3).toFixed(1) + ' 251.3'); ring.setAttribute('stroke', e.score >= 60 ? 'rgb(61,214,140)' : e.score >= 30 ? 'rgb(231,188,83)' : 'rgb(230,80,77)'); }
+    const svg = $$('svg', root).find(s => s.getAttribute('viewBox') === '0 0 300 142');
+    const Y = a => (120 - Math.max(0, Math.min(90, a)) / 90 * 120).toFixed(1), X = k => (k * 37.5).toFixed(1);
+    if (svg) {
+      const line = pts.map((p, k) => X(k) + ',' + Y(p.alt)).join(' ');
+      const pl = $('polyline', svg), ar = $('path', svg); pl && pl.setAttribute('points', line); ar && ar.setAttribute('d', 'M0,120 L' + line.replace(/ /g, ' L') + ' L300,120 Z');
+      $$('text', svg).forEach(tx => { if (/^\d\dh$/.test(tx.textContent)) { const k = Math.round(+tx.getAttribute('x') / 37.5); tx.textContent = String((startH + k) % 24).padStart(2, '0') + 'h'; } });
+      const rects = $$('rect', svg), lbl = $$('text', svg);
+      const xOf = d => Math.max(0, Math.min(300, (d - t0) / 3600e3 * 37.5));
+      // Moon up band (not for Moon events)
+      const mr = rects[0], ml = lbl.find(x => x.textContent === 'Moon up');
+      const mUp = fine.filter(p => S.horiz('Moon', p.d, obs).alt > 0);
+      if (mr && body !== 'Moon' && body !== 'Sun' && mUp.length) { const a = xOf(mUp[0].d), b = xOf(mUp[mUp.length - 1].d) + 9.4; mr.setAttribute('x', a); mr.setAttribute('width', Math.max(0, Math.min(300, b) - a)); ml && ml.setAttribute('x', a + 4); }
+      else { mr && mr.setAttribute('width', 0); ml && (ml.textContent = ''); }
+      // best window: above 20° (above 10° for planets), inside full darkness when it matters
+      const br = rects[1], bl = lbl.find(x => /^Best /.test(x.textContent));
+      if (ml) ml.setAttribute('y', 26);
+      if (good.length && br) { const a = xOf(good[0].d), b = xOf(good[good.length - 1].d); br.setAttribute('x', a); br.setAttribute('width', Math.max(8, b - a)); bl && (bl.textContent = `Best ${T(good[0].d)}–${T(good[good.length - 1].d)}`, bl.setAttribute('x', Math.min(296, Math.max(a + 70, b)))); }
+      else { br && br.setAttribute('width', 0); bl && (bl.textContent = top.alt > 0 ? 'Low all night' : 'Below the horizon'); bl && bl.setAttribute('x', 296); }
+      const pk = lbl.find(x => /^\d+°$/.test(x.textContent));
+      const dot = $$('circle', svg).find(c => c.getAttribute('r') === '4');
+      if (dot) { if (top.alt > 0) { dot.setAttribute('cx', ((top.d - t0) / 3600e3 * 37.5).toFixed(1)); dot.setAttribute('cy', Y(top.alt)); } else dot.style.display = 'none'; }
+      if (pk) { if (top.alt > 0) { const k = (top.d - t0) / 3600e3; pk.textContent = Math.round(top.alt) + '°'; pk.setAttribute('x', Math.max(26, Math.min(296, k * 37.5 + 4))); pk.setAttribute('y', Math.max(14, +Y(top.alt) - 6)); } else pk.textContent = ''; }
+    }
+    txt(root, 'Radiant height', what + ' height', 'all');
+    const rows = $$('div', root).filter(d => d.style.padding === '10px 0px' || d.getAttribute('style') === 'padding:10px 0;' || /^padding:10px 0;border-top/.test(d.getAttribute('style') || ''));
+    const setRow = (label, text, frac, bad) => { const r = rows.find(x => x.firstElementChild && x.firstElementChild.firstElementChild && x.firstElementChild.firstElementChild.textContent.trim() === label); if (!r) return;
+      const spans = r.firstElementChild.children; if (text != null && spans[1]) spans[1].textContent = text;
+      const track = r.children[1]; if (!track) return; let bar = track.firstElementChild; if (!bar) { bar = document.createElement('div'); bar.style.cssText = 'height:6px;border-radius:3px'; track.appendChild(bar); }
+      const f = Math.max(0, Math.min(1, frac)); bar.style.width = Math.round(f * 100) + '%'; bar.style.background = f >= .66 ? 'rgb(61,214,140)' : f >= .33 ? 'rgb(231,188,83)' : 'rgb(230,80,77)'; };
+    const dirW = az => ({ N: 'due north', S: 'due south', E: 'due east', W: 'due west' })[S.dir(az)] || 'toward ' + S.dir(az);
+    setRow(what + ' height', top.alt > 0 ? `${Math.round(top.alt)}° at ${T(top.d)}, ${dirW(top.az)}` : 'Never rises from here', Math.sin(Math.max(0, top.alt) * Math.PI / 180));
+    const mf = nt.moon.illum * nt.moon.upFrac; setRow('Moonlight', null, body === 'Moon' ? 1 : 1 - mf);
+    setRow('Darkness', null, Math.min(1, nt.darkH / 8));
+    setRow('Your sky', null, 1 - (loc.b - 1) / 8);
+    // weather: Open-Meteo covers about 7 days
+    let wtxt = 'Forecast from ' + S.fmtDate(new Date(e.date.getTime() - 6 * 864e5), { day: 'numeric', month: 'short' }), wf = 0;
+    try { const wx = await S.weather(loc), seg = S.between(wx, t0, new Date(t0.getTime() + 8 * 3600e3)); if (seg.length >= 4) { const cc = Math.round(S.avg(seg, 'cc')); wtxt = cc + '% cloud forecast'; wf = 1 - cc / 100; } } catch (er) {}
+    setRow('Weather', wtxt, wf);
+    // meteor rate
+    if (e.zhr) {
+      const sinA = Math.sin(Math.max(0, top.alt) * Math.PI / 180), moonF = 1 - 0.6 * mf, here = e.zhr * sinA * moonF * (1 - (loc.b - 1) / 10), darkSite = e.zhr * sinA * moonF;
+      const f = n => n < 1 ? 'under 1' : String(Math.round(n));
+      const el = $$('div', root).find(d => /meteors an hour/.test(d.textContent) && !d.children.length);
+      if (el) el.textContent = top.alt <= 0 ? 'Its radiant stays below the horizon from here' : `About ${f(here)} meteors an hour here, ${f(darkSite)} at a dark site`;
+    }
+    // remind: the evening of the event, 1 h before the best window
+    const at = e.kind === 'solar' ? new Date(e.date.getTime() - 3600e3) : new Date(Math.max(t0.getTime(), ((fine.find(p => p.alt >= 10 && (!body ? dark(p) : 1)) || {}).d || t0).getTime() - 3600e3));
+    const sub = $$('span', root).find(x => /if the sky is clear/.test(x.textContent) && !x.children.length);
+    if (sub) sub.textContent = `${S.fmtDate(at, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '')} at ${T(at)}, if the sky is clear`;
+    const sw = $$('span[style*="width:46px;height:28px"]', root)[0];
+    const set = !!(Reminders.all() || []).find(r => r.name === e.name && Math.abs(r.t - e.date) < 2 * 864e5);
+    if (sw) { A.setSwitch(sw, set); sw.addEventListener('sw', ev2 => { if (!ev2.detail) forget(e.name); }); }
+    // darker-site card: only worth it where the sky is brighter than Bortle 3 and the event is up
+    const card = $$('a[href="#/LightMap"]', root)[0];
+    if (card) { const same = p => /Rodrigues/.test(p.n) === /Rodrigues/.test(loc.n), km = p => Math.hypot((p.lat - loc.lat) * 111, (p.lon - loc.lon) * 111 * Math.cos(loc.lat * Math.PI / 180));
+      const c = S.PLACES.filter(p => same(p) && p.b <= loc.b - 2).map(p => ({ p, km: km(p) })).sort((a, b) => a.km - b.km)[0];
+      if (!c || top.alt <= 0 || !['meteor', 'planet'].includes(e.kind)) card.style.display = 'none';
+      else { const b = card.querySelector('b'); b && (b.textContent = A.short(c.p.n)); const sm = card.querySelector('span span'); sm && (sm.textContent = `${Math.max(5, Math.round(c.km * 1.6))} min drive · Bortle ${c.p.b}`);
+        const badge = card.firstElementChild; badge && (badge.textContent = c.p.b);
+        const lead = textNodes(card).find(n => /Double the meteors/.test(n.nodeValue)); lead && (lead.nodeValue = e.zhr ? `${loc.b - c.p.b >= 3 ? 'Double the' : 'More'} meteors at ` : 'Darker sky at '); } }
+    const smb = textNodes(root).find(t => t.nodeValue.trim() === 'Show the radiant in Sky Map'); if (smb && body) smb.nodeValue = `Show ${body === 'Moon' || body === 'Sun' ? 'the ' + body : body} in Sky Map`;
+    A.fit(root);
   });
 
   // ---------- Light pollution map: real Mauritius / Rodrigues map, modelled skyglow layer, zoom to towns ----------

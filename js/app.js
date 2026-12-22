@@ -59,6 +59,19 @@
     const root = view.firstElementChild;
     common(root, name);
     try { await (C[name] && C[name](root, params())); } catch (e) { console.error(name, e); }
+    fit(root); setTimeout(() => fit(root), 400); setTimeout(() => fit(root), 1500);
+  }
+  // grow a screen when live content runs past its designed height (keeps the last items clear of the tab bar)
+  function fit(root) {
+    if (!root || !root.isConnected || !root.classList.contains('scr')) return;
+    let max = 0;
+    for (const el of root.children) {
+      if (el.tagName === 'NAV' || el.tagName === 'svg' || el.tagName === 'SVG') continue;
+      const cs = getComputedStyle(el); if (cs.position !== 'absolute' || cs.display === 'none' || cs.bottom !== 'auto' && el.style.bottom) continue;
+      max = Math.max(max, el.offsetTop + el.offsetHeight);
+    }
+    const need = Math.ceil(max + 104), base = +root.dataset.h || 0;
+    root.style.height = need > base ? `max(100dvh, ${need}px)` : `max(100dvh, ${base}px)`;
   }
   const params = () => Object.fromEntries(new URLSearchParams((location.hash.split('?')[1]) || ''));
   addEventListener('hashchange', route);
@@ -126,7 +139,7 @@
     async function ask(i) {
       try {
         if (i === 0) await S.useGPS();
-        if (i === 1 && 'Notification' in window) await Notification.requestPermission();
+        if (i === 1) { if (window.Push) { const r = await Push.enable(); if (!r.ok) return false; } else if ('Notification' in window) await Notification.requestPermission(); }
         if (i === 2 && window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission();
         if (i === 3 && navigator.mediaDevices) { const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); s.getTracks().forEach(t => t.stop()); }
         return true;
@@ -320,13 +333,18 @@
   };
 
   // ---------- Events ----------
+  // next highlight: the first good event (score 50+) of the next 60 days, meteors, eclipses and planets first
+  const pickHi = (ev, now = new Date()) => ev.find(e => e.date - now < 60 * 864e5 && e.score >= 50 && ['meteor', 'lunar', 'solar', 'planet'].includes(e.kind)) || ev.find(e => e.date - now < 60 * 864e5 && e.score >= 50) || ev[0];
   C.Events = root => {
     const loc = S.getLoc(), now = new Date(), ev = S.events(loc, now, 20);
-    const hi = ev.find(e => e.kind === 'meteor') || ev[0];
+    const hi = pickHi(ev, now);
     if (hi) {
       txt(root, 'Geminids', hi.name);
       txt(root, 'Peak night Sun 13 → Mon 14 Dec', 'Peak ' + S.fmtDate(hi.date, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', ''));
-      bind(root, 'days', Math.max(0, Math.ceil((hi.date - now) / 864e5)));
+      { const dk = d => new Date(d.getTime() + 4 * 3600e3).toISOString().slice(0, 10), dd = Math.round((Date.parse(dk(hi.date)) - Date.parse(dk(now))) / 864e5);
+        const num = $('[data-b="days"]', root), lab = num && num.parentElement.nextElementSibling;
+        if (dd <= 0) { bind(root, 'days', hi.date > now ? 'Tonight' : 'Now'); num.parentElement.style.fontSize = '20px'; if (lab) lab.textContent = 'peak'; }
+        else { bind(root, 'days', dd); if (lab) lab.textContent = dd === 1 ? 'day' : 'days'; } }
       txt(root, '72', hi.score); txt(root, 'Good from Flic en Flac', (hi.score >= 60 ? 'Good' : hi.score >= 30 ? 'Fair' : 'Poor') + ' from ' + short(loc.n));
       const card = findText(root, 'NEXT HIGHLIGHT'); card && card.closest('div[style*="border-radius"]') && card.closest('div[style*="border-radius"]').addEventListener('click', () => go('EventDetail', { i: ev.indexOf(hi) }));
     }
@@ -359,12 +377,12 @@
     if (!e.zhr) txt(root, 'About 35 meteors an hour here, 75 at a dark site', ({ newmoon: 'No moonlight: the darkest nights of the month for faint stars and the Milky Way', fullmoon: 'The Moon rises at sunset and lights the whole night', lunar: e.visible ? 'Visible from Mauritius: the Moon passes through Earth\'s shadow' : 'Below the horizon from Mauritius at maximum', solar: 'Use a certified solar filter, never look directly at the Sun' })[e.kind] || '');
     if (e.zhr) txt(root, 'About 35 meteors an hour here, 75 at a dark site', `About ${Math.round(e.zhr * e.score / 100 * (1 - (loc.b - 1) / 10))} meteors an hour here, ${Math.round(e.zhr * e.score / 100)} at a dark site`);
     const back = $('a[href="#/Events"]', root) || $('a', root);
-    const rem = findText(root, 'Remind me'); onTap(rem, ev2 => { remind(e); });
+    const rem = findText(root, 'Remind me'); onTap(rem, ev2 => { const tr = $('span[style*="width:46px;height:28px"]', rem.closest('div[style*="min-height"]') || root); if (!(tr && isOn(tr))) remind(e); });
     const cal = findText(root, 'Add to my calendar'); onTap(cal, ev2 => { ics(e); });
     const sh = findText(root, 'Share with friends'); onTap(sh, ev2 => { share(e.name + ' from Mauritius', 'Score ' + e.score + ' in Astro Sky App'); });
     const sm = findText(root, 'Show the radiant in Sky Map'); onTap(sm, ev2 => { (window.openSkyMap || (u => location.href = u))('skymap/' + (e.body ? '?q=' + e.body : '')); });
   };
-  function remind(e) { if (window.Reminders) return Reminders.remind(e.name, e.date, 'Celestial event'); if ('Notification' in window && Notification.permission !== 'granted') Notification.requestPermission(); const r = store.get('reminders', []); r.push({ n: e.name, t: +e.date }); store.set('reminders', r); toast('We will remind you on the day'); }
+  function remind(e) { if (window.Reminders) return Reminders.remindEvent ? Reminders.remindEvent(e) : Reminders.remind(e.name, e.date, 'Celestial event'); if ('Notification' in window && Notification.permission !== 'granted') Notification.requestPermission(); const r = store.get('reminders', []); r.push({ n: e.name, t: +e.date }); store.set('reminders', r); toast('We will remind you on the day'); }
   function ics(e) {
     const d = new Date(e.date), z = x => x.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
     const body = `BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//Astro Mauritius//Astro Sky App//EN\nBEGIN:VEVENT\nUID:${+d}@astromauritius.com\nDTSTAMP:${z(new Date())}\nDTSTART:${z(new Date(+d - 3600e3))}\nDTEND:${z(new Date(+d + 3600e3))}\nSUMMARY:${e.name} · Astro Sky App\nEND:VEVENT\nEND:VCALENDAR`;
@@ -379,7 +397,7 @@
   // ---------- legal / about ----------
   C.Legal = C.Privacy = C.Credits = C.About = root => { $$('a[href="#"]', root).forEach(a => { const t = a.textContent; if (/full Privacy/i.test(t)) a.href = 'https://www.astromauritius.com/app/privacy/'; if (/full Terms/i.test(t)) a.href = 'https://www.astromauritius.com/app/terms/'; if (/delete-account/.test(t)) a.href = 'https://www.astromauritius.com/delete-account/'; if (a.href.includes('astromauritius')) a.target = '_blank'; }); };
 
-  window.App = { $, $$, txt, findText, findIncl, itemOf, textNodes, bind, toast, sheet, closeSheet, go, route, store, C, countUp, setSwitch, isOn, share, short };
+  window.App = { fit, pickHi, $, $$, txt, findText, findIncl, itemOf, textNodes, bind, toast, sheet, closeSheet, go, route, store, C, countUp, setSwitch, isOn, share, short };
   const syncNight = () => document.body.classList.toggle('night', !!store.get('night', false)); syncNight();
   addEventListener('pageshow', syncNight); addEventListener('storage', e => { if (e.key === 'astro.night') syncNight(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNight(); });
   addEventListener('DOMContentLoaded', () => setTimeout(route, 0));
