@@ -92,13 +92,13 @@
       grp.style.cssText = 'height:36px;padding:0;border:0;display:flex;align-items:center';
       grp.innerHTML = '<button type="button" style="padding:0;border:0;background:none;height:36px;display:flex;align-items:center"><img alt="" style="height:30px;width:auto;display:block"></button>';
       const btn = $('button', grp), im = $('img', grp);
-      const paint = () => { const n = document.body.classList.contains('night'); im.src = 'assets/ic/' + (n ? 'night' : 'day') + '.png'; btn.setAttribute('aria-label', n ? 'Red night mode on: switch to day mode' : 'Day mode: switch to red night mode'); };
+      const paint = () => { const n = document.body.classList.contains('night'); im.src = 'assets/i/' + (n ? 'night' : 'day') + '-mode.svg'; btn.setAttribute('aria-label', n ? 'Red night mode on: switch to day mode' : 'Day mode: switch to red night mode'); };
       btn.onclick = () => { const n = !document.body.classList.contains('night'); document.body.classList.toggle('night', n); store.set('night', n); paint(); };
       paint();
     }
     // universal tooltip icon in place of the round "i"
     $$('span,button', root).filter(e => e.textContent.trim() === 'i' && /border-radius:50%/.test(e.getAttribute('style') || '')).forEach(e => {
-      e.innerHTML = '<img class="tipi" src="assets/ic/tip_passive.png" alt="" style="width:18px;height:18px;display:block">';
+      e.innerHTML = '<img class="tipi" src="assets/i/tooltip-closed.svg" alt="" style="width:18px;height:18px;display:block">';
       e.style.border = '0'; e.style.background = 'none'; e.style.width = '20px'; e.style.height = '20px';
     });
     // switches: any label/row holding a 46x28 track toggles
@@ -294,6 +294,7 @@
     if (!w) { toast('Weather is offline. Showing the last sky data.'); return; }
     const cur = w.reduce((a, b) => Math.abs(b.t - now) < Math.abs(a.t - now) ? b : a);
     const cond = cur.cc < 20 ? 'Clear' : cur.cc < 50 ? 'Partly' : cur.cc < 80 ? 'Cloudy' : 'Overcast';
+    { const wi = $('[data-wx]', root), hr = new Date(Date.now() + 4 * 3600e3).getUTCHours(); if (wi) wi.src = 'assets/i/' + (cur.cc >= 50 ? 'cloud' : hr >= 6 && hr < 18 ? 'sun' : 'moon') + '.svg'; }
     txt(root, 'Clear', cond); txt(root, '18% cloud · 22°C', `${Math.round(cur.cc)}% cloud · ${Math.round(cur.temp)}°C`);
     const night = nt.sunset && nt.sunrise ? S.between(w, nt.sunset, nt.sunrise) : [cur];
     const rh = S.avg(night, 'rh'), wind = S.avg(night, 'wind'), cc = S.avg(night, 'cc');

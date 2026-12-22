@@ -36,47 +36,10 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .gfill{animation:gfill 1.8s cubic-bezier(.2,.7,.2,1) both}@keyframes gfill{from{stroke-dashoffset:var(--v);stroke:#4A5874}}
 .nudge{animation:nudge 1.4s ease-in-out infinite}@keyframes nudge{0%,100%{transform:translate(0,0)}50%{transform:translate(var(--nx),var(--ny))}}
 @media (prefers-reduced-motion:reduce){.gfill,.nudge{animation:none}}
-.ai-add-photo{-webkit-mask-image:url(../assets/b/4c19bc0400936ea43e030aed6f79b45b.png);mask-image:url(../assets/b/4c19bc0400936ea43e030aed6f79b45b.png)}
-.ai-bio{-webkit-mask-image:url(../assets/b/9fb49325fab3fcee1f2f273e99707b5d.png);mask-image:url(../assets/b/9fb49325fab3fcee1f2f273e99707b5d.png)}
-.ai-bulb{-webkit-mask-image:url(../assets/b/ba3526c0c19944de47139e895ef5a029.png);mask-image:url(../assets/b/ba3526c0c19944de47139e895ef5a029.png)}
-.ai-calendar{-webkit-mask-image:url(../assets/b/f13f9f0d5274da374521c77b6a3d1aff.png);mask-image:url(../assets/b/f13f9f0d5274da374521c77b6a3d1aff.png)}
-.ai-calibrate-compass{-webkit-mask-image:url(../assets/b/ac2eacb7575bdbc1945492ec541baef4.png);mask-image:url(../assets/b/ac2eacb7575bdbc1945492ec541baef4.png)}
-.ai-camera{-webkit-mask-image:url(../assets/b/ffd01cafff8b8dae9c4b5080f198ac40.png);mask-image:url(../assets/b/ffd01cafff8b8dae9c4b5080f198ac40.png)}
-.ai-celestial-event{-webkit-mask-image:url(../assets/b/3366e340b921d3955af14679a567ccf0.png);mask-image:url(../assets/b/3366e340b921d3955af14679a567ccf0.png)}
-.ai-center{-webkit-mask-image:url(../assets/b/6f038c564fb778d1c490d7e68e61a2ce.png);mask-image:url(../assets/b/6f038c564fb778d1c490d7e68e61a2ce.png)}
-.ai-check-tonight{-webkit-mask-image:url(../assets/b/9e0300cfe54d048425b97f53eafd1e42.png);mask-image:url(../assets/b/9e0300cfe54d048425b97f53eafd1e42.png)}
-.ai-comment{-webkit-mask-image:url(../assets/b/64268587f1de721f91ade357f02c8273.png);mask-image:url(../assets/b/64268587f1de721f91ade357f02c8273.png)}
-.ai-community{-webkit-mask-image:url(../assets/b/124f162a90c19bd0b4e4e5c0b1ab0ac9.png);mask-image:url(../assets/b/124f162a90c19bd0b4e4e5c0b1ab0ac9.png)}
-.ai-contest-winner{-webkit-mask-image:url(../assets/b/594eb9396dd025fbb4254c6136f6f067.png);mask-image:url(../assets/b/594eb9396dd025fbb4254c6136f6f067.png)}
-.ai-copy-link{-webkit-mask-image:url(../assets/b/e343688fbf011d1bfc9e24e3d547ea7c.png);mask-image:url(../assets/b/e343688fbf011d1bfc9e24e3d547ea7c.png)}
-.ai-discover{-webkit-mask-image:url(../assets/b/b5f4c50cca212fc2b79e20aca1f48fbe.png);mask-image:url(../assets/b/b5f4c50cca212fc2b79e20aca1f48fbe.png)}
-.ai-email{-webkit-mask-image:url(../assets/b/e6a91f3a9f11395f0ed733484290a36b.png);mask-image:url(../assets/b/e6a91f3a9f11395f0ed733484290a36b.png)}
-.ai-explore{-webkit-mask-image:url(../assets/b/bef9eecc28bae8b8115160145c7e8407.png);mask-image:url(../assets/b/bef9eecc28bae8b8115160145c7e8407.png)}
 .ai-facebook{-webkit-mask-image:url(../assets/b/5d7e45ea6a107408dae074aaeca61f95.png);mask-image:url(../assets/b/5d7e45ea6a107408dae074aaeca61f95.png)}
-.ai-full-moon{-webkit-mask-image:url(../assets/b/ac1eabc8b9e9a0007381b7fbed791d82.png);mask-image:url(../assets/b/ac1eabc8b9e9a0007381b7fbed791d82.png)}
-.ai-full-name{-webkit-mask-image:url(../assets/b/a560ce818885dc1764c0e76b5fbc2974.png);mask-image:url(../assets/b/a560ce818885dc1764c0e76b5fbc2974.png)}
-.ai-gyroscope{-webkit-mask-image:url(../assets/b/3655d8fa64584014710fefcbbb50b111.png);mask-image:url(../assets/b/3655d8fa64584014710fefcbbb50b111.png)}
 .ai-instagram{-webkit-mask-image:url(../assets/b/2148dbb3a393c139a159bf914ebf8b46.png);mask-image:url(../assets/b/2148dbb3a393c139a159bf914ebf8b46.png)}
-.ai-language{-webkit-mask-image:url(../assets/b/7531e82ee5a4c1bd836a10a928ea3016.png);mask-image:url(../assets/b/7531e82ee5a4c1bd836a10a928ea3016.png)}
-.ai-location{-webkit-mask-image:url(../assets/b/aef751dd9037a28e287f462a9608b615.png);mask-image:url(../assets/b/aef751dd9037a28e287f462a9608b615.png)}
-.ai-lunar-eclipse{-webkit-mask-image:url(../assets/b/585886e32f003f6f0086602da94d7ce8.png);mask-image:url(../assets/b/585886e32f003f6f0086602da94d7ce8.png)}
-.ai-new-moon{-webkit-mask-image:url(../assets/b/232607021a06d364a726c3e60c8dcf70.png);mask-image:url(../assets/b/232607021a06d364a726c3e60c8dcf70.png)}
-.ai-notification{-webkit-mask-image:url(../assets/b/48004d5987c816c4ffa5c71346c4719c.png);mask-image:url(../assets/b/48004d5987c816c4ffa5c71346c4719c.png)}
-.ai-point-phone{-webkit-mask-image:url(../assets/b/0d4f80ee3a7b64c7da5d8a13045ff136.png);mask-image:url(../assets/b/0d4f80ee3a7b64c7da5d8a13045ff136.png)}
-.ai-pointing{-webkit-mask-image:url(../assets/b/515b5c5fc86494062c20ab3674a70277.png);mask-image:url(../assets/b/515b5c5fc86494062c20ab3674a70277.png)}
-.ai-profile-picture{-webkit-mask-image:url(../assets/b/6530b480c798e023ee3f43b62e93f304.png);mask-image:url(../assets/b/6530b480c798e023ee3f43b62e93f304.png)}
-.ai-send{-webkit-mask-image:url(../assets/b/90a68c401f29146350e372410703b0d3.png);mask-image:url(../assets/b/90a68c401f29146350e372410703b0d3.png)}
-.ai-share{-webkit-mask-image:url(../assets/b/00a688aa34652860895dfed4b47914db.png);mask-image:url(../assets/b/00a688aa34652860895dfed4b47914db.png)}
-.ai-shooting{-webkit-mask-image:url(../assets/b/c38f8345eed3407445c157cae50e916c.png);mask-image:url(../assets/b/c38f8345eed3407445c157cae50e916c.png)}
-.ai-sky-map{-webkit-mask-image:url(../assets/b/75a15f0071acd77c04072d8892544f00.png);mask-image:url(../assets/b/75a15f0071acd77c04072d8892544f00.png)}
-.ai-smartphone{-webkit-mask-image:url(../assets/b/7125deff142c96e6c36ae7ac6662885f.png);mask-image:url(../assets/b/7125deff142c96e6c36ae7ac6662885f.png)}
-.ai-solar-eclipse{-webkit-mask-image:url(../assets/b/535ed5b588d1f800d1b4877ff0d56997.png);mask-image:url(../assets/b/535ed5b588d1f800d1b4877ff0d56997.png)}
 .ai-tiktok{-webkit-mask-image:url(../assets/b/e5990504245069a9b092a728c3e1be70.png);mask-image:url(../assets/b/e5990504245069a9b092a728c3e1be70.png)}
-.ai-today{-webkit-mask-image:url(../assets/b/a6463c1e090ca0417c61da0f65dd5f81.png);mask-image:url(../assets/b/a6463c1e090ca0417c61da0f65dd5f81.png)}
-.ai-tonight{-webkit-mask-image:url(../assets/b/423d201c6faa1960bad1310e951cb7a8.png);mask-image:url(../assets/b/423d201c6faa1960bad1310e951cb7a8.png)}
-.ai-weather{-webkit-mask-image:url(../assets/b/f3995d42ad23e891441e77f783bfc462.png);mask-image:url(../assets/b/f3995d42ad23e891441e77f783bfc462.png)}
 .ai-whatsapp{-webkit-mask-image:url(../assets/b/f6b21be5a49a86767628c0be1d39417b.png);mask-image:url(../assets/b/f6b21be5a49a86767628c0be1d39417b.png)}
-.ai-winner-featured{-webkit-mask-image:url(../assets/b/e9c6fcc387efaac64985bed2440ef2c4.png);mask-image:url(../assets/b/e9c6fcc387efaac64985bed2440ef2c4.png)}
 .ai-youtube{-webkit-mask-image:url(../assets/b/4b3fe222bd1d56a747a9d04b69f1249f.png);mask-image:url(../assets/b/4b3fe222bd1d56a747a9d04b69f1249f.png)}
 .mph{background-image:url(../assets/b/05406dd96f9315d09c7fcd6465dd7470.webp);background-repeat:no-repeat;background-size:3100% 100%;display:block;flex:none;border-radius:50%}
 .mph-d1{background-position:0.0000% 0}
@@ -126,3 +89,56 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .pl-card{margin-top:10px;border-radius:24px;background:rgba(196,200,210,.05);border:1px solid rgba(196,200,210,.14);padding:14px 15px}
 .pl-card h3{margin:0 0 6px;font-size:12px;font-weight:600;color:#F09D51;display:flex;align-items:center;gap:8px;letter-spacing:.02em}
 .pl-card p{margin:0;color:#C4C8D2;font-size:13px;line-height:1.55}
+/* icon set v2 (22 Dec 2026). Colour when active, grey when not. Previous set: branch icon-set-v1 */
+.ai-add-photo{-webkit-mask-image:none;mask-image:none;background:url(../assets/i/add-photo.svg) center/contain no-repeat!important}
+.ai-bio{-webkit-mask-image:none;mask-image:none;background:url(../assets/i/bio.svg) center/contain no-repeat!important}
+.ai-bio[style*="#011124"],.ai-bio[style*="rgb(1, 17, 36)"],.ai-bio.mono{-webkit-mask-image:url(../assets/i/bio-mono.svg);mask-image:url(../assets/i/bio-mono.svg);background:#011124!important}
+.ai-bulb{-webkit-mask-image:none;mask-image:none;background:url(../assets/i/tip-bulb.svg) center/contain no-repeat!important}
+.ai-calendar{-webkit-mask-image:none;mask-image:none;background:url(../assets/i/calendar.svg) center/contain no-repeat!important}
+.ai-calibrate-compass{-webkit-mask-image:none;mask-image:none;background:url(../assets/i/calibrate-compass.svg) center/contain no-repeat!important}
+.ai-calibrate-compass[style*="#011124"],.ai-calibrate-compass[style*="rgb(1, 17, 36)"],.ai-calibrate-compass.mono{-webkit-mask-image:url(../assets/i/calibrate-compass-mono.svg);mask-image:url(../assets/i/calibrate-compass-mono.svg);background:#011124!important}
+.ai-camera{-webkit-mask-image:none;mask-image:none;background:url(../assets/i/camera.svg) center/contain no-repeat!important}
+.ai-camera[style*="#011124"],.ai-camera[style*="rgb(1, 17, 36)"],.ai-camera.mono{-webkit-mask-image:url(../assets/i/camera-mono.svg);mask-image:url(../assets/i/camera-mono.svg);background:#011124!important}
+.ai-celestial-event{-webkit-mask-image:none;mask-image:none;background:url(../assets/i/celestial-event.svg) center/contain no-repeat!important}
+.ai-center{-webkit-mask-image:none;mask-image:none;background:url(../assets/i/center-on-object.svg) center/contain no-repeat!important}
+.ai-center[style*="#011124"],.ai-center[style*="rgb(1, 17, 36)"],.ai-center.mono{-webkit-mask-image:url(../assets/i/center-mono.svg);mask-image:url(../assets/i/center-mono.svg);background:#011124!important}
+.ai-check-tonight{-webkit-mask-image:none;mask-image:none;background:url(../assets/i/check-tonight.svg) center/contain no-repeat!important}
+.ai-comment{-webkit-mask-image:url(../assets/i/comment.svg);mask-image:url(../assets/i/comment.svg)}
+.ai-community{-webkit-mask-image:none;mask-image:none;background:url(../assets/i/community.svg) center/contain no-repeat!important}
+.ai-contest-winner{-webkit-mask-image:none;mask-image:none;background:url(../assets/i/contest-winner.svg) center/contain no-repeat!important}
+.ai-contest-winner[style*="#011124"],.ai-contest-winner[style*="rgb(1, 17, 36)"],.ai-contest-winner.mono{-webkit-mask-image:url(../assets/i/contest-winner-mono.svg);mask-image:url(../assets/i/contest-winner-mono.svg);background:#011124!important}
+.ai-copy-link{-webkit-mask-image:url(../assets/i/copy-link.svg);mask-image:url(../assets/i/copy-link.svg)}
+.ai-discover{-webkit-mask-image:none;mask-image:none;background:url(../assets/i/discover.svg) center/contain no-repeat!important}
+.ai-email{-webkit-mask-image:url(../assets/i/email.svg);mask-image:url(../assets/i/email.svg)}
+.ai-explore{-webkit-mask-image:none;mask-image:none;background:url(../assets/i/explore.svg) center/contain no-repeat!important}
+.ai-full-moon{-webkit-mask-image:none;mask-image:none;background:url(../assets/i/full-moon.svg) center/contain no-repeat!important}
+.ai-full-name{-webkit-mask-image:none;mask-image:none;background:url(../assets/i/full-name.svg) center/contain no-repeat!important}
+.ai-full-name[style*="#011124"],.ai-full-name[style*="rgb(1, 17, 36)"],.ai-full-name.mono{-webkit-mask-image:url(../assets/i/full-name-mono.svg);mask-image:url(../assets/i/full-name-mono.svg);background:#011124!important}
+.ai-gyroscope{-webkit-mask-image:none;mask-image:none;background:url(../assets/i/gyroscope.svg) center/contain no-repeat!important}
+.ai-language{-webkit-mask-image:none;mask-image:none;background:url(../assets/i/language.svg) center/contain no-repeat!important}
+.ai-location{-webkit-mask-image:none;mask-image:none;background:url(../assets/i/location.svg) center/contain no-repeat!important}
+.ai-location[style*="#011124"],.ai-location[style*="rgb(1, 17, 36)"],.ai-location.mono{-webkit-mask-image:url(../assets/i/location-mono.svg);mask-image:url(../assets/i/location-mono.svg);background:#011124!important}
+.ai-lunar-eclipse{-webkit-mask-image:none;mask-image:none;background:url(../assets/i/lunar-eclipse.svg) center/contain no-repeat!important}
+.ai-new-moon{-webkit-mask-image:none;mask-image:none;background:url(../assets/i/new-moon.svg) center/contain no-repeat!important}
+.ai-notification{-webkit-mask-image:url(../assets/i/notification.svg);mask-image:url(../assets/i/notification.svg)}
+.ai-point-phone{-webkit-mask-image:none;mask-image:none;background:url(../assets/i/point-your-phone.svg) center/contain no-repeat!important}
+.ai-pointing{-webkit-mask-image:url(../assets/i/pointing-on-object.svg);mask-image:url(../assets/i/pointing-on-object.svg)}
+.ai-profile-picture{-webkit-mask-image:none;mask-image:none;background:url(../assets/i/profile-picture.svg) center/contain no-repeat!important}
+.ai-send{-webkit-mask-image:url(../assets/i/send.svg);mask-image:url(../assets/i/send.svg)}
+.ai-share{-webkit-mask-image:url(../assets/i/share.svg);mask-image:url(../assets/i/share.svg)}
+.ai-shooting{-webkit-mask-image:none;mask-image:none;background:url(../assets/i/meteor.svg) center/contain no-repeat!important}
+.ai-sky-map{-webkit-mask-image:none;mask-image:none;background:url(../assets/i/sky-map.svg) center/contain no-repeat!important}
+.ai-sky-map[style*="#011124"],.ai-sky-map[style*="rgb(1, 17, 36)"],.ai-sky-map.mono{-webkit-mask-image:url(../assets/i/sky-map-mono.svg);mask-image:url(../assets/i/sky-map-mono.svg);background:#011124!important}
+.ai-smartphone{-webkit-mask-image:none;mask-image:none;background:url(../assets/i/smartphone.svg) center/contain no-repeat!important}
+.ai-solar-eclipse{-webkit-mask-image:none;mask-image:none;background:url(../assets/i/solar-eclipse.svg) center/contain no-repeat!important}
+.ai-today{-webkit-mask-image:none;mask-image:none;background:url(../assets/i/today.svg) center/contain no-repeat!important}
+.ai-today[style*="#011124"],.ai-today[style*="rgb(1, 17, 36)"],.ai-today.mono{-webkit-mask-image:url(../assets/i/today-mono.svg);mask-image:url(../assets/i/today-mono.svg);background:#011124!important}
+.ai-tonight{-webkit-mask-image:none;mask-image:none;background:url(../assets/i/tonight.svg) center/contain no-repeat!important}
+.ai-weather{-webkit-mask-image:none;mask-image:none;background:url(../assets/i/weather.svg) center/contain no-repeat!important}
+.ai-winner-featured{-webkit-mask-image:none;mask-image:none;background:url(../assets/i/winner-featured.svg) center/contain no-repeat!important}
+.ai-report-flag{-webkit-mask-image:url(../assets/i/report-flag.svg);mask-image:url(../assets/i/report-flag.svg)}
+.ai-password-lock{-webkit-mask-image:url(../assets/i/password-lock.svg);mask-image:url(../assets/i/password-lock.svg)}
+.ai-phone-number{-webkit-mask-image:url(../assets/i/phone-number.svg);mask-image:url(../assets/i/phone-number.svg)}
+.ai-sign-out{-webkit-mask-image:url(../assets/i/sign-out.svg);mask-image:url(../assets/i/sign-out.svg)}
+.ai-add-photo[style*="#8D93A1"],.ai-add-photo[style*="rgb(141, 147, 161)"],.ai-bio[style*="#8D93A1"],.ai-bio[style*="rgb(141, 147, 161)"],.ai-bulb[style*="#8D93A1"],.ai-bulb[style*="rgb(141, 147, 161)"],.ai-calendar[style*="#8D93A1"],.ai-calendar[style*="rgb(141, 147, 161)"],.ai-calibrate-compass[style*="#8D93A1"],.ai-calibrate-compass[style*="rgb(141, 147, 161)"],.ai-camera[style*="#8D93A1"],.ai-camera[style*="rgb(141, 147, 161)"],.ai-celestial-event[style*="#8D93A1"],.ai-celestial-event[style*="rgb(141, 147, 161)"],.ai-center[style*="#8D93A1"],.ai-center[style*="rgb(141, 147, 161)"],.ai-check-tonight[style*="#8D93A1"],.ai-check-tonight[style*="rgb(141, 147, 161)"],.ai-community[style*="#8D93A1"],.ai-community[style*="rgb(141, 147, 161)"],.ai-contest-winner[style*="#8D93A1"],.ai-contest-winner[style*="rgb(141, 147, 161)"],.ai-discover[style*="#8D93A1"],.ai-discover[style*="rgb(141, 147, 161)"],.ai-explore[style*="#8D93A1"],.ai-explore[style*="rgb(141, 147, 161)"],.ai-full-moon[style*="#8D93A1"],.ai-full-moon[style*="rgb(141, 147, 161)"],.ai-full-name[style*="#8D93A1"],.ai-full-name[style*="rgb(141, 147, 161)"],.ai-gyroscope[style*="#8D93A1"],.ai-gyroscope[style*="rgb(141, 147, 161)"],.ai-language[style*="#8D93A1"],.ai-language[style*="rgb(141, 147, 161)"],.ai-location[style*="#8D93A1"],.ai-location[style*="rgb(141, 147, 161)"],.ai-lunar-eclipse[style*="#8D93A1"],.ai-lunar-eclipse[style*="rgb(141, 147, 161)"],.ai-new-moon[style*="#8D93A1"],.ai-new-moon[style*="rgb(141, 147, 161)"],.ai-point-phone[style*="#8D93A1"],.ai-point-phone[style*="rgb(141, 147, 161)"],.ai-profile-picture[style*="#8D93A1"],.ai-profile-picture[style*="rgb(141, 147, 161)"],.ai-shooting[style*="#8D93A1"],.ai-shooting[style*="rgb(141, 147, 161)"],.ai-sky-map[style*="#8D93A1"],.ai-sky-map[style*="rgb(141, 147, 161)"],.ai-smartphone[style*="#8D93A1"],.ai-smartphone[style*="rgb(141, 147, 161)"],.ai-solar-eclipse[style*="#8D93A1"],.ai-solar-eclipse[style*="rgb(141, 147, 161)"],.ai-today[style*="#8D93A1"],.ai-today[style*="rgb(141, 147, 161)"],.ai-tonight[style*="#8D93A1"],.ai-tonight[style*="rgb(141, 147, 161)"],.ai-weather[style*="#8D93A1"],.ai-weather[style*="rgb(141, 147, 161)"],.ai-winner-featured[style*="#8D93A1"],.ai-winner-featured[style*="rgb(141, 147, 161)"]{filter:grayscale(1) brightness(.95);opacity:.62}
+.ici{display:inline-block;object-fit:contain;flex:none;vertical-align:middle}

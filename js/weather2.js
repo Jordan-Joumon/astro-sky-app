@@ -15,7 +15,7 @@
 
   // orange tooltip, opened under the tapped element; tap anywhere to close
   let tipEl = null, tipAnchor = null;
-  const TIP_P = 'assets/ic/tip_passive.png', TIP_A = 'assets/ic/tip_active.png';
+  const TIP_P = 'assets/i/tooltip-closed.svg', TIP_A = 'assets/i/tooltip-active.svg';
   const tipImg = (a, on) => { const im = a && a.querySelector('img.tipi'); if (im) im.src = on ? TIP_A : TIP_P; };
   window.TipIcon = (size) => `<img class="tipi" src="${TIP_P}" alt="" style="width:${size || 20}px;height:${size || 20}px;display:block">`;
   function tip(anchor, title, text) {
