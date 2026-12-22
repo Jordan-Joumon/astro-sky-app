@@ -214,6 +214,10 @@
       if (hi.kind !== 'meteor') { const st = $$('svg', root).find(s => s.getAttribute('viewBox') === '0 0 328 120'); st && (st.style.display = 'none'); }
       const ico = $('.ai-shooting', root); if (ico && hi.kind !== 'meteor') ico.className = 'ai ai-' + ({ newmoon: 'new-moon', fullmoon: 'full-moon', lunar: 'lunar-eclipse', solar: 'solar-eclipse', planet: 'discover' }[hi.kind] || 'celestial-event');
     } catch (er) { console.error('hi', er); } }
+    // score badges take the colour of their score (red poor, amber fair, green good)
+    const col = v => v >= 60 ? 'rgb(61,214,140)' : v >= 30 ? 'rgb(231,188,83)' : 'rgb(230,80,77)';
+    rows().forEach(r => { const bd = r.querySelector('span[style*="width:34px"]'); if (bd) bd.style.background = col(+bd.textContent || 0); });
+    { const hb = $$('span', root).find(s => /width:\s*38px/.test(s.getAttribute('style') || '') && /^\d+$/.test(s.textContent.trim())); if (hb) hb.style.background = col(+hb.textContent); }
     // the "tap the bell" hint follows the list, the screen grows with it
     const place = () => { const list = rows()[0] && rows()[0].parentElement, hint = $('[data-evhint]', root); if (list && hint) hint.style.top = (list.offsetTop + list.offsetHeight + 16) + 'px'; A.fit(root); };
     place(); setTimeout(place, 600);
