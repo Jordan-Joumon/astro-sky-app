@@ -131,14 +131,14 @@
 
   // ---------- feed ----------
   function guestCard(root, holder) {
-    holder.innerHTML = `<div style="border-radius:22px;background:rgba(196,200,210,.05);border:1px solid rgba(196,200,210,.14);padding:22px 18px;text-align:center"><div style="font:600 20px 'League Spartan',sans-serif">Join the <span style="color:#F09D51">Astro</span> <span style="color:#C4C8D2">community</span></div><p style="color:#C4C8D2;font-size:13px;line-height:1.5;margin:8px 0 14px">Share your night-sky photos, enter the monthly contest and talk astronomy with stargazers in Mauritius and Rodrigues.</p><a href="#/SignIn" class="sh-btn" style="text-decoration:none">Sign in</a><a href="#/SignUp" class="sh-btn ghost" style="text-decoration:none">Create an account</a></div>`;
+    holder.innerHTML = `<div style="border-radius:22px;background:rgba(196,200,210,.05);border:1px solid rgba(196,200,210,.14);padding:22px 18px;text-align:center"><div style="font:600 20px 'League Spartan',sans-serif">Join the <span style="color:#F09D51">Astro</span> <span style="color:#C4C8D2">community</span></div><p style="color:#C4C8D2;font-size:13px;line-height:1.5;margin:8px 0 14px">Share your night-sky photos, report clear skies and talk astronomy with stargazers in Mauritius and Rodrigues.</p><a href="#/SignIn" class="sh-btn" style="text-decoration:none">Sign in</a><a href="#/SignUp" class="sh-btn ghost" style="text-decoration:none">Create an account</a></div>`;
   }
   let contest = null;
   async function contestBanner(root) {
     const now = new Date().toISOString();
     const { data } = await sb.from('contests').select('*').lte('month', new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10)).gt('ends_at', now).order('month', { ascending: false }).limit(1);
     const c = contest = (data && data[0]) || null; const card = $('a.fin[href="#/Contest"]', root);
-    if (!c) { if (card) { txt(root, 'DECEMBER CONTEST', 'MONTHLY CONTEST'); txt(root, 'The Moon', 'Next theme coming soon'); const e = findText(root, '· 64 entries'); if (e) e.style.display = 'none'; } return null; }
+    if (!c) { if (card) { txt(root, 'DECEMBER CONTEST', 'MONTHLY CONTEST'); txt(root, 'The Moon', 'Coming soon'); const e = findText(root, '· 64 entries'); if (e) e.style.display = 'none'; } return null; }
     txt(root, 'The Moon', c.theme, 'all'); const left = new Date(c.ends_at) - Date.now(), dd = Math.ceil(left / 864e5); A.bind(root, 'days', dd); if (dd === 1) txt(root, 'days', 'day');
     const mname = S.fmtDate(new Date(c.month + 'T12:00:00+04:00'), { month: 'long' }).toUpperCase(); txt(root, 'DECEMBER CONTEST', mname + ' CONTEST'); txt(root, 'DECEMBER CHALLENGE', mname + ' CHALLENGE');
     let n = null; if (me) n = (await sb.from('posts').select('id', { count: 'exact', head: true }).eq('contest_entry', true).gte('created_at', c.month + 'T00:00:00+04:00')).count;
@@ -369,7 +369,7 @@
   C.Contest = async root => {
     await session(); const c = await contestBanner(root);
     const tick = () => { if (!c) return; const ms = Math.max(0, new Date(c.ends_at) - Date.now()); A.bind(root, 'days', Math.floor(ms / 864e5)); A.bind(root, 'hours', String(Math.floor(ms / 3600e3) % 24).padStart(2, '0')); A.bind(root, 'mins', String(Math.floor(ms / 60e3) % 60).padStart(2, '0')); };
-    if (!c) { ['DECEMBER CHALLENGE', 'The Moon', '64 entries · one photo per member'].forEach((x, i) => txt(root, x, ['MONTHLY CHALLENGE', 'Coming soon', 'The next theme will be announced here'][i])); const dy = findText(root, 'days'); dy && (dy.closest('.fin').style.visibility = 'hidden'); }
+    if (!c) { ['DECEMBER CHALLENGE', 'The Moon', '64 entries · one photo per member'].forEach((x, i) => txt(root, x, ['MONTHLY CHALLENGE', 'Coming soon', 'The first theme will be announced here'][i])); const dy = findText(root, 'days'); dy && (dy.closest('.fin').style.visibility = 'hidden'); }
     tick(); const iv = setInterval(() => { if (!document.body.contains(root)) return clearInterval(iv); tick(); }, 30e3);
     const enter = findText(root, 'Enter with a photo'); enter && enter.closest('a,button').addEventListener('click', e => { e.preventDefault(); newPost(true); }); if (enter && !c) enter.closest('a,button').style.display = 'none';
     let data = []; if (me && c) { const [{ data: d }, blocked] = await Promise.all([sb.from('post_stats').select('*').eq('contest_entry', true).gte('created_at', c.month + 'T00:00:00+04:00').order('like_count', { ascending: false }).order('created_at').limit(20), blockedIds()]); data = (d || []).filter(x => !blocked.has(x.user_id)).slice(0, 3); }
@@ -468,6 +468,7 @@
     const nlEl = findText(root, 'Astro Mauritius Newsletter'); const nlRow = nlEl && nlEl.closest('label,div[style*="min-height"],a'); const nlTr = nlRow && $('span[style*="width:46px;height:28px"]', nlRow);
     if (nlTr) { A.setSwitch(nlTr, !!p.newsletter); nlRow.addEventListener('sw', async e => { await sb.from('profiles').update({ newsletter: e.detail }).eq('id', me.id); toast(e.detail ? 'Subscribed to the newsletter' : 'Unsubscribed'); }); }
     // notification switches are stored on this phone
+    { const cr = findText(root, 'Contest reminders'), r = cr && cr.closest('label,div[style*="min-height"],a'); sb.from('contests').select('month').limit(1).then(({ data }) => { if (r && !(data && data.length)) { r.style.opacity = '.45'; r.style.pointerEvents = 'none'; cr.textContent = 'Contest reminders · coming soon'; } }); }
     ['Celestial events in Mauritius', 'Astro Mauritius events', 'Likes and comments', 'New forum discussions', 'Contest reminders'].forEach(n => { const el = findText(root, n); const row = el && el.closest('label,div[style*="min-height"],a'); const tr = row && $('span[style*="width:46px;height:28px"]', row); if (!tr) return; const k = 'notif.' + n; A.setSwitch(tr, store.get(k, true)); row.addEventListener('sw', async e => { store.set(k, e.detail); if (window.Push) { if (e.detail && Push.state() !== 'on') { const r = await Push.enable(); if (!r.ok) toast(r.why === 'ios' ? 'On iPhone, add the app to your Home Screen first' : 'Allow notifications in your phone settings'); } else Push.sync(); } }); });
     // language and default location
     $$('button', root).filter(b => /^(EN|FR)$/.test(b.textContent.trim())).forEach(b => b.addEventListener('click', () => toast(b.textContent.trim() === 'FR' ? 'Version française bientôt' : 'English')));
@@ -644,7 +645,7 @@
     const T = [['Tonight', 'Your night score, the best hours and what to look at tonight, from your exact location. Tap the bell for reminders and community news.', 'ai-tonight'],
       ['Sky Map', 'Point your phone at the sky: compass mode follows you, and an arrow leads you to any object you search for.', 'ai-sky-map'],
       ['Weather', 'Green means a good sky. Check the best hours, cloud layers and the next 7 nights before you head out.', 'ai-weather'],
-      ['Community', 'Share your night photos, report clear skies around the island, and join the monthly contest.', 'ai-community']];
+      ['Community', 'Share your night photos, report clear skies around the island, and talk astronomy in the forum.', 'ai-community']];
     const tour = i => sheet(`<div style="text-align:center;padding-top:6px"><span class="ai ${T[i][2]}" style="display:inline-block;width:44px;height:44px;background:#F09D51"></span><h3 style="margin:10px 0 6px">${T[i][0]}</h3><p style="min-height:62px">${T[i][1]}</p>
       <div style="display:flex;justify-content:center;gap:6px;margin:6px 0 14px">${T.map((_, k) => `<i style="width:${k === i ? 18 : 6}px;height:6px;border-radius:3px;background:${k === i ? '#F09D51' : 'rgba(196,200,210,.3)'}"></i>`).join('')}</div></div>
       <button class="sh-btn" data-n>${i < T.length - 1 ? 'Next' : 'Start exploring'}</button>`, c => { $('[data-n]', c).onclick = () => { closeSheet(); if (i < T.length - 1) tour(i + 1); else { store.set(key, true); toast('You are all set. Clear skies!'); } }; });
