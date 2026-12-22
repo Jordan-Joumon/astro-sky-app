@@ -383,7 +383,7 @@
   };
   // Sky Map opened at the best moment, with the arrow on the event
   const skyLink = e => 'skymap/?' + new URLSearchParams({ ev: 1, t: +e.best, n: e.name, ...(e.kind === 'meteor' ? { ra: e.ra, dec: e.dec } : { b: e.kind === 'solar' ? 'Sun' : e.body || 'Moon' }) });
-  const bgOf = e => 'ev-' + (e.kind === 'fullmoon' && e.name === 'Supermoon' ? 'supermoon' : e.kind === 'planet' ? (/opposition/.test(e.name) ? 'opposition' : 'elongation') : e.kind === 'lunar' ? 'lunar-' + e.type : e.kind);
+  const bgOf = e => 'ev-' + (e.kind === 'fullmoon' && e.name === 'Supermoon' ? 'supermoon' : e.kind === 'planet' ? (/opposition/.test(e.name) ? 'opposition' + (/Saturn/.test(e.name) ? '' : '-' + e.name.split(' ')[0].toLowerCase()) : 'elongation') : e.kind === 'lunar' ? 'lunar-' + e.type : e.kind);
   const dm = (d, y) => S.fmtDate(d, { weekday: 'short', day: 'numeric', ...(y ? { month: 'short' } : {}) }).replace(',', '');
   const lh = d => new Date(+d + 4 * 3600e3).getUTCHours(), late = e => lh(e.from) < 12; // the whole window is after midnight
   const evDay = e => late(e) ? new Date(e.from) : new Date(e.day);

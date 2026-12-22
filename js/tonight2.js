@@ -62,7 +62,7 @@
     });
   }
   async function fillFeed(root) {
-    const h = findText(root, 'Astro') && [...root.querySelectorAll('span')].find(s => /^Astro\s+community$/.test(s.textContent.trim())); if (!h) return; const box = h.closest('div').parentElement;
+    const h = findText(root, 'Astro') && [...root.querySelectorAll('span')].find(s => /^Astro\s+Community$/.test(s.textContent.trim())); if (!h) return; const box = h.closest('div').parentElement;
     const post = $('a[href*="Photo"]', box) || $$(':scope > a', box)[0], clear = $$(':scope > a', box).find(a => /clear-sky|ClearSky/.test(a.textContent + a.getAttribute('href')));
     if (!window.Community || !Community.latest) return;
     const { posts, reports, guest } = await Community.latest(1); const p = posts[0];
