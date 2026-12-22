@@ -32,7 +32,7 @@ function atmosphere(col, k) {
 
 async function makeScene(id) {
   const o = P[id]; if (!o) return null;
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .1, 100); cam.position.z = o.ring ? 8.6 : 4.9;
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .1, 100); cam.position.z = o.ring ? 9.4 : 4.9;
   const sun = new THREE.DirectionalLight(0xfff4e8, 3.2); const a = THREE.MathUtils.degToRad(-62); sun.position.set(Math.sin(a) * 6, 2.2, Math.cos(a) * 6);
   sun.castShadow = !!o.ring; if (o.ring) { sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: .1, far: 20 }); sun.shadow.bias = -.0005; }
   scene.add(sun, new THREE.HemisphereLight(0x223355, 0x000000, .06));

@@ -377,7 +377,7 @@ async function build(obj, isMoon){
   body.userData.spin = isMoon ? 0 : obj.spin;
   if (isMoon || k === 'moon') body.rotation.y = 4.712;
   camera.up.set(0, isMoon ? -1 : 1, 0); // Moon calendar seen from Mauritius: south up
-  view.z0 = view.zoom = ZF * (obj.ring ? 8.6 : k === 'sun' ? 6.2 : isMoon ? 4.4 : 4.9); view.pitch = obj.ring ? .32 : isMoon ? 0 : .12; view.yaw = 0; view.intro = isMoon ? 0 : 1.6;
+  view.z0 = view.zoom = ZF * (obj.ring ? 10 : k === 'sun' ? 6.2 : isMoon ? 4.4 : 4.9); view.pitch = obj.ring ? .32 : isMoon ? 0 : .12; view.yaw = 0; view.intro = isMoon ? 0 : 1.6;
   moonFill.intensity = isMoon ? .22 : 0;
   scene.add(group); prog(100); clearTimeout(show);
   setTimeout(() => { if (my === token) $('ld').classList.remove('on'); }, 90);

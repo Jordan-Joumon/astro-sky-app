@@ -334,47 +334,53 @@
 
   // ---------- Events ----------
   // next highlight: the first good event (score 50+) of the next 60 days, meteors, eclipses and planets first
-  const pickHi = (ev, now = new Date()) => ev.find(e => e.date - now < 60 * 864e5 && e.score >= 50 && ['meteor', 'lunar', 'solar', 'planet'].includes(e.kind)) || ev.find(e => e.date - now < 60 * 864e5 && e.score >= 50) || ev[0];
+  const pickHi = (ev, now = new Date()) => ev.find(e => e.date - now < 60 * 864e5 && e.score >= 50 && ['meteor', 'lunar', 'solar', 'planet', 'conj'].includes(e.kind)) || ev.find(e => e.date - now < 60 * 864e5 && e.score >= 50) || ev[0];
   C.Events = root => {
-    const loc = S.getLoc(), now = new Date(), ev = S.events(loc, now, 20);
+    const loc = S.getLoc(), now = new Date(), ev = S.events(loc, now);
     const hi = pickHi(ev, now);
     if (hi) {
       txt(root, 'Geminids', hi.name);
-      txt(root, 'Peak night Sun 13 → Mon 14 Dec', 'Peak ' + S.fmtDate(hi.date, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', ''));
-      { const dk = d => new Date(d.getTime() + 4 * 3600e3).toISOString().slice(0, 10), dd = Math.round((Date.parse(dk(hi.date)) - Date.parse(dk(now))) / 864e5);
+      txt(root, 'Peak night Sun 13 → Mon 14 Dec', 'Peak ' + S.fmtDate(hi.day, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', ''));
+      { const dk = d => new Date(d.getTime() + 4 * 3600e3).toISOString().slice(0, 10), dd = Math.round((Date.parse(dk(hi.day)) - Date.parse(dk(now))) / 864e5);
         const num = $('[data-b="days"]', root), lab = num && num.parentElement.nextElementSibling;
-        if (dd <= 0) { bind(root, 'days', hi.date > now ? 'Tonight' : 'Now'); num.parentElement.style.fontSize = '20px'; if (lab) lab.textContent = 'peak'; }
+        if (dd <= 0) { bind(root, 'days', 'Tonight'); num.parentElement.style.fontSize = '20px'; if (lab) lab.textContent = 'peak'; }
         else { bind(root, 'days', dd); if (lab) lab.textContent = dd === 1 ? 'day' : 'days'; } }
       txt(root, '72', hi.score); txt(root, 'Good from Flic en Flac', (hi.score >= 60 ? 'Good' : hi.score >= 30 ? 'Fair' : 'Poor') + ' from ' + short(loc.n));
-      const card = findText(root, 'NEXT HIGHLIGHT'); card && card.closest('div[style*="border-radius"]') && card.closest('div[style*="border-radius"]').addEventListener('click', () => go('EventDetail', { i: ev.indexOf(hi) }));
+      const card = findText(root, 'NEXT HIGHLIGHT'); card && card.closest('div[style*="border-radius"]') && card.closest('div[style*="border-radius"]').addEventListener('click', () => go('EventDetail', { e: hi.id }));
     }
-    // list rows: clone the "New Moon" row
+    if (hi) { const cd = findText(root, 'NEXT HIGHLIGHT').closest('a'), im = cd && $('img', cd); if (im) { const pr = document.createElement('i'); pr.className = 'phv ' + bgOf(hi); pr.style.display = 'none'; root.appendChild(pr); const u = getComputedStyle(pr).getPropertyValue('--ev'); pr.remove(); if (u) { im.removeAttribute('src'); im.style.background = u + ' center/cover'; const m = u.match(/url\(["']?([^"')]+)/); if (m) { im.src = new URL(m[1], new URL('css/app.css', location.href)).href; im.style.background = ''; } } } }
+    // list: one card per event, grouped by month, for the next 12 months
     const first = findText(root, 'New Moon'); const tpl = first && itemOf(first, root);
     if (tpl) {
-      const list = tpl.parentElement, proto = tpl.cloneNode(true);
-      [...list.children].filter(c => c.tagName === tpl.tagName && (c.getAttribute('style') || '').slice(0, 24) === (tpl.getAttribute('style') || '').slice(0, 24)).forEach(c => c.remove());
-      const anchor = list.lastElementChild;
-      ev.filter(e => e !== hi).slice(0, 14).forEach((e, i) => {
-        const el = proto.cloneNode(true), tn = textNodes(el), v = tn.map(n => n.nodeValue.trim());
-        // sample: Wed | 9 | Dec | New Moon | Darkest nights | 95
-        const sub = e.kind === 'newmoon' ? 'Darkest nights' : e.kind === 'fullmoon' ? 'Rises ' + S.fmtT(S.night(loc, e.date).moon.rise) : e.kind === 'meteor' ? (e.score > 40 ? 'Good from here' : 'Low radiant from here') : e.kind === 'lunar' ? (e.visible ? 'Visible from Mauritius' : 'Not visible from here') : e.kind === 'planet' ? (/opposition/.test(e.name) ? 'Up all night, at its brightest' : 'Best seen near twilight') : 'Use a solar filter';
-        const vals = [S.fmtDay(e.date), S.fmtDate(e.date, { day: 'numeric' }), S.fmtDate(e.date, { month: 'short' }), e.name, sub, String(e.score)];
-        tn.slice(0, 6).forEach((n, k) => n.nodeValue = vals[k]);
-        el.dataset.ev = e.kind; el.className = 'ph-' + ({ newmoon: 'newmoon', fullmoon: 'fullmoon', meteor: 'meteor', lunar: 'lunar', solar: 'solar', planet: 'mwp' }[e.kind] || 'newmoon'); { const ic = el.querySelector('.ai'); if (ic) ic.className = 'ai ai-' + ({ newmoon: 'new-moon', fullmoon: 'full-moon', meteor: 'shooting', lunar: 'lunar-eclipse', solar: 'solar-eclipse', planet: 'explore' }[e.kind] || 'celestial-event'); } el.style.cursor = 'pointer'; el.addEventListener('click', ev2 => { if (ev2.target.closest('button')) { ev2.preventDefault(); window.Reminders ? Reminders.remind(e.name, e.date, 'Celestial event · ' + short(loc.n)) : toast('Reminder set for ' + e.name); return; } go('EventDetail', { i: ev.indexOf(e) }); });
-        list.insertBefore(el, anchor && anchor.tagName !== tpl.tagName ? anchor : null);
+      const list = tpl.parentElement, T = S.fmtT, IC = { newmoon: 'new-moon', fullmoon: 'full-moon', meteor: 'shooting', lunar: 'lunar-eclipse', solar: 'solar-eclipse', planet: 'explore', conj: 'celestial-event' };
+      let mon = '', h = '';
+      ev.forEach(e => {
+        const m = S.fmtDate(e.day, { month: 'long', year: 'numeric' }); if (m !== mon) { mon = m; h += `<div class="ev-mon">${m}</div>`; }
+        h += `<div class="ev-row ${bgOf(e)}" data-ev="${e.kind}" data-id="${e.id}" role="link" tabindex="0"><div class="ev-d"><small>${S.fmtDay(e.day)}</small><b>${S.fmtDate(e.day, { day: 'numeric' })}</b><small>${S.fmtDate(e.day, { month: 'short' })}</small></div>
+          <div class="ev-t"><div class="ev-n"><span class="ai ai-${IC[e.kind]}" aria-hidden="true"></span><b>${e.name}</b></div><small>${T(e.from)} – ${T(e.to)}${e.kind === 'newmoon' ? '' : ` · best ${T(e.best)}`}</small><small class="ev-s">${evSub(e)}</small><small class="ev-w" hidden></small></div>
+          <span class="ev-sc" aria-label="Visibility score ${e.score} out of 100">${e.score}</span><button class="ev-b" aria-label="Remind me: ${e.name}"><span class="ai ai-notification" aria-hidden="true"></span></button></div>`;
       });
+      list.innerHTML = h || '<p class="empty-note">No visible event in the next 12 months from here.</p>';
+      list.onclick = ev2 => { const r = ev2.target.closest('.ev-row'); if (!r) return; const e = ev.find(x => x.id === r.dataset.id); if (ev2.target.closest('.ev-b')) { ev2.preventDefault(); remind(e); return; } go('EventDetail', { e: e.id }); };
+      list.onkeydown = ev2 => { if (ev2.key === 'Enter' && ev2.target.matches('.ev-row')) go('EventDetail', { e: ev2.target.dataset.id }); };
+      // weather hint for the next few nights: never part of the score
+      S.weather(loc).then(wx => ev.forEach(e => { if (e.from - now > 7 * 864e5) return; const g = S.between(wx, new Date(e.from - 18e5), new Date(+e.to + 18e5)); if (!g.length) return; const cc = Math.round(S.avg(g, 'cc')), el = $(`[data-id="${e.id}"] .ev-w`, list);
+        if (el) { el.hidden = false; el.textContent = `Weather: ${cc < 30 ? 'clear' : cc < 65 ? 'some cloud' : 'cloudy'}, ${cc}%`; } })).catch(() => {});
     }
   };
+  const bgOf = e => 'ev-' + (e.kind === 'fullmoon' && e.name === 'Supermoon' ? 'supermoon' : e.kind === 'planet' ? (/opposition/.test(e.name) ? 'opposition' : 'elongation') : e.kind === 'lunar' ? 'lunar-' + e.type : e.kind);
+  const evSub = e => { const d = { N: 'north', S: 'south', E: 'east', W: 'west', NE: 'north-east', NW: 'north-west', SE: 'south-east', SW: 'south-west' }, look = d[['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(e.az / 45) % 8]] + `, ${e.alt}° high`;
+    return e.kind === 'newmoon' ? 'Darkest sky of the month' : e.kind === 'meteor' ? `Up to ${Math.max(1, Math.round(e.zhr * Math.sin(e.alt * Math.PI / 180) * (e.moonF || 1)))} an hour · ${look}` : e.kind === 'solar' ? `${Math.round((e.obsc || 0) * 100)}% covered · solar filter needed` : e.kind === 'conj' ? `${e.sep < 1 ? 'Under 1' : e.sep.toFixed(1)}° apart · ${look}` : /Uranus/.test(e.name) ? `Binoculars · ${look}` : /Neptune/.test(e.name) ? `Telescope · ${look}` : look[0].toUpperCase() + look.slice(1); };
   C.EventDetail = (root, q) => {
-    const loc = S.getLoc(), ev = S.events(loc, new Date(), 20), e = ev[+q.i || 0] || ev[0]; if (!e) return;
+    const loc = S.getLoc(), ev = S.events(loc, new Date()), e = ev.find(x => x.id === q.e) || pickHi(ev); if (!e) return;
     txt(root, 'Geminids', e.name);
-    txt(root, 'Meteor shower · Sun 13 → Mon 14 Dec', ({ meteor: 'Meteor shower', newmoon: 'Moon phase', fullmoon: 'Moon phase', lunar: 'Lunar eclipse', solar: 'Solar eclipse', planet: 'Planet' })[e.kind] + ' · ' + S.fmtDate(e.date, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', ''));
+    txt(root, 'Meteor shower · Sun 13 → Mon 14 Dec', ({ meteor: 'Meteor shower', newmoon: 'Moon phase', fullmoon: 'Moon phase', lunar: 'Lunar eclipse', solar: 'Solar eclipse', planet: 'Planet', conj: 'Conjunction' })[e.kind] + ' · ' + S.fmtDate(e.day, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', ''));
     countUp($('[data-b="score"]', root), e.score);
     txt(root, 'Good from Flic en Flac', (e.score >= 60 ? 'Good' : e.score >= 30 ? 'Fair' : 'Poor') + ' from ' + short(loc.n));
     txt(root, 'Bortle 5 · Flic en Flac', `Bortle ${loc.b} · ${short(loc.n)}`);
-    const nt = S.night(loc, e.date); txt(root, 'Full dark 20:12 – 04:02', `Full dark ${S.fmtT(nt.darkS)} – ${S.fmtT(nt.darkE)}`);
+    const nt = S.night(loc, new Date(+e.day)); txt(root, 'Full dark 20:12 – 04:02', `Full dark ${S.fmtT(nt.darkS)} – ${S.fmtT(nt.darkE)}`);
     txt(root, '19% crescent, sets 22:05', `${Math.round(nt.moon.illum * 100)}% ${nt.moon.name.toLowerCase()}, sets ${S.fmtT(nt.moon.set)}`);
-    if (!e.zhr) txt(root, 'About 35 meteors an hour here, 75 at a dark site', ({ newmoon: 'No moonlight: the darkest nights of the month for faint stars and the Milky Way', fullmoon: 'The Moon rises at sunset and lights the whole night', lunar: e.visible ? 'Visible from Mauritius: the Moon passes through Earth\'s shadow' : 'Below the horizon from Mauritius at maximum', solar: 'Use a certified solar filter, never look directly at the Sun' })[e.kind] || '');
+    if (!e.zhr) txt(root, 'About 35 meteors an hour here, 75 at a dark site', ({ newmoon: 'No moonlight: the darkest nights of the month for faint stars and the Milky Way', fullmoon: 'The Moon rises at sunset and lights the whole night', lunar: e.type === 'penumbral' ? 'A soft grey shade on the Moon. Safe to watch with your eyes' : 'The Moon passes through Earth\'s shadow. Safe to watch with your eyes', conj: 'Two bright objects close together, easy with the naked eye', planet: /opposition/.test(e.name) ? 'Up all night, at its brightest and closest' : 'At its best distance from the Sun\'s glare', solar: 'Use a certified solar filter, never look directly at the Sun' })[e.kind] || '');
     if (e.zhr) txt(root, 'About 35 meteors an hour here, 75 at a dark site', `About ${Math.round(e.zhr * e.score / 100 * (1 - (loc.b - 1) / 10))} meteors an hour here, ${Math.round(e.zhr * e.score / 100)} at a dark site`);
     const back = $('a[href="#/Events"]', root) || $('a', root);
     const rem = findText(root, 'Remind me'); onTap(rem, ev2 => { const tr = $('span[style*="width:46px;height:28px"]', rem.closest('div[style*="min-height"]') || root); if (!(tr && isOn(tr))) remind(e); });
@@ -397,7 +403,7 @@
   // ---------- legal / about ----------
   C.Legal = C.Privacy = C.Credits = C.About = root => { $$('a[href="#"]', root).forEach(a => { const t = a.textContent; if (/full Privacy/i.test(t)) a.href = 'https://www.astromauritius.com/app/privacy/'; if (/full Terms/i.test(t)) a.href = 'https://www.astromauritius.com/app/terms/'; if (/delete-account/.test(t)) a.href = 'https://www.astromauritius.com/delete-account/'; if (a.href.includes('astromauritius')) a.target = '_blank'; }); };
 
-  window.App = { fit, pickHi, $, $$, txt, findText, findIncl, itemOf, textNodes, bind, toast, sheet, closeSheet, go, route, store, C, countUp, setSwitch, isOn, share, short };
+  window.App = { bgOf, evSub, fit, pickHi, $, $$, txt, findText, findIncl, itemOf, textNodes, bind, toast, sheet, closeSheet, go, route, store, C, countUp, setSwitch, isOn, share, short };
   const syncNight = () => document.body.classList.toggle('night', !!store.get('night', false)); syncNight();
   addEventListener('pageshow', syncNight); addEventListener('storage', e => { if (e.key === 'astro.night') syncNight(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNight(); });
   addEventListener('DOMContentLoaded', () => setTimeout(route, 0));

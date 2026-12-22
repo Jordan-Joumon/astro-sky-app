@@ -130,44 +130,93 @@
     return { nt, samples: out, best };
   }
 
-  // ---------- events ----------
-  const SHOWERS = [ // peak (UTC), radiant RA h, Dec °, ZHR — IMO 2026–27 calendar
-    ['Geminids', '2026-12-14T07:00Z', 7.47, 32.2, 150], ['Ursids', '2026-12-22T09:00Z', 14.47, 75.4, 10],
-    ['Quadrantids', '2027-01-04T02:00Z', 15.33, 49.7, 110], ['Lyrids', '2027-04-23T00:00Z', 18.07, 33.3, 18],
-    ['Eta Aquariids', '2027-05-06T00:00Z', 22.53, -1.0, 50], ['Southern Delta Aquariids', '2027-07-30T00:00Z', 22.7, -16.4, 25],
-    ['Perseids', '2027-08-13T00:00Z', 3.2, 58.0, 100], ['Orionids', '2027-10-21T00:00Z', 6.33, 15.6, 20],
-    ['Leonids', '2027-11-17T00:00Z', 10.27, 21.6, 15], ['Geminids', '2027-12-14T12:00Z', 7.47, 32.2, 150]
+  // ---------- events: the next 12 months, only what can be seen from this place ----------
+  const SHOWERS = [ // IMO Meteor Shower Calendar 2027, Table 5: name, solar longitude (J2000), radiant RA°, Dec°, ZHR (night showers, ZHR 5+)
+    ['Quadrantids', 283.15, 230, 49, 80], ['Alpha Centaurids', 319.4, 211, -58, 6], ['Lyrids', 32.32, 271, 34, 18], ['Eta Aquariids', 45.5, 338, -1, 50],
+    ['July Gamma Draconids', 125.13, 280, 51, 5], ['Alpha Capricornids', 128, 307, -10, 5], ['Southern Delta Aquariids', 128, 340, -16, 25], ['Perseids', 140, 48, 58, 110],
+    ['Aurigids', 158.6, 91, 39, 6], ['September Perseids', 166.7, 48, 40, 8], ['Draconids', 195.4, 263, 56, 5], ['Orionids', 208, 95, 16, 20], ['Southern Taurids', 223, 52, 15, 7],
+    ['Northern Taurids', 230, 58, 22, 5], ['Leonids', 235.27, 152, 22, 15], ['Puppid-Velids', 255, 123, -45, 10], ['Sigma Hydrids', 257, 125, 2, 7], ['Geminids', 262.2, 112, 33, 150], ['Ursids', 270.7, 217, 76, 10]
   ];
-  function events(loc, now = new Date(), count = 12) {
-    const obs = observer(loc), list = [];
-    let t = now;
-    for (let i = 0; i < 8; i++) { const q = A.SearchMoonQuarter(t); if (q.quarter === 0 || q.quarter === 2) list.push({ kind: q.quarter ? 'fullmoon' : 'newmoon', name: q.quarter ? 'Full Moon' : 'New Moon', date: q.time.date }); t = new Date(q.time.date.getTime() + 864e5); }
-    try { let le = A.SearchLunarEclipse(now); for (let i = 0; i < 3; i++) { const vis = horiz('Moon', le.peak.date, obs).alt > 0; list.push({ kind: 'lunar', name: (le.kind[0].toUpperCase() + le.kind.slice(1)) + ' lunar eclipse', date: le.peak.date, visible: vis }); le = A.NextLunarEclipse(le.peak); } } catch (e) {}
-    try { let se = A.SearchLocalSolarEclipse(now, obs); for (let i = 0; i < 2; i++) { list.push({ kind: 'solar', name: (se.kind[0].toUpperCase() + se.kind.slice(1)) + ' solar eclipse', date: se.peak.time.date, visible: true }); se = A.NextLocalSolarEclipse(se.peak.time, obs); } } catch (e) {}
-    // planets: oppositions of the outer planets, greatest elongations of Mercury and Venus (next 12 months)
-    const lim = now.getTime() + 365 * 864e5;
-    for (const b of ['Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune']) { try { const o = A.SearchRelativeLongitude(b, 0, now); if (o && o.date.getTime() < lim) list.push({ kind: 'planet', name: b + ' opposition', date: o.date, body: b }); } catch (e) {} }
-    for (const b of ['Mercury', 'Venus']) { try { const m = A.SearchMaxElongation(b, now); if (m && m.time.date.getTime() < lim) list.push({ kind: 'planet', name: b + (m.visibility === 'morning' ? ', morning star' : ', evening star'), date: m.time.date, body: b }); } catch (e) {} }
-    for (const [n, iso, ra, dec, zhr] of SHOWERS) { const d = new Date(iso); if (d > now - 864e5) list.push({ kind: 'meteor', name: n, date: d, ra, dec, zhr }); }
-    list.sort((a, b) => a.date - b.date);
-    return list.slice(0, count).map(e => ({ ...e, score: eventScore(e, loc) }));
+  const MUo = 4 * 3600e3, MIN_SCORE = 20, cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), cap = x => x[0].toUpperCase() + x.slice(1);
+  function nightLite(loc, now, obs) { // sunset, sunrise, twilight and Moon only (fast)
+    const ns = nightStart(now), alts = []; for (let k = 0; k <= 96; k++) { const d = new Date(+ns + k * 9e5); alts.push([+d, horiz('Sun', d, obs).alt]); }
+    const x = (a, dn) => { for (let k = 1; k < alts.length; k++) { const p = alts[k - 1], q = alts[k]; if (dn ? p[1] > a && q[1] <= a : p[1] < a && q[1] >= a) return new Date(p[0] + (a - p[1]) / (q[1] - p[1]) * 9e5); } return null; };
+    const darkS = x(-18, 1), darkE = x(-18, 0), mid = new Date(+ns + 12 * 3600e3); let up = 0, n = 0;
+    if (darkS && darkE) for (let t = +darkS; t <= +darkE; t += 36e5) { n++; if (horiz('Moon', new Date(t), obs).alt > 0) up++; }
+    const phase = A.MoonPhase(mid);
+    return { ns, sunset: x(-.3, 1), sunrise: x(-.3, 0), darkS, darkE, darkH: darkS && darkE ? (darkE - darkS) / 36e5 : 0, tw: { civilE: x(-6, 1), civilM: x(-6, 0) }, moon: { illum: (1 - Math.cos(phase * Math.PI / 180)) / 2, phase, name: phaseName(phase), upFrac: n ? up / n : 0 } };
   }
-  function eventScore(e, loc) {
-    const obs = observer(loc);
-    if (e.kind === 'newmoon') return 95;
-    if (e.kind === 'fullmoon') return 100;
-    if (e.kind === 'lunar') return e.visible ? 90 : 5;
-    if (e.kind === 'solar') return 60;
-    if (e.kind === 'planet') return 80;
-    if (e.kind === 'meteor') {
-      // radiant altitude at 02:00 local on peak night, Moon penalty
-      const d = new Date(e.date); const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 22, 0));
-      const alt = A.Horizon(t, obs, e.ra, e.dec, 'normal').altitude; const mi = A.Illumination('Moon', t).phase_fraction;
-      const mup = horiz('Moon', t, obs).alt > 0 ? mi : 0;
-      return Math.max(3, Math.round(Math.max(0, Math.sin(Math.max(0, alt) * Math.PI / 180)) * 100 * (1 - 0.6 * mup)));
+  // the event night, 18:00 to 06:00 (06:00 to 18:00 for a solar eclipse): heights, best window, Moon
+  function eventNight(e, loc) {
+    const obs = observer(loc), solar = e.kind === 'solar';
+    const day0 = new Date(Math.floor((e.date.getTime() + MUo - (solar ? 0 : 12 * 3600e3)) / 864e5) * 864e5 - MUo);
+    const startH = solar ? 6 : 18, t0 = new Date(day0.getTime() + startH * 3600e3), nt = nightLite(loc, new Date(day0.getTime() + 18 * 3600e3), obs);
+    const body = e.kind === 'meteor' ? null : solar ? 'Sun' : e.body || 'Moon', what = body || 'Radiant';
+    const altAz = d => { if (!body) { const h = A.Horizon(d, obs, e.ra, e.dec, 'normal'); return { alt: h.altitude, az: h.azimuth }; } const h = horiz(body, d, obs); if (e.body2) h.alt = Math.min(h.alt, horiz(e.body2, d, obs).alt); return h; };
+    const at = (k, m) => { const d = new Date(t0.getTime() + k * m); return { d, ...altAz(d) }; };
+    const pts = [], fine = []; for (let k = 0; k <= 12; k++) pts.push(at(k, 3600e3)); for (let k = 0; k <= 48; k++) fine.push(at(k, 900e3));
+    const lo = solar || !nt.sunset ? null : body === 'Moon' && !e.body2 ? [nt.sunset, nt.sunrise] : body ? [nt.tw.civilE, nt.tw.civilM] : [nt.darkS, nt.darkE];
+    const dark = p => !lo || (lo[0] && lo[1] && p.d >= lo[0] && p.d <= lo[1]);
+    const need = body ? (e.kind === 'fullmoon' ? 5 : 8) : 15;
+    let good = fine.filter(p => p.alt >= need && dark(p));
+    if (e.from && e.to) good = fine.filter(p => p.alt > 0 && p.d >= e.from - 9e5 && p.d <= +e.to + 9e5);
+    const pool = good.length ? good : fine.filter(dark), top = e.p1 || solar ? (pool.length ? pool : fine).reduce((a, b) => Math.abs(b.d - e.date) < Math.abs(a.d - e.date) ? b : a) : (pool.length ? pool : fine).reduce((a, b) => b.alt > a.alt ? b : a);
+    return { obs, startH, t0, body, what, pts, fine, top, nt, dark, good, hours: good.length * .25 };
+  }
+  // 0-100 from height, hours visible, moonlight and how strong the event is. The weather never counts.
+  function eventScore(e, n) {
+    const a = n.good.length ? n.top.alt : 0, hf = .7 + .3 * Math.min(1, n.hours / 4), high = cl((a - 5) / 55), low = cl((a - 5) / 25);
+    let v = 0;
+    if (e.kind === 'newmoon') v = cl(n.nt.darkH / 8);
+    else if (e.kind === 'fullmoon') v = high * hf;
+    else if (e.kind === 'meteor') { const up = n.good.filter(p => horiz('Moon', p.d, n.obs).alt > 0).length / (n.good.length || 1); e.moonF = 1 - .6 * n.nt.moon.illum * up; v = high * hf * e.moonF * (e.zhr >= 50 ? 1 : e.zhr >= 15 ? .9 : e.zhr >= 10 ? .8 : .65); }
+    else if (e.kind === 'lunar') v = low * ({ total: 1, partial: .9, penumbral: .45 * cl(((e.p2 || 0) - (e.p1 || 0)) / 144e5) }[e.type] || 0);
+    else if (e.kind === 'solar') v = low * (.5 + .5 * (e.obsc || 0));
+    else if (e.kind === 'conj') v = low * (1 - .3 * cl(e.sep / 4)) * (.8 + .2 * Math.min(1, n.hours / 2));
+    else if (e.kind === 'planet') v = /opposition/.test(e.name) ? high * hf : low * (.8 + .2 * Math.min(1, n.hours / 2));
+    return Math.round(100 * v);
+  }
+  const PLAN = ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn'];
+  function meetings(t0, lim, obs) { // close pairs of bright planets, and the Moon passing close to a bright planet
+    const out = [], memo = {}, vec = (b, ms) => memo[b + ms] || (memo[b + ms] = b === 'Moon' ? A.GeoMoon(A.MakeTime(new Date(ms))) : A.GeoVector(b, A.MakeTime(new Date(ms)), false)), sepAt = (a, b, ms) => A.AngleBetween(vec(a, ms), vec(b, ms));
+    const run = (a, b, step, max) => { let p2 = null, p1 = null; for (let t = t0 - step; t <= lim + step; t += step) { const v = sepAt(a, b, t); if (p2 && p1.v < p2.v && p1.v <= v && p1.v < max * 3.2) {
+      let m = p1; for (let st = step / 4; st > 9e5; st /= 2) for (const d of [-st, st]) { const x = sepAt(a, b, m.t + d); if (x < m.v) m = { t: m.t + d, v: x }; } if (m.v < max * 1.35 && m.t >= t0 && m.t <= lim) out.push([a, b, m.t]); } p2 = p1; p1 = { t, v }; } };
+    for (let i = 0; i < PLAN.length; i++) for (let k = i + 1; k < PLAN.length; k++) run(PLAN[i], PLAN[k], 2 * 864e5, 2.5);
+    for (const b of ['Venus', 'Mars', 'Jupiter', 'Saturn']) run('Moon', b, 864e5 / 2, 3.5);
+    return out;
+  }
+  let evCache = null;
+  function events(loc, now = new Date(), count = 200) {
+    const key = [new Date(now.getTime() + MUo).toISOString().slice(0, 10), loc.lat.toFixed(1), loc.lon.toFixed(1)].join('|');
+    if (!evCache || evCache.key !== key) {
+      let list = null; try { const c = JSON.parse(localStorage.getItem('astro.ev3')); if (c && c.key === key) list = c.list.map(e => ({ ...e, date: new Date(e.date), from: e.from && new Date(e.from), to: e.to && new Date(e.to), best: e.best && new Date(e.best) })); } catch (e) {}
+      if (!list) { list = build(loc, now); try { localStorage.setItem('astro.ev3', JSON.stringify({ key, list })); } catch (e) {} }
+      evCache = { key, list };
     }
-    return 50;
+    return evCache.list.filter(e => (e.to || e.date) > now - 36e5).slice(0, count);
+  }
+  function build(loc, now) {
+    const obs = observer(loc), list = [], t0 = nightStart(now).getTime(), lim = now.getTime() + 365 * 864e5, S0 = new Date(t0), safe = f => { try { f(); } catch (e) { console.error('events', e); } };
+    safe(() => { let q = A.SearchMoonQuarter(S0); while (q.time.date.getTime() < lim) { const d = q.time.date;
+      if (q.quarter === 0) list.push({ kind: 'newmoon', name: 'New Moon', date: d });
+      if (q.quarter === 2) { const km = A.GeoMoon(q.time).Length() * 149597870.7; list.push({ kind: 'fullmoon', name: km < 360000 ? 'Supermoon' : 'Full Moon', date: d, km: Math.round(km) }); }
+      q = A.NextMoonQuarter(q); } });
+    safe(() => { let le = A.SearchLunarEclipse(S0); while (le.peak.date.getTime() < lim) { const sd = (le.kind === 'penumbral' ? le.sd_penum : le.sd_partial) * 6e4, d = le.peak.date; list.push({ kind: 'lunar', type: le.kind, name: cap(le.kind) + ' lunar eclipse', date: d, p1: d - sd, p2: +d + sd, from: new Date(+d - sd), to: new Date(+d + sd) }); le = A.NextLunarEclipse(le.peak); } });
+    safe(() => { let se = A.SearchLocalSolarEclipse(S0, obs); while (se.peak.time.date.getTime() < lim) { list.push({ kind: 'solar', type: se.kind, name: cap(se.kind) + ' solar eclipse', date: se.peak.time.date, from: se.partial_begin.time.date, to: se.partial_end.time.date, obsc: se.obscuration }); se = A.NextLocalSolarEclipse(se.peak.time, obs); } });
+    for (const b of ['Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune']) safe(() => { const o = A.SearchRelativeLongitude(b, 0, S0); if (o && o.date.getTime() < lim) list.push({ kind: 'planet', name: b + ' at opposition', date: o.date, body: b }); });
+    for (const b of ['Mercury', 'Venus']) safe(() => { let t = S0; for (let k = 0; k < 9; k++) { const m = A.SearchMaxElongation(b, t); if (!m || m.time.date.getTime() > lim) break; list.push({ kind: 'planet', name: b + (m.visibility === 'morning' ? ', morning star' : ', evening star'), date: m.time.date, body: b }); t = new Date(m.time.date.getTime() + 20 * 864e5); } });
+    for (const [n, L, ra, dec, zhr] of SHOWERS) safe(() => { const sl = (L + .0139697 * (now.getUTCFullYear() + .5 - 2000)) % 360; const d = A.SearchSunLongitude(sl, S0, 370); if (d && d.date.getTime() < lim) list.push({ kind: 'meteor', name: n, date: d.date, ra: ra / 15, dec, zhr }); });
+    safe(() => { for (const [a, b, t] of meetings(t0, lim, obs)) list.push({ kind: 'conj', name: a === 'Moon' ? `Moon meets ${b}` : `${a} meets ${b}`, date: new Date(t), body: b, body2: a }); });
+    return list.map(e => {
+      const n = eventNight(e, loc), g = n.good;
+      if (e.kind === 'conj' && g.length) { const t = A.MakeTime(n.top.d), eq = x => { const q = A.Equator(x, t, n.obs, true, true); return q.vec; }; e.sep = A.AngleBetween(eq(e.body), eq(e.body2)); if (e.sep > (e.body2 === 'Moon' ? 4 : 3)) return null; e.date = n.top.d; }
+      e.score = eventScore(e, n); if (e.kind === 'newmoon') { e.from = n.nt.darkS; e.to = n.nt.darkE; }
+      else if (g.length) { if (e.kind !== 'lunar' && e.kind !== 'solar') { e.from = g[0].d; e.to = g[g.length - 1].d; } else { e.from = new Date(Math.max(+e.from, +g[0].d)); e.to = new Date(Math.min(+e.to, +g[g.length - 1].d + 9e5)); } }
+      e.best = (e.kind === 'lunar' || e.kind === 'solar') && e.date >= e.from && e.date <= e.to ? e.date : n.top.d; e.alt = Math.round(n.top.alt); e.az = n.top.az;
+      e.day = new Date(+(e.kind === 'solar' ? e.date : n.t0)); // the evening to go out
+      e.id = e.kind + '-' + e.name.replace(/\W+/g, '') + '-' + new Date(+e.day + MUo).toISOString().slice(0, 10); return e;
+    }).filter(e => e && e.score >= MIN_SCORE).sort((a, b) => a.day - b.day || a.date - b.date);
   }
 
-  window.Sky = { A, TZ, PLACES, getLoc, setLoc, useGPS, nearest, night, weather, between, avg, score, label, clarity, seeing, dewRisk, coreNight, coreAt, events, fmtT, fmtDay, fmtHead, fmtDate, dir, horiz, observer, nightStart, phaseName, BODIES };
+  window.Sky = { A, TZ, PLACES, getLoc, setLoc, useGPS, nearest, night, weather, between, avg, score, label, clarity, seeing, dewRisk, coreNight, coreAt, events, eventNight, fmtT, fmtDay, fmtHead, fmtDate, dir, horiz, observer, nightStart, phaseName, BODIES };
 })();

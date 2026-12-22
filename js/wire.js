@@ -33,7 +33,7 @@
   }
   setInterval(checkDue, 60e3); setTimeout(checkDue, 4000);
   // event reminder: at the start of the best viewing window from here (not the astronomical instant)
-  function eventTime(e) { try { const n = evNight(e, S.getLoc()); return (n.good[0] || {}).d || (n.top.alt > 0 ? n.top.d : null) || new Date(e.date); } catch (er) { return new Date(e.date); } }
+  function eventTime(e) { try { const n = evNight(e, S.getLoc()); return e.from || (n.good[0] || {}).d || (n.top.alt > 0 ? n.top.d : null) || new Date(e.date); } catch (er) { return new Date(e.date); } }
   const remindEvent = e => remind(e.name, eventTime(e), 'Celestial event');
   const forget = name => { rem.save(rem.all().filter(r => r.name !== name)); window.Push && Push.sync(); toast('Reminder removed'); };
   window.Reminders = { remind, remindEvent, forget, eventTime, all: rem.all };
@@ -183,9 +183,9 @@
   });
 
   // ---------- Events: filter chips and Notify me ----------
-  const KIND = { Moon: ['newmoon', 'fullmoon', 'moon'], Meteors: ['meteor'], Eclipses: ['eclipse', 'solar', 'lunar'], Comets: ['comet'], Planets: ['planet', 'opposition', 'conjunction'] };
+  const KIND = { Moon: ['newmoon', 'fullmoon', 'moon'], Meteors: ['meteor'], Eclipses: ['solar', 'lunar'], Comets: ['comet'], Planets: ['planet', 'conj'] };
   wrap('Events', async root => {
-    const loc = S.getLoc(), ev = S.events(loc, new Date(), 30);
+    const loc = S.getLoc(), ev = S.events(loc, new Date());
     const chips = $$('button', root).filter(b => ['All', 'Moon', 'Meteors', 'Eclipses', 'Comets', 'Planets'].includes(b.textContent.trim()));
     const rows = () => $$('[data-ev]', root), hi = A.pickHi(ev);
     const hiBtn = $$('button', root).find(b => /Notify me/.test(b.textContent) && !b.closest('[data-ev]')); if (hiBtn && hi) tap(hiBtn, () => remindEvent(hi));
@@ -193,7 +193,8 @@
       const k = b.textContent.trim();
       chips.forEach(x => { const on = x === b; x.style.background = on ? '#F09D51' : 'transparent'; x.style.color = on ? '#011124' : '#C4C8D2'; x.style.border = on ? '0' : '1px solid rgba(196,200,210,.14)'; });
       let n = 0; rows().forEach(r => { const show = k === 'All' || (KIND[k] || []).some(x => r.dataset.ev.includes(x)); r.style.display = show ? '' : 'none'; if (show) n++; });
-      let em = $('.ev-empty', root); if (!n) { if (!em) { em = document.createElement('div'); em.className = 'empty-note ev-empty'; rows()[0] && rows()[0].parentElement.appendChild(em); } em.textContent = `No ${k.toLowerCase()} event in the next weeks.`; em.style.display = ''; } else if (em) em.style.display = 'none';
+      $$('.ev-mon', root).forEach(m => { let x = m.nextElementSibling, any = false; while (x && !x.classList.contains('ev-mon')) { if (x.style.display !== 'none' && x.dataset.ev) any = true; x = x.nextElementSibling; } m.style.display = any ? '' : 'none'; });
+      let em = $('.ev-empty', root); if (!n) { if (!em) { em = document.createElement('div'); em.className = 'empty-note ev-empty'; rows()[0] && rows()[0].parentElement.appendChild(em); } em.textContent = k === 'Comets' ? 'No comet in the list. A bright one will be added here when it can be seen.' : `No ${k.toLowerCase()} event visible from here in the next 12 months.`; em.style.display = ''; } else if (em) em.style.display = 'none';
       place();
     }));
     // highlight: chips and the live line from the event night
@@ -203,55 +204,44 @@
       const when = !first ? (n.top.alt > 0 ? 'Low all night' : 'Not visible here') : h >= 18 && h < 21 ? 'Early evening' : h >= 21 ? 'Before midnight' : h < 4 ? 'After midnight' : 'Before sunrise';
       const chips2 = [when];
       if (n.top.alt > 0) chips2.push('Look ' + ({ N: 'north', S: 'south', E: 'east', W: 'west', NE: 'north-east', NW: 'north-west', SE: 'south-east', SW: 'south-west' }[S.dir(n.top.az)] || S.dir(n.top.az)));
-      if (n.body !== 'Moon') { const m = n.nt.moon, ss = n.nt.sunset, sr = n.nt.sunrise, inN = d => d && ss && sr && d > ss && d < sr;
+      if (n.body !== 'Moon') { const fn = S.night(loc, new Date(+hi.day)), m = fn.moon, ss = fn.sunset, sr = fn.sunrise, inN = d => d && ss && sr && d > ss && d < sr;
         chips2.push(m.illum < 0.05 || m.upFrac === 0 ? 'No Moon' : inN(m.set) ? 'Moon sets ' + T(m.set) : inN(m.rise) ? 'Moon rises ' + T(m.rise) : 'Moon up all night'); }
       if (chipsBox) { const tpl = chipsBox.firstElementChild; chipsBox.innerHTML = ''; chips2.forEach(c => { const x = tpl.cloneNode(true); x.textContent = c; chipsBox.appendChild(x); }); }
       const live = textNodes(root).find(t => /^Live · GPS/.test(t.nodeValue.trim()));
       if (live) { const wn = n.body ? n.what : 'radiant'; live.nodeValue = n.top.alt > 0 ? `Live · GPS · ${wn} ${Math.round(n.top.alt)}° at ${T(n.top.d)}` : `Live · GPS · ${wn} below the horizon`; }
       if (hi.kind !== 'meteor') { const pk = textNodes(root).find(t => /^Peak /.test(t.nodeValue.trim())); pk && (pk.nodeValue = pk.nodeValue.replace('Peak ', 'Best ')); }
       const sw = $$('span[style*="width:46px;height:28px"]', root)[0];
-      if (sw) { A.setSwitch(sw, !!Reminders.all().find(r => r.name === hi.name && Math.abs(r.t - hi.date) < 2 * 864e5)); sw.addEventListener('sw', ev2 => { if (ev2.detail) remindEvent(hi); else forget(hi.name); }); }
+      if (sw) { A.setSwitch(sw, !!Reminders.all().find(r => r.name === hi.name && Math.abs(r.t - hi.best) < 2 * 864e5)); sw.addEventListener('sw', ev2 => { if (ev2.detail) remindEvent(hi); else forget(hi.name); }); }
       if (hi.kind !== 'meteor') { const st = $$('svg', root).find(s => s.getAttribute('viewBox') === '0 0 328 120'); st && (st.style.display = 'none'); }
-      const ico = $('.ai-shooting', root); if (ico && hi.kind !== 'meteor') ico.className = 'ai ai-' + ({ newmoon: 'new-moon', fullmoon: 'full-moon', lunar: 'lunar-eclipse', solar: 'solar-eclipse', planet: 'discover' }[hi.kind] || 'celestial-event');
+      const ico = $('.ai-shooting', root); if (ico && hi.kind !== 'meteor') ico.className = 'ai ai-' + ({ newmoon: 'new-moon', fullmoon: 'full-moon', lunar: 'lunar-eclipse', solar: 'solar-eclipse', conj: 'celestial-event', planet: 'explore' }[hi.kind] || 'celestial-event');
     } catch (er) { console.error('hi', er); } }
     // score badges take the colour of their score (red poor, amber fair, green good)
     const col = v => v >= 60 ? 'rgb(61,214,140)' : v >= 30 ? 'rgb(231,188,83)' : 'rgb(230,80,77)';
-    rows().forEach(r => { const bd = r.querySelector('span[style*="width:34px"]'); if (bd) bd.style.background = col(+bd.textContent || 0); });
+    rows().forEach(r => { const bd = r.querySelector('.ev-sc'); if (bd) bd.style.background = col(+bd.textContent || 0); });
     { const hb = $$('span', root).find(s => /width:\s*38px/.test(s.getAttribute('style') || '') && /^\d+$/.test(s.textContent.trim())); if (hb) hb.style.background = col(+hb.textContent); }
     // the "tap the bell" hint follows the list, the screen grows with it
     const place = () => { const list = rows()[0] && rows()[0].parentElement, hint = $('[data-evhint]', root); if (list && hint) hint.style.top = (list.offsetTop + list.offsetHeight + 16) + 'px'; A.fit(root); };
     place(); setTimeout(place, 600);
+    const lst = rows()[0] && rows()[0].parentElement; if (lst && window.ResizeObserver) new ResizeObserver(place).observe(lst);
   });
 
   // ---------- Event detail: live chart and score breakdown for the event night ----------
-  function evNight(e, loc) {
-    const obs = S.observer(loc), MUo = 4 * 3600e3;
-    const day0 = new Date(Math.floor((e.date.getTime() + MUo - (e.kind === 'solar' ? 0 : 12 * 3600e3)) / 864e5) * 864e5 - MUo); // local midnight of the event day / evening
-    const startH = e.kind === 'solar' ? 7 : 21, t0 = new Date(day0.getTime() + startH * 3600e3);
-    const body = e.kind === 'meteor' ? null : e.kind === 'planet' ? e.body : e.kind === 'solar' ? 'Sun' : 'Moon';
-    const what = e.kind === 'meteor' ? 'Radiant' : body;
-    const altAz = d => { if (!body) { const h = S.A.Horizon(d, obs, e.ra, e.dec, 'normal'); return { alt: h.altitude, az: h.azimuth }; } return S.horiz(body, d, obs); };
-    const pts = []; for (let k = 0; k <= 8; k++) { const d = new Date(t0.getTime() + k * 3600e3); pts.push({ d, ...altAz(d) }); }
-    const fine = []; for (let k = 0; k <= 32; k++) { const d = new Date(t0.getTime() + k * 900e3); fine.push({ d, ...altAz(d) }); }
-    const top = fine.reduce((a, b) => b.alt > a.alt ? b : a);
-    const nt = S.night(loc, new Date(day0.getTime() + 18 * 3600e3));
-    const need = body ? 10 : 20, dark = p => e.kind === 'solar' || body === 'Moon' || (nt.darkS && nt.darkE && p.d >= nt.darkS && p.d <= nt.darkE);
-    const good = fine.filter(p => p.alt >= need && dark(p));
-    return { obs, startH, t0, body, what, pts, fine, top, nt, dark, good };
-  }
+  const evNight = (e, loc) => S.eventNight(e, loc);
   wrap('EventDetail', async (root, q) => {
-    const loc = S.getLoc(), ev = S.events(loc, new Date(), 20), e = ev[+q.i || 0] || ev[0]; if (!e) return;
+    const hd = $('.phv-meteor', root);
+    const loc = S.getLoc(), ev = S.events(loc, new Date()), e = ev.find(x => x.id === q.e) || A.pickHi(ev); if (!e) return;
+    if (hd) { hd.className = 'fin phv ' + A.bgOf(e); }
     const T = S.fmtT, { obs, startH, t0, body, what, pts, fine, top, nt, dark, good } = evNight(e, loc);
     // score ring follows the score
     const ring = $$('circle', root).find(c => c.getAttribute('stroke-dasharray')); if (ring) { ring.setAttribute('stroke-dasharray', (e.score / 100 * 251.3).toFixed(1) + ' 251.3'); ring.setAttribute('stroke', e.score >= 60 ? 'rgb(61,214,140)' : e.score >= 30 ? 'rgb(231,188,83)' : 'rgb(230,80,77)'); }
     const svg = $$('svg', root).find(s => s.getAttribute('viewBox') === '0 0 300 142');
-    const Y = a => (120 - Math.max(0, Math.min(90, a)) / 90 * 120).toFixed(1), X = k => (k * 37.5).toFixed(1);
+    const Y = a => (120 - Math.max(0, Math.min(90, a)) / 90 * 120).toFixed(1), X = k => (k * 25).toFixed(1);
     if (svg) {
       const line = pts.map((p, k) => X(k) + ',' + Y(p.alt)).join(' ');
       const pl = $('polyline', svg), ar = $('path', svg); pl && pl.setAttribute('points', line); ar && ar.setAttribute('d', 'M0,120 L' + line.replace(/ /g, ' L') + ' L300,120 Z');
-      $$('text', svg).forEach(tx => { if (/^\d\dh$/.test(tx.textContent)) { const k = Math.round(+tx.getAttribute('x') / 37.5); tx.textContent = String((startH + k) % 24).padStart(2, '0') + 'h'; } });
+      $$('text', svg).forEach(tx => { if (/^\d\dh$/.test(tx.textContent)) { const k = Math.round(+tx.getAttribute('x') / 25); tx.textContent = String((startH + k) % 24).padStart(2, '0') + 'h'; } });
       const rects = $$('rect', svg), lbl = $$('text', svg);
-      const xOf = d => Math.max(0, Math.min(300, (d - t0) / 3600e3 * 37.5));
+      const xOf = d => Math.max(0, Math.min(300, (d - t0) / 3600e3 * 25));
       // Moon up band (not for Moon events)
       const mr = rects[0], ml = lbl.find(x => x.textContent === 'Moon up');
       const mUp = fine.filter(p => S.horiz('Moon', p.d, obs).alt > 0);
@@ -264,8 +254,8 @@
       else { br && br.setAttribute('width', 0); bl && (bl.textContent = top.alt > 0 ? 'Low all night' : 'Below the horizon'); bl && bl.setAttribute('x', 296); }
       const pk = lbl.find(x => /^\d+°$/.test(x.textContent));
       const dot = $$('circle', svg).find(c => c.getAttribute('r') === '4');
-      if (dot) { if (top.alt > 0) { dot.setAttribute('cx', ((top.d - t0) / 3600e3 * 37.5).toFixed(1)); dot.setAttribute('cy', Y(top.alt)); } else dot.style.display = 'none'; }
-      if (pk) { if (top.alt > 0) { const k = (top.d - t0) / 3600e3; pk.textContent = Math.round(top.alt) + '°'; pk.setAttribute('x', Math.max(26, Math.min(296, k * 37.5 + 4))); pk.setAttribute('y', Math.max(14, +Y(top.alt) - 6)); } else pk.textContent = ''; }
+      if (dot) { if (top.alt > 0) { dot.setAttribute('cx', ((top.d - t0) / 3600e3 * 25).toFixed(1)); dot.setAttribute('cy', Y(top.alt)); } else dot.style.display = 'none'; }
+      if (pk) { if (top.alt > 0) { const k = (top.d - t0) / 3600e3; pk.textContent = Math.round(top.alt) + '°'; pk.setAttribute('x', Math.max(26, Math.min(296, k * 25 + 4))); pk.setAttribute('y', Math.max(14, +Y(top.alt) - 6)); } else pk.textContent = ''; }
     }
     txt(root, 'Radiant height', what + ' height', 'all');
     const rows = $$('div', root).filter(d => d.style.padding === '10px 0px' || d.getAttribute('style') === 'padding:10px 0;' || /^padding:10px 0;border-top/.test(d.getAttribute('style') || ''));
@@ -277,11 +267,12 @@
     setRow(what + ' height', top.alt > 0 ? `${Math.round(top.alt)}° at ${T(top.d)}, ${dirW(top.az)}` : 'Never rises from here', Math.sin(Math.max(0, top.alt) * Math.PI / 180));
     const mf = nt.moon.illum * nt.moon.upFrac; setRow('Moonlight', null, body === 'Moon' ? 1 : 1 - mf);
     setRow('Darkness', null, Math.min(1, nt.darkH / 8));
-    setRow('Your sky', null, 1 - (loc.b - 1) / 8);
+    setRow('Your sky', null, 1 - (loc.b - 1) / 8); txt(root, 'Your sky', 'Your sky (hint)'); txt(root, 'Updated hourly', 'Weather not counted');
     // weather: Open-Meteo covers about 7 days
     let wtxt = 'Forecast from ' + S.fmtDate(new Date(e.date.getTime() - 6 * 864e5), { day: 'numeric', month: 'short' }), wf = 0;
-    try { const wx = await S.weather(loc), seg = S.between(wx, t0, new Date(t0.getTime() + 8 * 3600e3)); if (seg.length >= 4) { const cc = Math.round(S.avg(seg, 'cc')); wtxt = cc + '% cloud forecast'; wf = 1 - cc / 100; } } catch (er) {}
-    setRow('Weather', wtxt, wf);
+    try { const wx = await S.weather(loc), seg = S.between(wx, t0, new Date(t0.getTime() + 12 * 3600e3)); if (seg.length >= 4) { const cc = Math.round(S.avg(seg, 'cc')); wtxt = cc + '% cloud forecast'; wf = 1 - cc / 100; } } catch (er) {}
+    setRow('Weather', wtxt, wf); txt(root, 'Weather', 'Weather (hint)');
+    if (e.kind === 'solar') rows.forEach(r => { if (/^(Moonlight|Darkness|Your sky)/.test(r.textContent.trim())) r.style.display = 'none'; });
     // meteor rate
     if (e.zhr) {
       const sinA = Math.sin(Math.max(0, top.alt) * Math.PI / 180), moonF = 1 - 0.6 * mf, here = e.zhr * sinA * moonF * (1 - (loc.b - 1) / 10), darkSite = e.zhr * sinA * moonF;
@@ -290,17 +281,17 @@
       if (el) el.textContent = top.alt <= 0 ? 'Its radiant stays below the horizon from here' : `About ${f(here)} meteors an hour here, ${f(darkSite)} at a dark site`;
     }
     // remind: the evening of the event, 1 h before the best window
-    const at = e.kind === 'solar' ? new Date(e.date.getTime() - 3600e3) : new Date(Math.max(t0.getTime(), ((fine.find(p => p.alt >= 10 && (!body ? dark(p) : 1)) || {}).d || t0).getTime() - 3600e3));
+    const at = new Date(+e.from - 3600e3);
     const sub = $$('span', root).find(x => /if the sky is clear/.test(x.textContent) && !x.children.length);
     if (sub) sub.textContent = `${S.fmtDate(at, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '')} at ${T(at)}, if the sky is clear`;
     const sw = $$('span[style*="width:46px;height:28px"]', root)[0];
-    const set = !!(Reminders.all() || []).find(r => r.name === e.name && Math.abs(r.t - e.date) < 2 * 864e5);
+    const set = !!(Reminders.all() || []).find(r => r.name === e.name && Math.abs(r.t - e.best) < 2 * 864e5);
     if (sw) { A.setSwitch(sw, set); sw.addEventListener('sw', ev2 => { if (!ev2.detail) forget(e.name); }); }
     // darker-site card: only worth it where the sky is brighter than Bortle 3 and the event is up
     const card = $$('a[href="#/LightMap"]', root)[0];
     if (card) { const same = p => /Rodrigues/.test(p.n) === /Rodrigues/.test(loc.n), km = p => Math.hypot((p.lat - loc.lat) * 111, (p.lon - loc.lon) * 111 * Math.cos(loc.lat * Math.PI / 180));
       const c = S.PLACES.filter(p => same(p) && p.b <= loc.b - 2).map(p => ({ p, km: km(p) })).sort((a, b) => a.km - b.km)[0];
-      if (!c || top.alt <= 0 || !['meteor', 'planet'].includes(e.kind)) card.style.display = 'none';
+      if (!c || top.alt <= 0 || !['meteor', 'planet', 'conj'].includes(e.kind)) card.style.display = 'none';
       else { const b = card.querySelector('b'); b && (b.textContent = A.short(c.p.n)); const sm = card.querySelector('span span'); sm && (sm.textContent = `${Math.max(5, Math.round(c.km * 1.6))} min drive · Bortle ${c.p.b}`);
         const badge = card.firstElementChild; badge && (badge.textContent = c.p.b);
         const lead = textNodes(card).find(n => /Double the meteors/.test(n.nodeValue)); lead && (lead.nodeValue = e.zhr ? `${loc.b - c.p.b >= 3 ? 'Double the' : 'More'} meteors at ` : 'Darker sky at '); } }

@@ -9,10 +9,11 @@
   const P_DESC = { Mercury: 'Planet · hard to catch, low near twilight', Venus: 'Planet · the brightest point after the Moon', Mars: 'Planet · the red planet', Jupiter: 'Planet · four moons in binoculars', Saturn: 'Planet · rings visible in a small telescope', Uranus: 'Planet · a faint green dot in binoculars', Neptune: 'Planet · needs a telescope' };
 
   function bestOf(loc, nt, raH, dec) { // highest point of a fixed object between sunset and sunrise
-    if (!nt.sunset || !nt.sunrise) return null; let best = null;
+    if (!nt.sunset || !nt.sunrise) return null; let best = null, up = 0;
     for (let t = nt.sunset.getTime() + 3600e3; t < nt.sunrise.getTime() - 1800e3; t += 1800e3) {
-      const h = S.A.Horizon(new Date(t), nt.obs, raH, dec, 'normal'); if (!best || h.altitude > best.alt) best = { t: new Date(t), alt: h.altitude, az: h.azimuth };
+      const h = S.A.Horizon(new Date(t), nt.obs, raH, dec, 'normal'); if (h.altitude >= 10) up += .5; if (!best || h.altitude > best.alt) best = { t: new Date(t), alt: h.altitude, az: h.azimuth };
     }
+    if (best) best.score = Math.round(100 * Math.max(0, Math.min(1, (best.alt - 5) / 55)) * (.7 + .3 * Math.min(1, up / 4)));
     return best;
   }
   function riseSet(nt, raH, dec) {
@@ -23,7 +24,7 @@
   function list(loc, now) {
     const nt = S.night(loc, now);
     return DSO.map(d => { const b = bestOf(loc, nt, d[2], d[3]); if (!b || b.alt < 30) return null; const rs = riseSet(nt, d[2], d[3]);
-      return { kind: 'dso', code: d[0], n: d[1] ? `${d[1]} · ${d[0]}` : d[0], sub: `${d[5]} · ${/Galaxy|Globular|Planetary/.test(d[5]) ? 'binoculars' : d[4] < 4.5 ? 'naked eye' : 'binoculars'}`, type: d[5], t: b.t, alt: b.alt, az: b.az, rise: rs.rise, set: rs.set, high: rs.high, img: 'skymap/messier/' + d[0] + '.webp', w: 60 - d[4] * 4 + b.alt / 5 }; })
+      return { kind: 'dso', code: d[0], n: d[1] ? `${d[1]} · ${d[0]}` : d[0], sub: `${d[5]} · ${/Galaxy|Globular|Planetary/.test(d[5]) ? 'binoculars' : d[4] < 4.5 ? 'naked eye' : 'binoculars'}`, type: d[5], t: b.t, score: b.score, alt: b.alt, az: b.az, rise: rs.rise, set: rs.set, high: rs.high, img: 'skymap/messier/' + d[0] + '.webp', w: 60 - d[4] * 4 + b.alt / 5 }; })
       .filter(Boolean).sort((a, b) => b.w - a.w).slice(0, 3);
   }
   function detail(x) {
@@ -54,7 +55,7 @@
       const im = $('img', el); im.src = x.img; im.alt = x.n;
       const bs = $$('b', el); bs[0].textContent = x.n; $('small', el).textContent = x.sub;
       if (bs[1]) bs[1].textContent = T(x.rise); if (bs[2]) bs[2].textContent = T(x.high || x.t); if (bs[3]) bs[3].textContent = T(x.set);
-      const pos = [...el.children].find(c => c.tagName === 'SPAN' && /text-align:right/.test(c.getAttribute('style') || '')); if (pos) pos.textContent = `${S.dir(x.az)} · ${Math.round(x.alt)}°`;
+      const pos = [...el.children].find(c => c.tagName === 'SPAN' && /text-align:right/.test(c.getAttribute('style') || '')); if (pos) { const cl = x.score >= 60 ? '#3DD68C' : x.score >= 30 ? '#F2B544' : '#E6504D'; pos.innerHTML = `<i aria-label="Visibility score ${x.score}" style="display:inline-grid;place-items:center;min-width:32px;height:22px;border-radius:8px;font:700 12.5px 'League Spartan',Montserrat,sans-serif;background:${cl};color:#011124;margin-bottom:3px">${x.score}</i><br>${S.dir(x.az)} · ${Math.round(x.alt)}°`; }
       el.addEventListener('click', e => { e.preventDefault(); detail(x); });
       box.appendChild(el);
     });

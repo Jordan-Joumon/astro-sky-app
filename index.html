@@ -14,11 +14,20 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@500;600;700&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/boards.css">
-<link rel="stylesheet" href="css/app.css">
+<link rel="preload" as="image" href="assets/splash.webp" type="image/webp" fetchpriority="high">
+<link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="assets/start/1320x2868.jpg">
+<link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="assets/start/1290x2796.jpg">
+<link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="assets/start/1206x2622.jpg">
+<link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="assets/start/1179x2556.jpg">
+<link rel="apple-touch-startup-image" media="(device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="assets/start/1170x2532.jpg">
+<link rel="apple-touch-startup-image" media="(device-width:428px) and (device-height:926px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="assets/start/1284x2778.jpg">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="assets/start/1125x2436.jpg">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="assets/start/1242x2688.jpg">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="assets/start/828x1792.jpg">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:667px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="assets/start/750x1334.jpg">
 <style>
-#boot{position:fixed;inset:0;z-index:100000;background:#011124 url(assets/splash.jpg) center/cover no-repeat;background-image:image-set(url(assets/splash.webp) type("image/webp"),url(assets/splash.jpg) type("image/jpeg"));transition:opacity .45s ease;font-family:Montserrat,system-ui,sans-serif;color:#fff}
+html,body{margin:0;background:#011124}
+#boot{position:fixed;inset:0;z-index:100000;background:#011124 url(assets/splash.jpg) center/cover no-repeat;background-image:image-set(url(assets/splash.webp) type("image/webp"),url(assets/splash.jpg) type("image/jpeg")),url(data:image/webp;base64,UklGRrYAAABXRUJQVlA4IKoAAABQBgCdASobADAAPs1UoU2npKMiOrzIAPAZiWUAyFxpg3wmZYMX4ZFJBBlNZJTFoXYMe3ueCTJhmZVUAAD+9XBZAvmCrzfNMWFqJKlU1lqiHDCjkXKd1HQTxBvz+c8Q3kG+jU/+xBKrlJloxTGbBxDz1q9wgbaVd/v7K4zftSxW3ax7ZfsuOARm+rMdqx3NiQ5jGieE+klN/G6d7TB36yb7Ov7TcOzwqhAAAA==);transition:opacity .45s ease;font-family:Montserrat,system-ui,sans-serif;color:#fff}
 #boot.out{opacity:0;pointer-events:none}
 #boot .bt{position:absolute;left:50%;top:calc(76.5% - 8px);transform:translateX(-50%);width:min(264px,calc(100% - 64px));padding:9px 14px 11px;border-radius:16px;background:rgba(1,17,36,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-sizing:border-box}
 #boot .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -32,6 +41,9 @@ body.night #boot{filter:grayscale(1) sepia(1) saturate(6) hue-rotate(-42deg) bri
 </head>
 <body>
 <div id="boot" role="progressbar" aria-label="Loading Astro Sky App" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="bt"><div class="row"><span id="btS">Sky data…</span><b id="btP">0%</b></div><div class="tr"><i id="btB"></i></div></div></div>
+<link rel="stylesheet" href="css/boards.css">
+<link rel="stylesheet" href="css/app.css">
+<link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@500;600;700&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script>
 /* Loading screen: stays until the app, sky data, weather, community feed and Sky Map are loaded (each step gives up after 12 s, offline-safe) */
 (function () {
