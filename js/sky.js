@@ -185,12 +185,29 @@
     for (const b of ['Venus', 'Mars', 'Jupiter', 'Saturn']) run('Moon', b, 864e5 / 2, 3.5);
     return out;
   }
-  let evCache = null;
+  let evCache = null, evJob = null;
+  const evKey = (loc, now) => [new Date(now.getTime() + MUo).toISOString().slice(0, 10), loc.lat.toFixed(1), loc.lon.toFixed(1)].join('|');
+  // the 12-month list is worked out in a background worker, so taps never wait for it
+  function eventsReady(loc, now = new Date()) {
+    const key = evKey(loc, now); if (evCache && evCache.key === key) return Promise.resolve();
+    let saved = null; try { saved = JSON.parse(localStorage.getItem('astro.ev4')); } catch (e) {}
+    if (saved && saved.key === key) { events(loc, now, 1); return Promise.resolve(); }
+    if (evJob && evJob.key === key) return evJob.p;
+    const p = new Promise(ok => {
+      let w; const plain = () => { try { events(loc, now, 1); } catch (e) { console.error('events', e); } ok(); };
+      try { w = new Worker('js/events.worker.js'); } catch (e) { return plain(); }
+      const tm = setTimeout(() => { w.terminate(); plain(); }, 25000);
+      w.onmessage = m => { clearTimeout(tm); w.terminate(); if (!m.data) return plain(); evCache = { key, list: m.data }; try { localStorage.setItem('astro.ev4', JSON.stringify({ key, list: m.data })); } catch (e) {} ok(); };
+      w.onerror = () => { clearTimeout(tm); w.terminate(); plain(); };
+      w.postMessage({ loc: { n: loc.n, lat: loc.lat, lon: loc.lon, b: loc.b }, now: +now });
+    }).then(() => { evJob = null; });
+    evJob = { key, p }; return p;
+  }
   function events(loc, now = new Date(), count = 200) {
     const key = [new Date(now.getTime() + MUo).toISOString().slice(0, 10), loc.lat.toFixed(1), loc.lon.toFixed(1)].join('|');
     if (!evCache || evCache.key !== key) {
-      let list = null; try { const c = JSON.parse(localStorage.getItem('astro.ev3')); if (c && c.key === key) list = c.list.map(e => ({ ...e, date: new Date(e.date), from: e.from && new Date(e.from), to: e.to && new Date(e.to), best: e.best && new Date(e.best) })); } catch (e) {}
-      if (!list) { list = build(loc, now); try { localStorage.setItem('astro.ev3', JSON.stringify({ key, list })); } catch (e) {} }
+      let list = null; try { const c = JSON.parse(localStorage.getItem('astro.ev4')); if (c && c.key === key) list = c.list.map(e => ({ ...e, date: new Date(e.date), day: new Date(e.day), from: e.from && new Date(e.from), to: e.to && new Date(e.to), best: e.best && new Date(e.best) })); } catch (e) {}
+      if (!list) { list = build(loc, now); try { localStorage.setItem('astro.ev4', JSON.stringify({ key, list })); } catch (e) {} }
       evCache = { key, list };
     }
     return evCache.list.filter(e => (e.to || e.date) > now - 36e5).slice(0, count);
@@ -218,5 +235,5 @@
     }).filter(e => e && e.score >= MIN_SCORE).sort((a, b) => a.day - b.day || a.date - b.date);
   }
 
-  window.Sky = { A, TZ, PLACES, getLoc, setLoc, useGPS, nearest, night, weather, between, avg, score, label, clarity, seeing, dewRisk, coreNight, coreAt, events, eventNight, fmtT, fmtDay, fmtHead, fmtDate, dir, horiz, observer, nightStart, phaseName, BODIES };
+  window.Sky = { A, TZ, PLACES, getLoc, setLoc, useGPS, nearest, night, weather, between, avg, score, label, clarity, seeing, dewRisk, coreNight, coreAt, events, eventsReady, buildEvents: build, eventNight, fmtT, fmtDay, fmtHead, fmtDate, dir, horiz, observer, nightStart, phaseName, BODIES };
 })();

@@ -335,8 +335,9 @@
   // ---------- Events ----------
   // next highlight: the first good event (score 50+) of the next 60 days, meteors, eclipses and planets first
   const pickHi = (ev, now = new Date()) => ev.find(e => e.date - now < 60 * 864e5 && e.score >= 50 && ['meteor', 'lunar', 'solar', 'planet', 'conj'].includes(e.kind)) || ev.find(e => e.date - now < 60 * 864e5 && e.score >= 50) || ev[0];
-  C.Events = root => {
-    const loc = S.getLoc(), now = new Date(), ev = S.events(loc, now);
+  C.Events = async root => {
+    const loc = S.getLoc(), now = new Date(), t0 = 0; if (S.eventsReady) { root.classList.add('evl'); const n = document.createElement('p'); n.className = 'ev-wait'; n.style.cssText = 'position:absolute;left:0;right:0;top:190px'; n.textContent = 'Working out what you can see from here…'; root.appendChild(n); await S.eventsReady(loc, now); n.remove(); root.classList.remove('evl'); if (!root.isConnected) return; }
+    const ev = S.events(loc, now);
     const hi = pickHi(ev, now);
     if (hi) {
       txt(root, 'Geminids', hi.name);
@@ -348,7 +349,7 @@
       txt(root, '72', hi.score); txt(root, 'Good from Flic en Flac', (hi.score >= 60 ? 'Good' : hi.score >= 30 ? 'Fair' : 'Poor') + ' from ' + short(loc.n));
       const card = findText(root, 'NEXT HIGHLIGHT'); card && card.closest('div[style*="border-radius"]') && card.closest('div[style*="border-radius"]').addEventListener('click', () => go('EventDetail', { e: hi.id }));
     }
-    if (hi) { const cd = findText(root, 'NEXT HIGHLIGHT').closest('a'), im = cd && $('img', cd); if (im) { const pr = document.createElement('i'); pr.className = 'phv ' + bgOf(hi); pr.style.display = 'none'; root.appendChild(pr); const u = getComputedStyle(pr).getPropertyValue('--ev'); pr.remove(); if (u) { im.removeAttribute('src'); im.style.background = u + ' center/cover'; const m = u.match(/url\(["']?([^"')]+)/); if (m) { im.src = new URL(m[1], new URL('css/app.css', location.href)).href; im.style.background = ''; } } } }
+    if (hi) { const cd = findText(root, 'NEXT HIGHLIGHT').closest('a'), im = cd && $('img', cd); if (im) { const pr = document.createElement('i'); pr.className = 'phv ' + bgOf(hi); pr.style.display = 'none'; root.appendChild(pr); pr.remove(); im.src = 'assets/ev/' + bgOf(hi).slice(3) + '-s.webp'; im.style.opacity = '.95'; im.style.objectPosition = '70% 20%'; const sh = im.nextElementSibling; if (sh) sh.style.background = 'linear-gradient(180deg,rgba(1,17,36,.05),rgba(1,17,36,.5) 45%,rgba(1,17,36,.94))'; } }
     // list: one card per event, grouped by month, for the next 12 months
     const first = findText(root, 'New Moon'); const tpl = first && itemOf(first, root);
     if (tpl) {
@@ -358,7 +359,7 @@
         const m = S.fmtDate(e.day, { month: 'long', year: 'numeric' }); if (m !== mon) { mon = m; h += `<div class="ev-mon">${m}</div>`; }
         h += `<div class="ev-row ${bgOf(e)}" data-ev="${e.kind}" data-id="${e.id}" role="link" tabindex="0"><div class="ev-d"><small>${S.fmtDay(e.day)}</small><b>${S.fmtDate(e.day, { day: 'numeric' })}</b><small>${S.fmtDate(e.day, { month: 'short' })}</small></div>
           <div class="ev-t"><div class="ev-n"><span class="ai ai-${IC[e.kind]}" aria-hidden="true"></span><b>${e.name}</b></div><small>${T(e.from)} – ${T(e.to)}${e.kind === 'newmoon' ? '' : ` · best ${T(e.best)}`}</small><small class="ev-s">${evSub(e)}</small><small class="ev-w" hidden></small></div>
-          <span class="ev-sc" aria-label="Visibility score ${e.score} out of 100">${e.score}</span><button class="ev-b" aria-label="Remind me: ${e.name}"><span class="ai ai-notification" aria-hidden="true"></span></button></div>`;
+          <span class="ev-r"><span class="ev-sc" aria-label="Visibility score ${e.score} out of 100">${e.score}</span><button class="ev-b" aria-label="Remind me: ${e.name}"><span class="ai ai-notification" aria-hidden="true"></span></button></span></div>`;
       });
       list.innerHTML = h || '<p class="empty-note">No visible event in the next 12 months from here.</p>';
       list.onclick = ev2 => { const r = ev2.target.closest('.ev-row'); if (!r) return; const e = ev.find(x => x.id === r.dataset.id); if (ev2.target.closest('.ev-b')) { ev2.preventDefault(); remind(e); return; } go('EventDetail', { e: e.id }); };
@@ -368,11 +369,14 @@
         if (el) { el.hidden = false; el.textContent = `Weather: ${cc < 30 ? 'clear' : cc < 65 ? 'some cloud' : 'cloudy'}, ${cc}%`; } })).catch(() => {});
     }
   };
+  // Sky Map opened at the best moment, with the arrow on the event
+  const skyLink = e => 'skymap/?' + new URLSearchParams({ ev: 1, t: +e.best, n: e.name, ...(e.kind === 'meteor' ? { ra: e.ra, dec: e.dec } : { b: e.kind === 'solar' ? 'Sun' : e.body || 'Moon' }) });
   const bgOf = e => 'ev-' + (e.kind === 'fullmoon' && e.name === 'Supermoon' ? 'supermoon' : e.kind === 'planet' ? (/opposition/.test(e.name) ? 'opposition' : 'elongation') : e.kind === 'lunar' ? 'lunar-' + e.type : e.kind);
   const evSub = e => { const d = { N: 'north', S: 'south', E: 'east', W: 'west', NE: 'north-east', NW: 'north-west', SE: 'south-east', SW: 'south-west' }, look = d[['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(e.az / 45) % 8]] + `, ${e.alt}° high`;
     return e.kind === 'newmoon' ? 'Darkest sky of the month' : e.kind === 'meteor' ? `Up to ${Math.max(1, Math.round(e.zhr * Math.sin(e.alt * Math.PI / 180) * (e.moonF || 1)))} an hour · ${look}` : e.kind === 'solar' ? `${Math.round((e.obsc || 0) * 100)}% covered · solar filter needed` : e.kind === 'conj' ? `${e.sep < 1 ? 'Under 1' : e.sep.toFixed(1)}° apart · ${look}` : /Uranus/.test(e.name) ? `Binoculars · ${look}` : /Neptune/.test(e.name) ? `Telescope · ${look}` : look[0].toUpperCase() + look.slice(1); };
-  C.EventDetail = (root, q) => {
-    const loc = S.getLoc(), ev = S.events(loc, new Date()), e = ev.find(x => x.id === q.e) || pickHi(ev); if (!e) return;
+  C.EventDetail = async (root, q) => {
+    const loc = S.getLoc(); root.classList.add('evl'); await S.eventsReady(loc); root.classList.remove('evl'); if (!root.isConnected) return;
+    const ev = S.events(loc, new Date()), e = ev.find(x => x.id === q.e) || pickHi(ev); if (!e) return;
     txt(root, 'Geminids', e.name);
     txt(root, 'Meteor shower · Sun 13 → Mon 14 Dec', ({ meteor: 'Meteor shower', newmoon: 'Moon phase', fullmoon: 'Moon phase', lunar: 'Lunar eclipse', solar: 'Solar eclipse', planet: 'Planet', conj: 'Conjunction' })[e.kind] + ' · ' + S.fmtDate(e.day, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', ''));
     countUp($('[data-b="score"]', root), e.score);
@@ -386,7 +390,7 @@
     const rem = findText(root, 'Remind me'); onTap(rem, ev2 => { const tr = $('span[style*="width:46px;height:28px"]', rem.closest('div[style*="min-height"]') || root); if (!(tr && isOn(tr))) remind(e); });
     const cal = findText(root, 'Add to my calendar'); onTap(cal, ev2 => { ics(e); });
     const sh = findText(root, 'Share with friends'); onTap(sh, ev2 => { share(e.name + ' from Mauritius', 'Score ' + e.score + ' in Astro Sky App'); });
-    const sm = findText(root, 'Show the radiant in Sky Map'); onTap(sm, ev2 => { (window.openSkyMap || (u => location.href = u))('skymap/' + (e.body ? '?q=' + e.body : '')); });
+    const sm = findText(root, 'Show the radiant in Sky Map'); onTap(sm, ev2 => { (window.openSkyMap || (u => location.href = u))(skyLink(e)); }); if (e.kind === 'newmoon' && sm) { const a = sm.closest('a,button') || sm; a.style.display = 'none'; }
   };
   function remind(e) { if (window.Reminders) return Reminders.remindEvent ? Reminders.remindEvent(e) : Reminders.remind(e.name, e.date, 'Celestial event'); if ('Notification' in window && Notification.permission !== 'granted') Notification.requestPermission(); const r = store.get('reminders', []); r.push({ n: e.name, t: +e.date }); store.set('reminders', r); toast('We will remind you on the day'); }
   function ics(e) {

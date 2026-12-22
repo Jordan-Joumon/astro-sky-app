@@ -185,6 +185,7 @@
   // ---------- Events: filter chips and Notify me ----------
   const KIND = { Moon: ['newmoon', 'fullmoon', 'moon'], Meteors: ['meteor'], Eclipses: ['solar', 'lunar'], Comets: ['comet'], Planets: ['planet', 'conj'] };
   wrap('Events', async root => {
+    if (!root.isConnected) return;
     const loc = S.getLoc(), ev = S.events(loc, new Date());
     const chips = $$('button', root).filter(b => ['All', 'Moon', 'Meteors', 'Eclipses', 'Comets', 'Planets'].includes(b.textContent.trim()));
     const rows = () => $$('[data-ev]', root), hi = A.pickHi(ev);
@@ -228,6 +229,7 @@
   // ---------- Event detail: live chart and score breakdown for the event night ----------
   const evNight = (e, loc) => S.eventNight(e, loc);
   wrap('EventDetail', async (root, q) => {
+    if (!root.isConnected) return;
     const hd = $('.phv-meteor', root);
     const loc = S.getLoc(), ev = S.events(loc, new Date()), e = ev.find(x => x.id === q.e) || A.pickHi(ev); if (!e) return;
     if (hd) { hd.className = 'fin phv ' + A.bgOf(e); }
@@ -273,6 +275,7 @@
     try { const wx = await S.weather(loc), seg = S.between(wx, t0, new Date(t0.getTime() + 12 * 3600e3)); if (seg.length >= 4) { const cc = Math.round(S.avg(seg, 'cc')); wtxt = cc + '% cloud forecast'; wf = 1 - cc / 100; } } catch (er) {}
     setRow('Weather', wtxt, wf); txt(root, 'Weather', 'Weather (hint)');
     if (e.kind === 'solar') rows.forEach(r => { if (/^(Moonlight|Darkness|Your sky)/.test(r.textContent.trim())) r.style.display = 'none'; });
+    if (e.kind === 'newmoon') { const r = rows.find(x => /^Moon height/.test(x.textContent.trim())); if (r) r.style.display = 'none'; const t = svg && $$('text', svg).find(x => x.textContent === 'Below the horizon' || x.textContent === 'Low all night'); if (t) t.textContent = 'No Moon in the night sky'; }
     // meteor rate
     if (e.zhr) {
       const sinA = Math.sin(Math.max(0, top.alt) * Math.PI / 180), moonF = 1 - 0.6 * mf, here = e.zhr * sinA * moonF * (1 - (loc.b - 1) / 10), darkSite = e.zhr * sinA * moonF;
@@ -374,7 +377,7 @@
     <div class="sh-row">astronomy-engine<small>MIT licence · Don Cross</small></div><div class="sh-row">three.js<small>MIT licence · three.js authors</small></div>
     <div class="sh-row">Supabase JS<small>MIT licence · Supabase</small></div><div class="sh-row">Planet textures<small>CC BY 4.0 · Solar System Scope, based on NASA data</small></div>
     <div class="sh-row">Star catalogue<small>Yale Bright Star Catalogue · public domain</small></div><div class="sh-row">Weather<small>Open-Meteo · CC BY 4.0</small></div>
-    <div class="sh-row">Messier photos<small>NASA / ESA Hubble Messier Catalog · credits shown with each photo (ESA/Hubble images CC BY 4.0)</small></div><div class="sh-row">Constellation figures<small>Johan Meuris, from Stellarium · Free Art Licence 1.3 (resized and tinted)</small></div><div class="sh-row">Constellation lines<small>Stellarium · CC BY-SA 4.0</small></div><div class="sh-row">satellite.js<small>MIT licence · ISS orbits from CelesTrak</small></div><div class="sh-row">MapLibre GL JS<small>BSD 3-Clause · MapLibre contributors</small></div><div class="sh-row">Base maps<small>OpenFreeMap · © OpenMapTiles · data © OpenStreetMap contributors (ODbL)</small></div><div class="sh-row">Light pollution layer<small>Modelled by Astro Mauritius from NASA Black Marble 2016 night lights (public domain)</small></div>
+    <div class="sh-row">Messier photos<small>NSF NOIRLab and ESA/Hubble · CC BY 4.0 · cropped and resized · credit on each photo page</small></div><div class="sh-row">Event artwork<small>Moon and Milky Way: NASA Scientific Visualization Studio (LRO, Deep Star Maps 2020) · Solar eclipse: based on a photo by NASA/Carla Thomas, corona extended · Saturn: NASA, ESA, A. Simon (GSFC), M.H. Wong (UC Berkeley), CC BY 4.0, cut out, recoloured and placed on a new background · Stars: HYG Database, CC BY-SA 4.0 · NASA and ESA do not endorse this app</small></div><div class="sh-row">Constellation figures<small>Johan Meuris, from Stellarium · Free Art Licence 1.3 (resized and tinted)</small></div><div class="sh-row">Constellation lines<small>Stellarium · CC BY-SA 4.0</small></div><div class="sh-row">satellite.js<small>MIT licence · ISS orbits from CelesTrak</small></div><div class="sh-row">MapLibre GL JS<small>BSD 3-Clause · MapLibre contributors</small></div><div class="sh-row">Base maps<small>OpenFreeMap · © OpenMapTiles · data © OpenStreetMap contributors (ODbL)</small></div><div class="sh-row">Light pollution layer<small>Modelled by Astro Mauritius from NASA Black Marble 2016 night lights (public domain)</small></div>
     <div class="sh-row">Fonts<small>Montserrat and League Spartan · SIL Open Font Licence</small></div><button class="sh-btn" data-close>Close</button>`)); });
 
   // ---------- Thread: more options ----------
