@@ -5,6 +5,7 @@
   const A = window.App, S = window.Sky, { $, $$, txt, findText, textNodes, toast, sheet, closeSheet, go, store, C } = A;
   const tok = location.hash.match(/#((?:access_token|error|error_code|error_description)=.*)$/); // link opened from an email
   if (tok && location.hash.startsWith('#/')) history.replaceState(null, '', location.pathname + location.search + '#' + tok[1]);
+  const th = new URLSearchParams(location.search), hash = th.get('token_hash'), hType = th.get('type'); if (hash) history.replaceState(null, '', location.pathname + location.hash);
   const fromMail = tok ? Object.fromEntries(new URLSearchParams(tok[1])) : null;
   const keep = store.get('keep', true);
   const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, storage: keep ? localStorage : sessionStorage, storageKey: 'astro.auth' } });
@@ -13,7 +14,7 @@
 
   async function session() { const { data } = await sb.auth.getSession(); me = data.session ? data.session.user : null; return me; }
   async function profile(force) { if (!me) return null; if (myProfile && myProfile.id === me.id && !force) return myProfile; const { data } = await sb.rpc('my_profile').maybeSingle(); myProfile = data; return data; }
-  const PUB = 'id,full_name,username,region,bio,avatar_path,facebook_url,instagram_url,tiktok_url,show_region,created_at'; // what members may see of each other
+  const PUB = 'id,full_name,username,region,bio,avatar_path,cover_path,facebook_url,instagram_url,tiktok_url,show_region,created_at'; // what members may see of each other
   async function needAuth() { if (await session()) return true; location.replace('#/SignIn?next=' + encodeURIComponent(here())); return false; }
   const here = () => (location.hash.match(/^#\/(\w+(?:\?[\w=&%.-]*)?)$/) || [])[1] || 'Community';
   const goNext = (n, d) => { location.hash = '#/' + (/^\w+(\?[\w=&%.-]*)?$/.test(n || '') ? n : d); };
@@ -101,26 +102,37 @@
       const { data, error } = await sb.auth.signUp({ email: f.email.value.trim(), password: f.pw.value, options: { emailRedirectTo: location.origin + location.pathname,
         data: { full_name: f.name.value.trim(), phone: f.phone.value.trim(), newsletter: !!(nl && nl.on), terms_accepted: true, age_confirmed: true } } });
       b.dataset.busy = ''; b.style.opacity = '';
-      if (error) return toast(error.message);
+      if (error) return toast(/not authorized|sending|rate limit/i.test(error.message) ? 'We could not send the email right now. Please try again later.' : error.message);
       if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) { // email already registered: Supabase sends no new email
         return sheet(`<h3>You already have an account</h3><p><b>${esc(f.email.value)}</b> is already registered. Sign in, or reset your password if you forgot it.</p><button class="sh-btn" data-in>Sign in</button><button class="sh-row" data-rs>Send me a password reset link</button>`, c => {
           $('[data-in]', c).onclick = () => { closeSheet(); go('SignIn'); };
           $('[data-rs]', c).onclick = async () => { await sb.auth.resetPasswordForEmail(f.email.value.trim(), { redirectTo: location.origin + location.pathname }); closeSheet(); toast('Reset link sent. Check your inbox and spam folder.'); }; });
       }
       if (data.session) { me = data.user; await sb.from('profiles').update({ region: regionName }).eq('id', me.id); if (avatarFile) await uploadAvatar(avatarFile); toast('Welcome to the Astro community'); go('Community'); }
-      else { store.set('pendingRegion', regionName); sheet(`<h3>Check your email</h3><p>We sent a link to <b>${esc(f.email.value)}</b>. Open it on this phone to confirm your account, then sign in.</p><button class="sh-btn" data-close>OK</button>`); }
+      else { store.set('pendingRegion', regionName); sheet(`<h3>Check your email</h3><p>Astro Sky App sent an email to <b>${esc(f.email.value)}</b>. Open it on this phone and tap <b>Activate my account</b>. Not there? Check your spam folder.</p><button class="sh-btn" data-close>OK</button>`); }
     });
   };
   function pickRaw(cb, accept, capture) { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; if (capture) i.setAttribute('capture', capture); i.onchange = () => i.files[0] && cb(i.files[0]); i.click(); }
   function pickFile(cb, accept = 'image/*', opts = {}) {
     if (!/image/.test(accept)) return pickRaw(cb, accept);
     const keep = document.querySelector('#sheet.open, .sheet.open') ? null : null;
-    sheet(`<h3>${opts.title || 'Add a photo'}</h3><button class="sh-row" data-cam style="display:flex;align-items:center;gap:12px;width:100%"><span class="ai ai-camera" style="width:22px;height:22px;background:#F09D51"></span><span>Take a photo<small>Use the camera now</small></span></button><button class="sh-row" data-gal style="display:flex;align-items:center;gap:12px;width:100%"><span class="ai ai-add-photo" style="width:22px;height:22px;background:#F09D51"></span><span>Choose from gallery<small>Pick a photo already on this phone</small></span></button>`, c => {
+    sheet(`<h3>${opts.title || 'Add a photo'}</h3>${opts.extra || ''}<button class="sh-row" data-cam style="display:flex;align-items:center;gap:12px;width:100%"><span class="ai ai-camera" style="width:22px;height:22px;background:#F09D51"></span><span>Take a photo<small>Use the camera now</small></span></button><button class="sh-row" data-gal style="display:flex;align-items:center;gap:12px;width:100%"><span class="ai ai-add-photo" style="width:22px;height:22px;background:#F09D51"></span><span>Choose from gallery<small>Pick a photo already on this phone</small></span></button>`, c => {
       $('[data-cam]', c).onclick = () => { closeSheet(); pickRaw(cb, accept, opts.selfie ? 'user' : 'environment'); };
-      $('[data-gal]', c).onclick = () => { closeSheet(); pickRaw(cb, accept); };
+      $('[data-gal]', c).onclick = () => { closeSheet(); pickRaw(cb, accept); }; opts.bind && opts.bind(c);
     });
   }
   const limit = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+  async function putPhoto(bucket, file, max, tag) { // returns the stored path, or throws
+    const blob = await limit(shrink(file, max, .84), 20000), path = `${me.id}/${tag}-${Date.now()}.jpg`;
+    const { error } = await limit(sb.storage.from(bucket).upload(path, blob, { contentType: 'image/jpeg' }), 90000); if (error) throw error; return path;
+  }
+  const photoErr = e => /format/.test((e && e.message) || '') ? e.message : why(e);
+  async function setCover(file) {
+    const old = (await profile() || {}).cover_path; let path = null;
+    try { if (file) path = await putPhoto('avatars', file, 1280, 'cover'); const { error } = await sb.from('profiles').update({ cover_path: path }).eq('id', me.id); if (error) throw error; }
+    catch (e) { if (path) sb.storage.from('avatars').remove([path]); toast(photoErr(e)); return false; }
+    if (old) sb.storage.from('avatars').remove([old]); myProfile = null; return true;
+  }
   async function uploadAvatar(file) {
     try {
       const blob = await limit(shrink(file, 512, 0.82), 15000), path = `${me.id}/avatar-${Date.now()}.jpg`;
@@ -225,7 +237,7 @@
   const NOUN = { post: 'photo', comment: 'comment', thread: 'discussion', reply: 'reply' }, TBL = { post: 'posts', comment: 'comments', thread: 'forum_threads', reply: 'forum_replies' };
   async function removeItem(t) {
     const { data, error } = await sb.from(TBL[t.type]).delete().eq('id', t.id).select('id'); if (error || !data.length) { toast(why(error)); return false; }
-    if (t.type === 'post' && t.path) await sb.storage.from('posts').remove([t.path]); return true;
+    if (t.path) await sb.storage.from('posts').remove([t.path]); return true;
   }
   async function moreMenu(t) {
     const own = me && t.owner === me.id, p = own ? null : await profile(), admin = !!(p && p.is_admin), n = NOUN[t.type];
@@ -298,11 +310,11 @@
     stack(root, [capEl && capEl.closest('.fin'), shareBox, box], [16, 18]);
     if (q.c && send) send.focus({ preventScroll: true });
   };
-  function composer(root, sample, onSend) {
+  function composer(root, sample, onSend, extra) {
     const el = findText(root, sample); if (!el) return; const i = document.createElement('input'); i.placeholder = sample; i.maxLength = 1000; i.enterKeyHint = 'send'; i.setAttribute('aria-label', sample.replace('…', ''));
     Object.assign(i.style, { flex: '1', background: 'transparent', border: '0', outline: 'none', color: '#fff', font: 'inherit', fontSize: '14px', minWidth: '0', height: '44px' }); el.replaceWith(i);
     const send = $('[aria-label="Send"]', root); send.parentElement.classList.add('cmp'); let busy = false;
-    const go2 = async () => { const v = i.value.trim(); if (!v || busy) return; busy = true; send.style.opacity = '.5'; const e = await onSend(v); busy = false; send.style.opacity = ''; if (e) toast(why(e)); else i.value = ''; };
+    const go2 = async () => { const v = i.value.trim(); if ((!v && !(extra && extra())) || busy) return; busy = true; send.style.opacity = '.5'; const e = await onSend(v); busy = false; send.style.opacity = ''; if (e) toast(photoErr(e)); else i.value = ''; };
     send.addEventListener('click', e => { e.preventDefault(); go2(); }); i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go2(); } }); return i;
   }
   async function followBtn(b, uid, onChange) {
@@ -341,6 +353,10 @@
     const uid = q.u || me.id, own = uid === me.id; const { data: p, error } = await sb.from('profiles').select(PUB).eq('id', uid).maybeSingle();
     if (!p) return missing(root, error && error.code !== '22P02' ? 'Could not load the profile' : 'Member not found', error && error.code !== '22P02' ? why(error) : 'This account may have been deleted.');
     if (own) setTimeout(() => /^#\/Profile/.test(location.hash) && onboard(false), 700);
+    const cv = $('img', root); if (cv && p.cover_path) { cv.src = pub('avatars', p.cover_path); cv.alt = 'Cover photo'; }
+    if (own && cv) { const cb = document.createElement('button'); cb.setAttribute('aria-label', 'Change cover photo'); cb.className = 'fin'; cb.style.cssText = 'position:absolute;right:20px;top:108px;height:44px;padding:0;display:flex;align-items:center;color:#fff;font-size:12px;font-weight:600;z-index:2'; cb.innerHTML = '<span style="height:32px;padding:0 12px;border-radius:16px;background:rgba(1,17,36,.72);border:1px solid rgba(196,200,210,.2);display:flex;align-items:center;gap:6px"><span class="ai ai-camera" style="width:18px;height:18px;background:#F09D51"></span>Cover</span>';
+      cb.onclick = () => pickFile(async f => { toast('Uploading…'); if (await setCover(f)) { toast('Cover photo updated'); A.route(); } }, 'image/*', { title: 'Cover photo', extra: '<p>A wide photo works best.</p>' + (p.cover_path ? '<button class="sh-row" data-rm style="color:#C4C8D2">Remove my cover photo</button>' : ''), bind: c => { const r = $('[data-rm]', c); r && (r.onclick = async () => { closeSheet(); if (await setCover(null)) { toast('Cover photo removed'); A.route(); } }); } });
+      root.appendChild(cb); }
     avatar(findText(root, 'KL'), p); const h1 = txt(root, 'Kevin L.', p.full_name); if (h1) { h1.style.overflowWrap = 'anywhere'; h1.parentElement.style.flexWrap = 'wrap'; } txt(root, '@kevin.sky', p.username ? '@' + p.username : ''); txt(root, 'Rodrigues · Port Mathurin', region(p));
     const bio = txt(root, 'Night owl and wide-field shooter. Chasing the darkest skies of Rodrigues.', p.bio || ''); if (bio) { bio.style.overflowWrap = 'anywhere'; if (!p.bio) bio.style.display = 'none'; }
     const [{ data: ps }, { count: fol }, blocked] = await Promise.all([sb.from('post_stats').select('*').eq('user_id', uid).order('created_at', { ascending: false }).limit(300), sb.from('follows').select('follower_id', { count: 'exact', head: true }).eq('followee_id', uid), blockedIds()]);
@@ -402,16 +418,26 @@
         const who = people[t.user_id], set = (sample, v) => { const k = vals.indexOf(sample); if (k >= 0) tn[k].nodeValue = v; };
         if (t.pinned) { set('Guide', t.category || 'Guide'); set('2 d', ago(t.created_at)); set('Welcome to the Astro Forum: house rules', t.title); set('AM', initials(who && who.full_name)); set('Astro Mauritius', who ? who.full_name : 'Astro Mauritius'); set('12', t.reply_count); }
         else { set('Sightings', t.category || 'General'); set('15 min', ago(t.created_at)); set('Best dark spots in Rodrigues for the Milky Way?', t.title); const avEl = (tn[vals.indexOf('KL')] || {}).parentElement; set('Kevin L.', shortName(who && who.full_name)); set('23', t.reply_count); avEl && avatar(avEl, who); }
+        if (t.image_path) { const ci = $('.ai-comment', el); if (ci) { const k = document.createElement('span'); k.className = 'ai ai-camera'; k.setAttribute('aria-label', 'With a photo'); k.style.cssText = 'width:16px;height:16px;background:#8D93A1;margin-right:6px;flex:none'; ci.before(k); } }
         list.appendChild(el); });
       if (!shown.length) list.innerHTML = `<div class="empty-note">${te ? why(te) : query || cat !== 'All' ? 'No discussion matches.' : 'No discussion yet. Start one with the pencil button.'}</div>`;
     }
     draw(); A.fit && A.fit(root);
   };
   function newThread() {
-    sheet(`<h3>New discussion</h3><input class="sh-in" data-t placeholder="Title" maxlength="140"><select class="sh-in" data-c>${CATS.map(c => `<option>${c}</option>`).join('')}</select><textarea class="sh-in" data-b placeholder="Your question or story" maxlength="3000"></textarea><button class="sh-btn" data-go>Post discussion</button>`, c => {
-      $('[data-go]', c).onclick = async () => { const b = $('[data-go]', c), title = $('[data-t]', c).value.trim(); if (title.length < 6) return toast('Give it a longer title'); b.disabled = true; b.textContent = 'Posting…'; const { data, error } = await sb.from('forum_threads').insert({ user_id: me.id, title, body: $('[data-b]', c).value.trim(), category: $('[data-c]', c).value }).select('id').single(); if (error) { b.disabled = false; b.textContent = 'Post discussion'; return toast(why(error)); } closeSheet(); go('Thread', { id: data.id }); };
+    let file = null;
+    sheet(`<h3>New discussion</h3><input class="sh-in" data-t placeholder="Title" maxlength="140"><select class="sh-in" data-c>${CATS.map(c => `<option>${c}</option>`).join('')}</select><textarea class="sh-in" data-b placeholder="Your question or story" maxlength="3000"></textarea>
+      <small style="display:block;color:#8D93A1;margin-top:8px">Photo (optional)</small><div data-pick style="display:flex;gap:8px;margin:6px 0"><button class="sh-btn ghost" data-cam style="flex:1;margin:0">Take a photo</button><button class="sh-btn ghost" data-gal style="flex:1;margin:0">Upload</button></div>
+      <div data-prev style="margin:10px 0;border-radius:18px;overflow:hidden;display:none;position:relative"><img alt="Your photo" style="width:100%;max-height:240px;object-fit:cover;display:block"><button data-x aria-label="Remove the photo" style="position:absolute;right:8px;top:8px;width:44px;height:44px;border-radius:50%;background:rgba(1,17,36,.75);color:#fff;font-size:16px">✕</button></div>
+      <button class="sh-btn" data-go>Post discussion</button>`, c => {
+      const pv = $('[data-prev]', c), got = f => { file = f; pv.style.display = f ? 'block' : 'none'; $('[data-pick]', c).style.display = f ? 'none' : 'flex'; if (f) $('img', pv).src = URL.createObjectURL(f); };
+      $('[data-cam]', c).onclick = () => pickRaw(got, 'image/*', 'environment'); $('[data-gal]', c).onclick = () => pickRaw(got, 'image/*'); $('[data-x]', c).onclick = () => got(null);
+      $('[data-go]', c).onclick = async () => { const b = $('[data-go]', c), title = $('[data-t]', c).value.trim(); if (title.length < 6) return toast('Give it a longer title'); b.disabled = true; b.textContent = file ? 'Uploading…' : 'Posting…'; let path = null;
+        try { if (file) path = await putPhoto('posts', file, 1600, 'forum'); const { data, error } = await sb.from('forum_threads').insert({ user_id: me.id, title, body: $('[data-b]', c).value.trim(), category: $('[data-c]', c).value, image_path: path }).select('id').single(); if (error) throw error; closeSheet(); go('Thread', { id: data.id }); }
+        catch (e) { if (path) sb.storage.from('posts').remove([path]); b.disabled = false; b.textContent = 'Post discussion'; toast(photoErr(e)); } };
     });
   }
+  const forumPhoto = (path, alt) => { const b = document.createElement('button'); b.setAttribute('aria-label', 'Open photo'); b.style.cssText = 'display:block;width:100%;margin-top:10px;border-radius:16px;overflow:hidden;background:#000A16'; const im = document.createElement('img'); im.src = pub('posts', path); im.alt = alt; im.loading = 'lazy'; im.style.cssText = 'display:block;width:100%;max-height:300px;object-fit:cover'; b.appendChild(im); b.onclick = () => viewer(im.src, alt); return b; };
   C.Thread = async (root, q) => {
     if (!(await needAuth())) return;
     const { data: t, error } = await sb.from('thread_stats').select('*').eq('id', q.id || NIL).maybeSingle();
@@ -420,7 +446,7 @@
     const count = n => { const e = $('h1', root).nextElementSibling; if (e) e.textContent = `${t.category || 'General'} · ${plural(n, 'reply', 'replies')}`; }; count(t.reply_count);
     const rd = findText(root, 'RD'); avatar(rd, au); rd && (rd.style.cursor = 'pointer', rd.onclick = () => go('Profile', { u: t.user_id })); txt(root, 'Ravi D.', an); txt(root, '· Quatre Bornes · 2 h', `· ${region(au)} · ${ago(t.created_at)}`);
     const h2 = txt(root, 'Best dark spots in Rodrigues for the Milky Way?', t.title); if (h2) h2.style.overflowWrap = 'anywhere'; const bd = txt(root, 'Heading to Rodrigues in April with a tripod. Where would you go for the core, and when?', t.body || ''); if (bd) { bd.style.overflowWrap = 'anywhere'; bd.style.whiteSpace = 'pre-line'; }
-    const mb = document.createElement('button'); mb.setAttribute('aria-label', 'Discussion options'); mb.textContent = '···'; mb.style.cssText = 'width:40px;height:40px;flex:none;color:#8D93A1;font-size:18px'; mb.onclick = () => moreMenu({ type: 'thread', id: t.id, owner: t.user_id, name: an, title: t.title }); $('h1', root).parentElement.parentElement.appendChild(mb);
+    const mb = document.createElement('button'); mb.setAttribute('aria-label', 'Discussion options'); mb.textContent = '···'; mb.style.cssText = 'width:40px;height:40px;flex:none;color:#8D93A1;font-size:18px'; mb.onclick = () => moreMenu({ type: 'thread', id: t.id, owner: t.user_id, name: an, title: t.title, path: t.image_path }); if (t.image_path && (bd || h2)) { const f = forumPhoto(t.image_path, 'Photo by ' + an); f.style.marginTop = '12px'; (bd || h2).after(f); if (bd && !t.body) bd.style.display = 'none'; } $('h1', root).parentElement.parentElement.appendChild(mb);
     const first = findText(root, 'Graviers and Anse Bouteille are the darkest. Go after the Moon sets; the core is up by 01:00 in April.'), row = first && first.closest('div[style*="padding:14px 0"]'), box = row && row.parentElement; let inp = null;
     async function replies() {
       const [{ data: rs, error: re }, blocked] = await Promise.all([sb.from('forum_replies').select('*').eq('thread_id', t.id).order('created_at'), blockedIds()]);
@@ -430,16 +456,20 @@
       list.forEach((r, k) => { const el = row.cloneNode(true); if (k) el.style.borderTop = '1px solid rgba(196,200,210,.12)'; const w = pp[r.user_id], rn = shortName(w && w.full_name), av = $('span', el); avatar(av, w); av.style.cursor = 'pointer'; av.onclick = () => go('Profile', { u: r.user_id });
         const nameDiv = $('div[style*="font-weight:600"]', el); nameDiv.firstChild.nodeValue = rn + ' '; $('span', nameDiv).textContent = `· ${region(w)} · ${ago(r.created_at)}`;
         const best = [...nameDiv.parentElement.children].find(x => x.textContent.trim() === 'Best answer'); if (best) best.remove();
-        const pe = $('p', el); pe.textContent = r.body; pe.style.overflowWrap = 'anywhere'; const cnt = (hv || []).filter(h => h.reply_id === r.id); let n = cnt.length, on = cnt.some(h => h.user_id === me.id), busy = false; const hb = $('b', el), hs = hb.parentElement, ic = $('svg', hs);
+        const pe = $('p', el); pe.textContent = r.body; pe.style.overflowWrap = 'anywhere'; if (r.image_path) { const f = forumPhoto(r.image_path, 'Photo by ' + rn); f.style.margin = '8px 0 0 38px'; f.style.width = 'calc(100% - 38px)'; pe.after(f); if (!r.body) pe.style.display = 'none'; } const cnt = (hv || []).filter(h => h.reply_id === r.id); let n = cnt.length, on = cnt.some(h => h.user_id === me.id), busy = false; const hb = $('b', el), hs = hb.parentElement, ic = $('svg', hs);
         const paint = () => { hb.textContent = n; hs.style.color = on ? '#F09D51' : '#8D93A1'; if (ic) { ic.setAttribute('stroke', on ? '#F09D51' : '#8D93A1'); ic.style.transform = 'rotate(180deg)'; } hs.setAttribute('aria-pressed', on); }; paint(); hs.setAttribute('role', 'button'); hs.style.cursor = 'pointer'; hs.style.padding = '6px 0';
         hs.onclick = async () => { if (busy) return; busy = true; on = !on; n += on ? 1 : -1; paint(); const { error: e } = on ? await sb.from('reply_helpful').insert({ reply_id: r.id, user_id: me.id }) : await sb.from('reply_helpful').delete().eq('reply_id', r.id).eq('user_id', me.id); if (e && e.code !== '23505') { on = !on; n += on ? 1 : -1; paint(); toast(why(e)); } busy = false; };
         const rb = hs.nextElementSibling; if (rb) { rb.setAttribute('role', 'button'); rb.style.cursor = 'pointer'; rb.style.padding = '6px 0'; rb.onclick = () => { if (!inp) return; inp.value = '@' + rn.replace(/\.$/, '') + ' '; inp.focus(); }; }
-        $('[aria-label="More options"]', el).onclick = () => moreMenu({ type: 'reply', id: r.id, owner: r.user_id, name: rn });
+        $('[aria-label="More options"]', el).onclick = () => moreMenu({ type: 'reply', id: r.id, owner: r.user_id, name: rn, path: r.image_path });
         box.appendChild(el); });
       if (!list.length) box.innerHTML = '<div class="empty-note">No replies yet. Share your thinking below.</div>';
     }
     if (box) await replies();
-    inp = composer(root, 'Share your thinking…', async body => { const { error: e } = await sb.from('forum_replies').insert({ thread_id: t.id, user_id: me.id, body }); if (!e) { await replies(); box.lastElementChild.scrollIntoView({ block: 'center', behavior: 'smooth' }); } return e; });
+    let rf = null;
+    inp = composer(root, 'Share your thinking…', async body => { let path = null, e = null; try { if (rf) path = await putPhoto('posts', rf, 1600, 'forum'); ({ error: e } = await sb.from('forum_replies').insert({ thread_id: t.id, user_id: me.id, body, image_path: path })); } catch (er) { e = er; } if (e && path) sb.storage.from('posts').remove([path]); if (!e) { setRf(null); await replies(); box.lastElementChild.scrollIntoView({ block: 'center', behavior: 'smooth' }); } return e; }, () => !!rf);
+    const chip = document.createElement('div'); chip.className = 'cmp-photo'; chip.hidden = true; chip.innerHTML = '<img alt="Photo to send"><button aria-label="Remove the photo">✕</button>'; root.appendChild(chip);
+    const setRf = f => { rf = f; chip.hidden = !f; if (f) $('img', chip).src = URL.createObjectURL(f); }; $('button', chip).onclick = () => setRf(null);
+    if (inp) { const pb = document.createElement('button'); pb.setAttribute('aria-label', 'Add a photo to your reply'); pb.style.cssText = 'width:44px;height:44px;flex:none;display:grid;place-items:center;margin-right:-4px'; pb.innerHTML = '<span class="ai ai-camera" style="width:22px;height:22px;background:#C4C8D2"></span>'; pb.onclick = () => pickFile(setRf); inp.after(pb); }
     avatar(findText(root, 'JJ'), mp);
     stack(root, [h2 && h2.closest('.fin'), box], [18]);
   };
@@ -447,11 +477,23 @@
 
   // ---------- settings (Me) ----------
   const cleanUser = v => { v = (v || '').trim().replace(/^@/, ''); return !v ? null : /^[^@<>/]{3,30}$/.test(v) ? v : undefined; };
+  function connect(n, p) {
+    const f = n.toLowerCase() + '_url', cur = p[f], base = n === 'TikTok' ? 'tiktok.com/@' : n.toLowerCase() + '.com/', nameOf = u => decodeURIComponent(u.replace(/^https?:\/\/[^/]+\//, '').replace(/^@/, '').replace(/\/+$/, ''));
+    sheet(`<div style="display:flex;align-items:center;gap:12px;margin-bottom:8px"><span class="ai ai-${n.toLowerCase()}" style="width:32px;height:32px;background:#F09D51;flex:none"></span><h3 style="margin:0">${cur ? 'Your ' + n : 'Connect ' + n}</h3></div>
+      <p>Type your ${n} name. No link to copy.</p>
+      <label class="sh-in" style="display:flex;align-items:center;gap:1px;cursor:text"><span style="color:#8D93A1;font-size:13px;flex:none">${base}</span><input data-v aria-label="${n} name" value="${esc(cur ? nameOf(cur) : '')}" placeholder="yourname" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" style="flex:1;min-width:0;background:none;border:0;outline:none;color:#fff;font:inherit;height:44px"></label>
+      <button class="sh-btn ghost" data-see>Check it in ${n}</button><button class="sh-btn" data-ok>${cur ? 'Save' : 'Connect'}</button>${cur ? `<button class="sh-row" data-off style="justify-content:center;border:0;color:#C4C8D2">Disconnect ${n}</button>` : ''}`, c => {
+      const val = () => { const u = netUrl(f, $('[data-v]', c).value); if (!u) toast(u === null ? 'Type your ' + n + ' name first' : 'That does not look like a ' + n + ' name'); return u; };
+      const save = async (u, msg) => { const { error } = await sb.from('profiles').update({ [f]: u }).eq('id', me.id); if (error) return toast(why(error)); closeSheet(); toast(msg); A.route(); };
+      $('[data-see]', c).onclick = () => { const u = val(); if (u) window.open(u, '_blank', 'noopener'); };
+      $('[data-ok]', c).onclick = () => { const u = val(); if (u) save(u, n + ' added to your profile'); };
+      const off = $('[data-off]', c); off && (off.onclick = () => save(null, n + ' removed from your profile')); });
+  }
   C.Settings = async root => {
     if (!(await needAuth())) return;
     const p = await profile(true); if (!p) return missing(root, 'Could not load your account', why());
     txt(root, 'Sent to inquiry@astromauritius.com', 'Sent to hello@astromauritius.com');
-    ['facebook_url', 'instagram_url', 'tiktok_url'].forEach((f, i) => { const el = findText(root, ['Facebook', 'Instagram', 'TikTok'][i]), r = el && el.closest('a,button,div[style*="min-height"]'), v = r && textNodes(r).filter(n => n.nodeValue.trim() && n.nodeValue.trim() !== ['Facebook', 'Instagram', 'TikTok'][i]).pop(); if (!v) return; const u = p[f]; v.nodeValue = u ? '@' + decodeURIComponent(u.replace(/^https?:\/\/[^/]+\//, '').replace(/^@/, '').replace(/[/?].*$/, '')).slice(0, 18) : 'Add'; v.parentElement.style.color = u ? '#C4C8D2' : '#F09D51'; });
+    ['facebook_url', 'instagram_url', 'tiktok_url'].forEach((f, i) => { const el = findText(root, ['Facebook', 'Instagram', 'TikTok'][i]), r = el && el.closest('a,button,div[style*="min-height"]'), v = r && textNodes(r).filter(n => n.nodeValue.trim() && n.nodeValue.trim() !== ['Facebook', 'Instagram', 'TikTok'][i]).pop(); if (!v) return; const u = p[f]; v.nodeValue = u ? '@' + decodeURIComponent(u.replace(/^https?:\/\/[^/]+\//, '').replace(/^@/, '').replace(/[/?].*$/, '')).slice(0, 18) : 'Connect'; v.parentElement.style.color = u ? '#C4C8D2' : '#F09D51'; });
     avatar(findText(root, 'AR'), p); txt(root, 'Anaïs Rivière', p.full_name, 'all'); txt(root, '@anais.sky · Black River', (p.username ? '@' + p.username + ' · ' : '') + region(p));
     txt(root, 'Black River', p.region || 'Add');
     txt(root, 'anais.r@email.com · ', me.email + ' · ');
@@ -462,8 +504,7 @@
         sheet(`<h3>${label}</h3>${opts.area ? `<textarea class="sh-in" data-v maxlength="300">${esc(p[field] || '')}</textarea>` : `<input class="sh-in" data-v value="${esc(p[field] || '')}" placeholder="${opts.ph || ''}">`}<button class="sh-btn" data-ok>Save</button>`, c => { $('[data-ok]', c).onclick = async () => { let v = $('[data-v]', c).value.trim(); if (NET[field]) { v = netUrl(field, v); if (v === undefined) return toast('Enter your ' + label + ' name or its link'); } const { error } = await sb.from('profiles').update({ [field]: v || null }).eq('id', me.id); closeSheet(); toast(error ? why(error) : 'Saved'); A.route(); }; }); }); };
     // name and username together
     const fnEl = findText(root, 'Full name'), fnRow = fnEl && fnEl.closest('a,button,div[style*="min-height"]'); if (fnRow) { fnRow.style.cursor = 'pointer'; fnRow.addEventListener('click', e => { e.preventDefault(); sheet(`<h3>Name and username</h3><small style="color:#8D93A1">Full name</small><input class="sh-in" data-v maxlength="80" value="${esc(p.full_name)}"><small style="color:#8D93A1">Username</small><input class="sh-in" data-u maxlength="30" value="${esc(p.username || '')}" placeholder="kevin.sky"><button class="sh-btn" data-ok>Save</button>`, c => { $('[data-ok]', c).onclick = async () => { const v = $('[data-v]', c).value.trim(), u = cleanUser($('[data-u]', c).value); if (!v) return toast('Enter your name'); if (u === undefined) return toast('Username: 3 to 30 characters, no @ or /'); const { error } = await sb.from('profiles').update({ full_name: v, username: u }).eq('id', me.id); if (error) return toast(error.code === '23505' ? 'That username is taken' : why(error)); closeSheet(); toast('Saved'); A.route(); }; }); }); }
-    edit('Biography', 'bio', { area: true }); edit('Facebook', 'facebook_url', { ph: 'https://facebook.com/…' }); edit('TikTok', 'tiktok_url', { ph: 'https://tiktok.com/@…' });
-    const ig = findText(root, 'Instagram', 0); ig && edit('Instagram', 'instagram_url', { ph: 'https://instagram.com/…' });
+    edit('Biography', 'bio', { area: true }); ['Facebook', 'Instagram', 'TikTok'].forEach(n => { const el = findText(root, n), row = el && el.closest('a,button,div[style*="min-height"]'); if (row) { row.style.cursor = 'pointer'; row.setAttribute('role', 'button'); row.addEventListener('click', e => { e.preventDefault(); connect(n, p); }); } });
     const reg = findText(root, 'Region'); const rr = reg && reg.closest('a,button,div[style*="min-height"]'); rr && rr.addEventListener('click', e => { e.preventDefault(); sheet(`<h3>Region</h3>${S.PLACES.map((x, i) => `<button class="sh-row" data-i="${i}">${x.n}</button>`).join('')}`, c => $$('[data-i]', c).forEach(b => b.onclick = async () => { const { error } = await sb.from('profiles').update({ region: S.PLACES[+b.dataset.i].n }).eq('id', me.id); closeSheet(); toast(error ? why(error) : 'Saved'); A.route(); })); });
     // newsletter switch reflects the profile
     const nl = checkbox(root, 'Astro Mauritius Newsletter'); if (nl) { if (nl.on !== !!p.newsletter) paintBox(nl, !!p.newsletter); nl.row.style.cursor = 'pointer'; nl.row.setAttribute('role', 'checkbox'); nl.row.setAttribute('aria-checked', !!p.newsletter); let busy = false;
@@ -580,6 +621,10 @@
   sb.auth.onAuthStateChange((ev, s) => { me = s ? s.user : null; setTimeout(async () => { // after the callback: a query inside it would wait for itself
     if (ev === 'PASSWORD_RECOVERY') setTimeout(() => sheet(`<h3>Choose a new password</h3><input type="password" data-pw placeholder="New password (8+ characters)" style="width:100%;padding:12px;border-radius:12px;border:1px solid rgba(196,200,210,.2);background:#071830;color:#fff;font:inherit;margin:8px 0"><button class="sh-btn" data-ok>Save password</button>`, c => {
       $('[data-ok]', c).onclick = async () => { const v = $('[data-pw]', c).value; if (v.length < 8) return toast('8 characters minimum'); const { error } = await sb.auth.updateUser({ password: v }); if (error) return toast(error.message); closeSheet(); toast('Password updated. You are signed in.'); go('Community'); }; }), 400); if (me && ev === 'SIGNED_IN') { const r = store.get('pendingRegion', null); if (r) { await sb.from('profiles').update({ region: r }).eq('id', me.id); store.set('pendingRegion', null); myProfile = null; } if (fromMail && fromMail.type === 'signup' && !fromMail.done) { fromMail.done = 1; toast('Email confirmed. Welcome!'); location.replace('#/Profile'); } } }, 0); });
+  if (hash && ['email', 'recovery', 'email_change'].includes(hType)) setTimeout(async () => { // link from the Astro Sky App email
+    const { error } = await sb.auth.verifyOtp({ token_hash: hash, type: hType }); if (error) { location.replace('#/SignIn'); return toast(/fetch|network/i.test(error.message) ? 'No connection. Open the link again.' : 'This link has expired or was already used. Sign in, or ask for a new one.'); }
+    if (hType === 'recovery') return; await session(); toast(hType === 'email' ? 'Your account is active. Welcome!' : 'Email address updated'); location.replace(hType === 'email' ? '#/Profile' : '#/Settings');
+  }, 0);
   if (fromMail && (fromMail.error || fromMail.error_code)) setTimeout(() => { location.replace('#/SignIn'); toast('This link has expired or was already used. Sign in, or ask for a new one.'); }, 600);
   async function latest(n = 2) {
     const [{ data: ps }, { count: reports }] = await Promise.all([

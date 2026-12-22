@@ -53,3 +53,7 @@ iframe.full{position:fixed;inset:0;width:100%;height:100%;border:0;background:#0
 .pview button{position:absolute;right:16px;top:calc(16px + env(safe-area-inset-top));width:44px;height:44px;border-radius:50%;background:rgba(1,17,36,.7);color:#fff;font-size:18px}
 body.night .pview{filter:grayscale(1) sepia(1) saturate(6) hue-rotate(-42deg) brightness(.62) contrast(1.05)}
 article,.scr .empty-note,.scr .fin>.sh-btn{pointer-events:auto}
+.cmp-photo{position:fixed;left:max(20px,calc(50% - 220px));bottom:calc(76px + env(safe-area-inset-bottom));z-index:30;padding:6px;border-radius:18px;background:#091A30;border:1px solid rgba(196,200,210,.2)}
+.cmp-photo[hidden]{display:none}.cmp-photo img{display:block;width:84px;height:84px;object-fit:cover;border-radius:13px}
+.cmp-photo button{position:absolute;right:-14px;top:-14px;width:44px;height:44px;display:grid;place-items:center;color:#fff;font-size:13px}.cmp-photo button::before{content:'';position:absolute;inset:9px;border-radius:50%;background:#0F2747;border:1px solid rgba(240,157,81,.5);z-index:-1}
+.sh-row[data-cam] small,.sh-row[data-gal] small{display:block;margin:2px 0 0;white-space:normal}
