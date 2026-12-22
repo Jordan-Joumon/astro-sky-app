@@ -78,6 +78,6 @@
   }
   async function badge(root) {
     const b = $('[aria-label="Notifications"] [data-badge]', root); if (!b) return;
-    const n = window.Notifs ? await Notifs.count() : 0; b.textContent = n > 9 ? '9+' : n; b.style.display = n ? '' : 'none';
+    const n = window.Notifs ? await Notifs.count() : 0; b.textContent = n > 9 ? '9+' : n; b.style.display = n ? 'grid' : 'none';
   }
 })();

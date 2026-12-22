@@ -152,14 +152,13 @@
     }); }
     // three time cards
     const cards = $$('button', root).filter(b => /^(\d\d:\d\d)\s*(Rising low|Diagonal|Overhead arch)$/.test(b.textContent.replace(/\s+/g, ' ').trim()));
-    let night = c; if (!(night.best.alt > 8)) { for (let k = 1; k < 240; k++) { const c2 = S.coreNight(loc, new Date(base.getTime() + k * 864e5)); if (c2.best.alt > 20) { night = c2; break; } } }
-    const nightLabel = night === c ? '' : ' on ' + S.fmtDate(night.best.t, { day: 'numeric', month: 'short' });
+    const night = (root._mw && root._mw.night) || c;
     const up = night.samples.filter(s => s.alt > 8 && (!night.nt.darkS || (s.t >= new Date(night.nt.darkS.getTime() - 3600e3) && s.t <= new Date(night.nt.darkE.getTime() + 3600e3))));
     const imgs = {}; cards.forEach(b => { const lab = b.textContent.match(/(Rising low|Diagonal|Overhead arch)/)[1]; imgs[lab] = $('img', b) && $('img', b).getAttribute('src'); });
     let picks = [];
     if (up.length >= 3) picks = [up[0], night.best.t ? night.best : up[Math.floor(up.length / 2)], up[up.length - 1]];
     else if (up.length) picks = up;
-    const altEl = findText(root, c.best.alt > 5 ? Math.round(c.best.alt) + '°' : 'below'), dirEl = findText(root, c.best.alt > 5 ? S.dir(c.best.az) : '–');
+const mw = root._mw;
     cards.forEach((b, i) => {
       const p = picks[i], tm = b.querySelector('span span span') || textNodes(b)[0].parentElement, lab = textNodes(b)[1];
       if (!p) { b.style.opacity = '.35'; b.disabled = true; return; }
@@ -167,8 +166,7 @@
       const im = $('img', b); if (im && imgs[shape(p.alt)]) im.src = imgs[shape(p.alt)];
       tap(b, () => {
         cards.forEach(x => { const f = $('span', x); if (f) { f.style.outline = x === b ? '2px solid #F09D51' : '1px solid rgba(196,200,210,.14)'; f.style.outlineOffset = x === b ? '2px' : '0'; } const t0 = textNodes(x)[0]; t0 && (t0.parentElement.style.color = x === b ? '#F09D51' : '#FFFFFF'); });
-        if (night === c) { if (altEl) altEl.textContent = Math.round(p.alt) + '°'; if (dirEl) dirEl.textContent = S.dir(p.az); }
-        toast(`${T(p.t)}${nightLabel}: core ${Math.round(p.alt)}° high, towards ${S.dir(p.az)}`);
+        if (mw) mw.set(+p.t);
       });
     });
     // photo settings
@@ -209,8 +207,7 @@
         chips2.push(m.illum < 0.05 || m.upFrac === 0 ? 'No Moon' : inN(m.set) ? 'Moon sets ' + T(m.set) : inN(m.rise) ? 'Moon rises ' + T(m.rise) : 'Moon up all night'); }
       if (chipsBox) { const tpl = chipsBox.firstElementChild; chipsBox.innerHTML = ''; chips2.forEach(c => { const x = tpl.cloneNode(true); x.textContent = c; chipsBox.appendChild(x); }); }
       const live = textNodes(root).find(t => /^Live · GPS/.test(t.nodeValue.trim()));
-      if (live) { const wn = n.body ? n.what : 'radiant'; live.nodeValue = n.top.alt > 0 ? `Live · GPS · ${wn} ${Math.round(n.top.alt)}° at ${T(n.top.d)}` : `Live · GPS · ${wn} below the horizon`; }
-      if (hi.kind !== 'meteor') { const pk = textNodes(root).find(t => /^Peak /.test(t.nodeValue.trim())); pk && (pk.nodeValue = pk.nodeValue.replace('Peak ', 'Best ')); }
+      if (live) { const wn = n.body ? n.what : 'radiant'; live.nodeValue = n.top.alt > 0 ? `${loc.src === 'gps' ? 'Live · GPS' : 'Live'} · ${wn} ${Math.round(n.top.alt)}° at ${T(n.top.d)}` : `${loc.src === 'gps' ? 'Live · GPS' : 'Live'} · ${wn} below the horizon`; }
       const sw = $$('span[style*="width:46px;height:28px"]', root)[0];
       if (sw) { A.setSwitch(sw, !!Reminders.all().find(r => r.name === hi.name && Math.abs(r.t - hi.best) < 2 * 864e5)); sw.addEventListener('sw', ev2 => { if (ev2.detail) remindEvent(hi); else forget(hi.name); }); }
       if (hi.kind !== 'meteor') { const st = $$('svg', root).find(s => s.getAttribute('viewBox') === '0 0 328 120'); st && (st.style.display = 'none'); }

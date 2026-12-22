@@ -114,11 +114,16 @@
   const isOn = tr => /F09D51|240, 157, 81/.test(tr.style.background);
   function setSwitch(tr, on) { tr.style.background = on ? '#F09D51' : 'rgba(196,200,210,.18)'; const k = tr.firstElementChild; if (k) { k.style.left = on ? '' : '3px'; k.style.right = on ? '3px' : ''; k.style.background = on ? '#FFFFFF' : '#C4C8D2'; } }
 
+  const REG = [['West', ['Flic en Flac', 'Tamarin', 'Black River', 'Case Noyale', 'Albion', 'Pointe aux Sables', 'Port Louis']], ['South', ['Le Morne', 'Chamarel', 'Bel Ombre', 'Souillac', 'Rivière des Anguilles', 'Plaine Champagne', 'Grand Bassin', 'Plaine Magnien', 'Mahébourg', 'Blue Bay']],
+    ['East', ['Belle Mare', "Trou d'Eau Douce", 'Poste de Flacq']], ['North', ['Grand Baie', 'Pereybère', 'Cap Malheureux', 'Goodlands', 'Triolet']], ['Centre', ['Curepipe', 'Vacoas', 'Quatre Bornes', 'Rose Hill', 'Moka']], ['Rodrigues', null]];
   function placePicker() {
     const loc = S.getLoc();
     sheet(`<h3>Your observing place</h3><p>Sky times, weather and light pollution follow this place.</p>
       <button class="sh-btn" data-gps>Use my location (GPS)</button>
-      <div style="margin-top:12px">${S.PLACES.map((p, i) => `<button class="sh-row" data-i="${i}">${p.n}<small>Bortle ${p.b}${p.n === loc.n ? ' · selected' : ''}</small></button>`).join('')}</div>`, c => {
+      <input class="sh-in" data-q type="search" placeholder="Search a place" aria-label="Search a place" style="margin-top:12px">
+      <div>${REG.map(([r, names]) => `<div data-g><div style="font-size:11px;font-weight:600;letter-spacing:.08em;color:#F09D51;margin:14px 0 2px">${r.toUpperCase()}</div>${S.PLACES.map((p, i) => (names ? names.includes(p.n) : /Rodrigues/.test(p.n)) ? `<button class="sh-row" data-i="${i}">${short(p.n)}<small>Bortle ${p.b}${p.n === loc.n ? ' · selected' : ''}</small></button>` : '').join('')}</div>`).join('')}<p data-none hidden style="margin-top:14px">No place with that name. Pick the nearest one, or use GPS.</p></div>`, c => {
+      const plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), q = $('[data-q]', c);
+      q.oninput = () => { const v = plain(q.value.trim()); let any = false; $$('[data-g]', c).forEach(g => { let n = 0; $$('[data-i]', g).forEach(b => { const p = S.PLACES[+b.dataset.i], ok = !v || plain(p.n).includes(v); b.style.display = ok ? '' : 'none'; if (ok) n++; }); g.style.display = n ? '' : 'none'; if (n) any = true; }); $('[data-none]', c).hidden = any; };
       $('[data-gps]', c).onclick = async () => { try { const v = await S.useGPS(); toast('Location: ' + v.n); closeSheet(); route(); } catch (e) { toast('Location is off. Allow it in your phone settings.'); } };
       $$('[data-i]', c).forEach(b => b.onclick = () => { const p = S.PLACES[+b.dataset.i]; S.setLoc({ ...p, src: 'pick' }); closeSheet(); route(); });
     });
@@ -316,19 +321,26 @@
 
   // ---------- Milky Way ----------
   C.MilkyWay = (root, q = {}) => {
-    const loc = S.getLoc(), now = q.d ? new Date(q.d + 'T18:00:00+04:00') : new Date(), c = S.coreNight(loc, now), T = S.fmtT;
-    const up = c.best.alt > 5;
-    txt(root, '01:00', up ? T(c.best.t) : '–', 0);
-    txt(root, '46°', up ? Math.round(c.best.alt) + '°' : 'below');
-    txt(root, 'ESE', up ? S.dir(c.best.az) : '–', 0); txt(root, '111°', up ? Math.round(c.best.az) + '°' : '');
-    txt(root, '0%', Math.round(c.nt.moon.illum * 100) + '%');
-    txt(root, 'Perfect night · 100%', up ? 'Core up tonight' : 'Core down tonight');
+    const loc = S.getLoc(), now = q.d ? new Date(q.d + 'T18:00:00+04:00') : new Date(), c = S.coreNight(loc, now), T = S.fmtT, H = 3600e3;
+    let up = c.best.alt > 5, n = c;
+    if (!up) for (let k = 1; k < 300; k++) { const c2 = S.coreNight(loc, new Date(now.getTime() + k * 864e5)); if (c2.best.alt > 20) { n = c2; break; } } // next night with the core in a dark sky
+    txt(root, 'Perfect night · 100%', up ? 'Core up tonight' : 'Core down tonight'); if (q.d) txt(root, up ? 'Core up tonight' : 'Core down tonight', up ? 'Core up this night' : 'Core down this night');
     txt(root, 'Fri 17 Apr', S.fmtDate(now, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', ''));
-    if (!up) { // when does the core return to a dark sky?
-      let back = null; for (let k = 3; k < 240 && !back; k += 3) { const d = new Date(now.getTime() + k * 864e5), c2 = S.coreNight(loc, d); if (c2.best.alt > 20) back = c2; }
-      const core = findText(root, 'CORE AT'); core && (core.textContent = 'CORE BACK FROM');
-      if (back) { txt(root, '–', S.fmtDate(back.best.t, { day: 'numeric', month: 'short' }), 0); txt(root, 'below', Math.round(back.best.alt) + '°'); txt(root, '–', S.dir(back.best.az), 0); }
-    }
+    const head = findText(root, 'CORE AT'), tEl = findText(root, '01:00'), hEl = findText(root, '46°'), dEl = findText(root, 'ESE'), aEl = findText(root, '111°'), mEl = findText(root, '0%'), mLab = mEl && mEl.nextElementSibling, fEl = findText(root, 'Facing ESE');
+    const track = tEl.closest('.fin').querySelector('div[style*="height:30px"]'), bar = track.children[1], thumb = track.children[2];
+    const t19 = Date.parse(new Date(n.nt.sunset.getTime() + 4 * H).toISOString().slice(0, 10) + 'T19:00:00+04:00'), span = 10 * H;
+    const good = n.samples.filter(s => s.alt > 8 && n.nt.darkS && s.t >= n.nt.darkS && s.t <= n.nt.darkE), pc = t => Math.max(0, Math.min(100, (t - t19) / span * 100));
+    if (good.length) { bar.style.left = pc(+good[0].t) + '%'; bar.style.width = Math.max(1, pc(+good[good.length - 1].t) - pc(+good[0].t)) + '%'; } else bar.style.display = 'none';
+    function set(t) {
+      t = Math.max(t19, Math.min(t19 + span, Math.round(t / 3e5) * 3e5)); const d = new Date(t), k = S.coreAt(d, n.nt.obs), m = S.horiz('Moon', d, n.nt.obs), on = k.alt > 0;
+      head.textContent = (up ? 'CORE ON ' : 'CORE BACK · ') + S.fmtDate(d, { day: 'numeric', month: 'short' }).toUpperCase(); tEl.textContent = T(d); hEl.textContent = on ? Math.round(k.alt) + '°' : 'Below'; dEl.textContent = on ? S.dir(k.az) : '–'; aEl.textContent = on ? Math.round(k.az) + '°' : 'horizon';
+      mEl.textContent = Math.round(S.A.Illumination('Moon', d).phase_fraction * 100) + '%'; if (mLab) mLab.textContent = m.alt > 0 ? 'Moon, up' : 'Moon, down'; if (fEl) fEl.textContent = on ? 'Facing ' + S.dir(k.az) : 'Core below the horizon';
+      thumb.style.left = pc(t) + '%'; thumb.style.background = on ? '#FFFFFF' : '#8D93A1'; track.setAttribute('aria-valuenow', t); track.setAttribute('aria-valuetext', `${T(d)}, ${on ? 'core ' + Math.round(k.alt) + ' degrees high' : 'core below the horizon'}`); track._t = t; }
+    track.setAttribute('role', 'slider'); track.setAttribute('aria-label', 'Time of night'); track.setAttribute('aria-valuemin', t19); track.setAttribute('aria-valuemax', t19 + span); track.tabIndex = 0; track.style.cssText += ';cursor:pointer;touch-action:pan-y;height:44px;margin:7px 0 -7px'; [0, 1].forEach(i => track.children[i].style.top = '20px'); thumb.style.top = '10px';
+    const at = e => { const r = track.getBoundingClientRect(); set(t19 + (e.clientX - r.left) / r.width * span); };
+    track.onpointerdown = e => { try { track.setPointerCapture(e.pointerId); } catch (er) {} track._on = 1; at(e); }; track.onpointermove = e => track._on && at(e); track.onpointerup = track.onpointercancel = () => { track._on = 0; };
+    track.onkeydown = e => { const s = { ArrowRight: 9e5, ArrowUp: 9e5, ArrowLeft: -9e5, ArrowDown: -9e5 }[e.key]; if (s) { e.preventDefault(); set(track._t + s); } };
+    set(+n.best.t || t19 + 6 * H); root._mw = { set, night: n };
     const open = findText(root, 'Open in Sky Map'); onTap(open, e => { (window.openSkyMap ? openSkyMap('skymap/?q=Sagittarius') : location.href = 'skymap/?q=Sagittarius'); });
   };
 
@@ -341,8 +353,8 @@
     const hi = pickHi(ev, now);
     if (hi) {
       txt(root, 'Geminids', hi.name);
-      txt(root, 'Peak night Sun 13 → Mon 14 Dec', 'Peak ' + S.fmtDate(hi.day, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', ''));
-      { const dk = d => new Date(d.getTime() + 4 * 3600e3).toISOString().slice(0, 10), dd = Math.round((Date.parse(dk(hi.day)) - Date.parse(dk(now))) / 864e5);
+      txt(root, 'Peak night Sun 13 → Mon 14 Dec', nightOf(hi));
+      { const dk = d => new Date(d.getTime() + 4 * 3600e3).toISOString().slice(0, 10), dd = Math.round((Date.parse(dk(evDay(hi))) - Date.parse(dk(now))) / 864e5);
         const num = $('[data-b="days"]', root), lab = num && num.parentElement.nextElementSibling;
         if (dd <= 0) { bind(root, 'days', 'Tonight'); num.parentElement.style.fontSize = '20px'; if (lab) lab.textContent = 'peak'; }
         else { bind(root, 'days', dd); if (lab) lab.textContent = dd === 1 ? 'day' : 'days'; } }
@@ -355,10 +367,10 @@
     if (tpl) {
       const list = tpl.parentElement, T = S.fmtT, IC = { newmoon: 'new-moon', fullmoon: 'full-moon', meteor: 'shooting', lunar: 'lunar-eclipse', solar: 'solar-eclipse', planet: 'explore', conj: 'celestial-event' };
       let mon = '', h = '';
-      ev.forEach(e => {
-        const m = S.fmtDate(e.day, { month: 'long', year: 'numeric' }); if (m !== mon) { mon = m; h += `<div class="ev-mon">${m}</div>`; }
-        h += `<div class="ev-row ${bgOf(e)}" data-ev="${e.kind}" data-id="${e.id}" role="link" tabindex="0"><div class="ev-d"><small>${S.fmtDay(e.day)}</small><b>${S.fmtDate(e.day, { day: 'numeric' })}</b><small>${S.fmtDate(e.day, { month: 'short' })}</small></div>
-          <div class="ev-t"><div class="ev-n"><span class="ai ai-${IC[e.kind]}" aria-hidden="true"></span><b>${e.name}</b></div><small>${T(e.from)} – ${T(e.to)}${e.kind === 'newmoon' ? '' : ` · best ${T(e.best)}`}</small><small class="ev-s">${evSub(e)}</small><small class="ev-w" hidden></small></div>
+      [...ev].sort((x, y) => x.from - y.from).forEach(e => {
+        const ed = evDay(e), m = S.fmtDate(ed, { month: 'long', year: 'numeric' }); if (m !== mon) { mon = m; h += `<div class="ev-mon">${m}</div>`; }
+        h += `<div class="ev-row ${bgOf(e)}" data-ev="${e.kind}" data-id="${e.id}" role="link" tabindex="0"><div class="ev-d"><small>${S.fmtDay(ed)}</small><b>${S.fmtDate(ed, { day: 'numeric' })}</b><small>${S.fmtDate(ed, { month: 'short' })}</small></div>
+          <div class="ev-t"><div class="ev-n"><span class="ai ai-${IC[e.kind]}" aria-hidden="true"></span><b>${e.name}</b></div><small>${T(e.from)} – ${T(e.to)}${e.kind === 'newmoon' ? '' : ` · best ${T(e.best)}`}</small>${late(e) ? `<small class="ev-s">${nightOf(e)}</small>` : ''}<small class="ev-s">${evSub(e)}</small><small class="ev-w" hidden></small></div>
           <span class="ev-r"><span class="ev-sc" aria-label="Visibility score ${e.score} out of 100">${e.score}</span><button class="ev-b" aria-label="Remind me: ${e.name}"><span class="ai ai-notification" aria-hidden="true"></span></button></span></div>`;
       });
       list.innerHTML = h || '<p class="empty-note">No visible event in the next 12 months from here.</p>';
@@ -372,13 +384,18 @@
   // Sky Map opened at the best moment, with the arrow on the event
   const skyLink = e => 'skymap/?' + new URLSearchParams({ ev: 1, t: +e.best, n: e.name, ...(e.kind === 'meteor' ? { ra: e.ra, dec: e.dec } : { b: e.kind === 'solar' ? 'Sun' : e.body || 'Moon' }) });
   const bgOf = e => 'ev-' + (e.kind === 'fullmoon' && e.name === 'Supermoon' ? 'supermoon' : e.kind === 'planet' ? (/opposition/.test(e.name) ? 'opposition' : 'elongation') : e.kind === 'lunar' ? 'lunar-' + e.type : e.kind);
+  const dm = (d, y) => S.fmtDate(d, { weekday: 'short', day: 'numeric', ...(y ? { month: 'short' } : {}) }).replace(',', '');
+  const lh = d => new Date(+d + 4 * 3600e3).getUTCHours(), late = e => lh(e.from) < 12; // the whole window is after midnight
+  const evDay = e => late(e) ? new Date(e.from) : new Date(e.day);
+  const nightOf = e => { const a = new Date(late(e) ? +e.from - 12 * 3600e3 : +e.from), b = new Date(+a + 864e5); return `Night of ${dm(a, S.fmtDate(a, { month: 'short' }) !== S.fmtDate(b, { month: 'short' }))} to ${dm(b, 1)}`; };
   const evSub = e => { const d = { N: 'north', S: 'south', E: 'east', W: 'west', NE: 'north-east', NW: 'north-west', SE: 'south-east', SW: 'south-west' }, look = d[['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(e.az / 45) % 8]] + `, ${e.alt}° high`;
     return e.kind === 'newmoon' ? 'Darkest sky of the month' : e.kind === 'meteor' ? `Up to ${Math.max(1, Math.round(e.zhr * Math.sin(e.alt * Math.PI / 180) * (e.moonF || 1)))} an hour · ${look}` : e.kind === 'solar' ? `${Math.round((e.obsc || 0) * 100)}% covered · solar filter needed` : e.kind === 'conj' ? `${e.sep < 1 ? 'Under 1' : e.sep.toFixed(1)}° apart · ${look}` : /Uranus/.test(e.name) ? `Binoculars · ${look}` : /Neptune/.test(e.name) ? `Telescope · ${look}` : look[0].toUpperCase() + look.slice(1); };
   C.EventDetail = async (root, q) => {
     const loc = S.getLoc(); root.classList.add('evl'); await S.eventsReady(loc); root.classList.remove('evl'); if (!root.isConnected) return;
     const ev = S.events(loc, new Date()), e = ev.find(x => x.id === q.e) || pickHi(ev); if (!e) return;
     txt(root, 'Geminids', e.name);
-    txt(root, 'Meteor shower · Sun 13 → Mon 14 Dec', ({ meteor: 'Meteor shower', newmoon: 'Moon phase', fullmoon: 'Moon phase', lunar: 'Lunar eclipse', solar: 'Solar eclipse', planet: 'Planet', conj: 'Conjunction' })[e.kind] + ' · ' + S.fmtDate(e.day, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', ''));
+    txt(root, 'Meteor shower · Sun 13 → Mon 14 Dec', ({ meteor: 'Meteor shower', newmoon: 'Moon phase', fullmoon: 'Moon phase', lunar: 'Lunar eclipse', solar: 'Solar eclipse', planet: 'Planet', conj: 'Conjunction' })[e.kind] + ' · ' + nightOf(e));
+    txt(root, 'Live · recalculated for your GPS', 'Live · calculated for ' + (loc.src === 'gps' ? 'your GPS position' : short(loc.n)));
     countUp($('[data-b="score"]', root), e.score);
     txt(root, 'Good from Flic en Flac', (e.score >= 60 ? 'Good' : e.score >= 30 ? 'Fair' : 'Poor') + ' from ' + short(loc.n));
     txt(root, 'Bortle 5 · Flic en Flac', `Bortle ${loc.b} · ${short(loc.n)}`);
@@ -394,7 +411,7 @@
   };
   function remind(e) { if (window.Reminders) return Reminders.remindEvent ? Reminders.remindEvent(e) : Reminders.remind(e.name, e.date, 'Celestial event'); if ('Notification' in window && Notification.permission !== 'granted') Notification.requestPermission(); const r = store.get('reminders', []); r.push({ n: e.name, t: +e.date }); store.set('reminders', r); toast('We will remind you on the day'); }
   function ics(e) {
-    const d = new Date(e.date), z = x => x.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+    const d = new Date(e.best || e.date), z = x => x.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
     const body = `BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//Astro Mauritius//Astro Sky App//EN\nBEGIN:VEVENT\nUID:${+d}@astromauritius.com\nDTSTAMP:${z(new Date())}\nDTSTART:${z(new Date(+d - 3600e3))}\nDTEND:${z(new Date(+d + 3600e3))}\nSUMMARY:${e.name} · Astro Sky App\nEND:VEVENT\nEND:VCALENDAR`;
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'text/calendar' })); a.download = e.name.replace(/\W+/g, '-') + '.ics'; a.click();
   }

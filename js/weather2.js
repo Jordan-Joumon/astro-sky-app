@@ -152,7 +152,7 @@
     const leg = A.findText(root, 'Best hours'); const legRow = leg && leg.closest('div');
     if (legRow && !legRow.dataset.live) {
       legRow.dataset.live = 1; legRow.style.alignItems = 'center'; legRow.style.gap = '10px';
-      legRow.innerHTML = [[GREEN, 'Good'], [ORANGE, 'Fair'], [RED, 'Poor']].map(([c, t]) => `<span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${c};margin-right:5px"></i>${t}</span>`).join('') + '<span>Longer bar = clearer sky</span>';
+      legRow.innerHTML = [[GREEN, 'Good'], [ORANGE, 'Fair'], [RED, 'Poor']].map(([c, t]) => `<span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${c};margin-right:5px"></i>${t}</span>`).join('') + '<span>Ring = tonight, by hour</span>';
       legRow.appendChild(infoBtn('Best'));
     }
 
