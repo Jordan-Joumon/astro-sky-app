@@ -3,14 +3,41 @@
   const SB_URL = 'https://qvslfxbmoldfvrxurpeo.supabase.co';
   const SB_KEY = 'sb_publishable_rKLwiEaiIYW8KhdMeeea8Q_WrqYM8P9';
   const A = window.App, S = window.Sky, { $, $$, txt, findText, textNodes, toast, sheet, closeSheet, go, store, C } = A;
+  const tok = location.hash.match(/#((?:access_token|error|error_code|error_description)=.*)$/); // link opened from an email
+  if (tok && location.hash.startsWith('#/')) history.replaceState(null, '', location.pathname + location.search + '#' + tok[1]);
+  const fromMail = tok ? Object.fromEntries(new URLSearchParams(tok[1])) : null;
   const keep = store.get('keep', true);
   const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, storage: keep ? localStorage : sessionStorage, storageKey: 'astro.auth' } });
   const pub = (bucket, path) => path ? `${SB_URL}/storage/v1/object/public/${bucket}/${path}` : null;
   let me = null, myProfile = null;
 
   async function session() { const { data } = await sb.auth.getSession(); me = data.session ? data.session.user : null; return me; }
-  async function profile(force) { if (!me) return null; if (myProfile && !force) return myProfile; const { data } = await sb.from('profiles').select('*').eq('id', me.id).maybeSingle(); myProfile = data; return data; }
-  async function needAuth() { if (await session()) return true; go('SignIn', { next: (location.hash.match(/^#\/(\w+)/) || [])[1] || 'Community' }); return false; }
+  async function profile(force) { if (!me) return null; if (myProfile && myProfile.id === me.id && !force) return myProfile; const { data } = await sb.rpc('my_profile').maybeSingle(); myProfile = data; return data; }
+  const PUB = 'id,full_name,username,region,bio,avatar_path,facebook_url,instagram_url,tiktok_url,show_region,created_at'; // what members may see of each other
+  async function needAuth() { if (await session()) return true; location.replace('#/SignIn?next=' + encodeURIComponent(here())); return false; }
+  const here = () => (location.hash.match(/^#\/(\w+(?:\?[\w=&%.-]*)?)$/) || [])[1] || 'Community';
+  const goNext = (n, d) => { location.hash = '#/' + (/^\w+(\?[\w=&%.-]*)?$/.test(n || '') ? n : d); };
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many || one + 's'}`;
+  const why = e => !navigator.onLine || /fetch|network|timeout/i.test((e && e.message) || '') ? 'No connection. Try again.' : 'That did not work. Try again.';
+  // keep the design samples hidden until the real content is in place, and show a clear note when there is none
+  function missing(root, title, text) {
+    const sd = $('[aria-label="Send"]', root); sd && sd.parentElement.remove(); $$('.fin', root).forEach(e => e.remove());
+    const d = document.createElement('div'); d.style.cssText = 'position:absolute;left:20px;right:20px;top:200px;text-align:center';
+    d.innerHTML = `<div style="font:600 20px 'League Spartan',sans-serif">${esc(title)}</div><p style="color:#C4C8D2;font-size:13px;line-height:1.5;margin:8px 0 14px">${esc(text)}</p><button class="sh-btn" style="max-width:220px;margin:0 auto">Try again</button>`;
+    $('button', d).onclick = () => A.route(); root.appendChild(d);
+  }
+  // place blocks one under the other, whatever the length of the text
+  function stack(root, els, gaps) {
+    els = els.filter(Boolean); const lay = () => { if (!root.isConnected) return; for (let i = 1; i < els.length; i++) { const p = els[i - 1]; els[i].style.top = p.offsetTop + p.offsetHeight + (gaps[i - 1] == null ? 16 : gaps[i - 1]) + 'px'; } A.fit && A.fit(root); };
+    lay(); if (window.ResizeObserver) { const ro = new ResizeObserver(() => root.isConnected ? lay() : ro.disconnect()); els.forEach(e => ro.observe(e)); }
+  }
+  // Facebook, Instagram and TikTok: accept a link or a name, keep only a safe https link of that network
+  const NET = { facebook_url: ['facebook.com', /(^|\.)(facebook|fb)\.com$/i, ''], instagram_url: ['instagram.com', /(^|\.)instagram\.com$/i, ''], tiktok_url: ['tiktok.com', /(^|\.)tiktok\.com$/i, '@'] };
+  function netUrl(field, v) {
+    v = (v || '').trim(); if (!v) return null; const [host, ok, at] = NET[field];
+    if (/^@?[\w.-]+$/.test(v) && !/\.com$/i.test(v)) return `https://www.${host}/${at}${v.replace(/^@/, '')}`;
+    try { const u = new URL(/^https?:\/\//i.test(v) ? v : 'https://' + v); if (!ok.test(u.hostname)) return undefined; u.protocol = 'https:'; return u.href; } catch (e) { return undefined; }
+  }
   const initials = n => (n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
   const shortName = n => { const p = (n || 'Member').trim().split(/\s+/); return p.length > 1 ? p[0] + ' ' + p[p.length - 1][0] + '.' : p[0]; };
   const ago = d => { const m = Math.max(1, Math.round((Date.now() - new Date(d)) / 60e3)); return m < 60 ? m + ' min' : m < 1440 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' d'; };
@@ -22,7 +49,7 @@
 
   // ---------- images: shrink before upload (max 2048 px JPEG) ----------
   function shrink(file, max = 2048, q = 0.85) {
-    return new Promise((res, rej) => { const im = new Image(); im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); c.toBlob(b => b ? res(b) : rej(new Error('image')), 'image/jpeg', q); URL.revokeObjectURL(im.src); }; im.onerror = rej; im.src = URL.createObjectURL(file); });
+    return new Promise((res, rej) => { const im = new Image(); im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); c.toBlob(b => b ? res(b) : rej(new Error('image')), 'image/jpeg', q); URL.revokeObjectURL(im.src); }; im.onerror = () => rej(new Error('This photo format cannot be opened. Choose a JPG or PNG.')); im.src = URL.createObjectURL(file); });
   }
 
   // ---------- sign in / sign up ----------
@@ -30,24 +57,29 @@
     const el = findText(root, sample); if (!el) return null;
     const i = document.createElement('input'); i.type = type; i.name = name; i.placeholder = sample.startsWith('•') ? 'Your password' : sample; if (auto) i.autocomplete = auto;
     Object.assign(i.style, { background: 'transparent', border: '0', outline: 'none', color: '#fff', font: 'inherit', width: '100%', padding: '0', margin: '0' });
-    el.replaceWith(i); return i;
+    el.replaceWith(i);
+    if (type === 'password') { const box = i.closest('label,div[style*="border"]'), eye = box && $$('svg', box).pop(); if (eye && $$('svg,.ai', box).length > 1) { const w = document.createElement('button'); w.type = 'button'; w.setAttribute('aria-label', 'Show password'); w.style.cssText = 'width:44px;height:44px;margin:-10px -10px -10px 0;flex:none;display:grid;place-items:center'; eye.replaceWith(w); w.appendChild(eye); w.onclick = e => { e.preventDefault(); const sh = i.type === 'password'; i.type = sh ? 'text' : 'password'; eye.setAttribute('stroke', sh ? '#F09D51' : '#8D93A1'); w.setAttribute('aria-label', sh ? 'Hide password' : 'Show password'); }; } }
+    return i;
   }
   function checkbox(root, label) { const el = findText(root, label); const row = el && el.closest('label,div,button'); const box = row && row.querySelector('span[style*="width:22px;height:22px"]'); return box ? { box, row, get on() { return /F09D51/.test(box.getAttribute('style')); } } : null; }
   function toggleBox(cb) { if (!cb) return; cb.row.style.cursor = 'pointer'; cb.row.addEventListener('click', e => { if (e.target.closest('a')) return; e.preventDefault(); const on = !cb.on; cb.box.setAttribute('style', on ? 'width:22px;height:22px;border-radius:7px;background:#F09D51;display:grid;place-items:center;flex:none' : 'width:22px;height:22px;border-radius:7px;border:1.5px solid #8D93A1;flex:none;box-sizing:border-box'); cb.box.innerHTML = on ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#011124" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : ''; }); }
 
   C.SignIn = async (root, q) => {
-    if (await session()) { go(q.next || 'Community'); return; }
+    if (await session()) { goNext(q.next, 'Community'); return; }
     const email = makeInput(root, 'Email', 'anais.r@email.com', 'email', 'email', 'email'), pw = makeInput(root, 'Password', '••••••••••', 'password', 'password', 'current-password');
     const keepCb = checkbox(root, 'Keep me signed in'); toggleBox(keepCb);
     const fp = findText(root, 'Forgot password?');
-    fp && fp.closest('a,button').addEventListener('click', async e => { e.preventDefault(); if (!email.value) return toast('Enter your email first'); await sb.auth.resetPasswordForEmail(email.value, { redirectTo: location.origin + location.pathname }); toast('Check your email to reset your password'); });
+    fp && fp.closest('a,button').addEventListener('click', async e => { e.preventDefault(); if (!email.value) return toast('Enter your email first'); const { error } = await sb.auth.resetPasswordForEmail(email.value.trim(), { redirectTo: location.origin + location.pathname }); toast(error ? (error.status === 429 ? 'Please wait a minute, then try again' : why(error)) : 'Check your email to reset your password'); });
+    pw && pw.addEventListener('keydown', e => { if (e.key === 'Enter') b && b.click(); });
     const btn = findText(root, 'Sign in'); const b = btn && btn.closest('a,button');
     b && b.addEventListener('click', async e => {
       e.preventDefault(); if (!email.value || !pw.value) return toast('Enter your email and password');
       store.set('keep', keepCb ? keepCb.on : true);
-      const { error } = await sb.auth.signInWithPassword({ email: email.value.trim(), password: pw.value });
-      if (error) return toast(/confirm/i.test(error.message) ? 'Please confirm your email first' : 'Wrong email or password');
-      await session(); toast('Welcome back'); go(q.next || 'Profile');
+      if (b.dataset.busy) return; b.dataset.busy = 1; b.style.opacity = '.6';
+      const { error } = await sb.auth.signInWithPassword({ email: email.value.trim(), password: pw.value }); b.dataset.busy = ''; b.style.opacity = '';
+      if (error && /confirm/i.test(error.message)) return sheet(`<h3>Confirm your email first</h3><p>Open the link we sent to <b>${esc(email.value.trim())}</b>, then sign in. Check your spam folder too.</p><button class="sh-btn" data-re>Send the link again</button><button class="sh-btn ghost" data-close>Close</button>`, c => { $('[data-re]', c).onclick = async () => { const r = await sb.auth.resend({ type: 'signup', email: email.value.trim(), options: { emailRedirectTo: location.origin + location.pathname } }); closeSheet(); toast(r.error ? 'Please wait a minute, then try again' : 'Link sent. Check your inbox'); }; });
+      if (error) return toast(error.status === 400 || /credential/i.test(error.message) ? 'Wrong email or password' : why(error));
+      await session(); toast('Welcome back'); goNext(q.next, 'Community');
     });
   };
   C.SignUp = async root => {
@@ -63,14 +95,16 @@
       e.preventDefault();
       if (!f.name.value.trim() || !f.email.value.trim() || f.pw.value.length < 8) return toast('Name, email and a password of 8+ characters are needed');
       if (!terms || !terms.on) return toast('Please accept the Terms of use and Privacy policy');
+      if (b.dataset.busy) return; b.dataset.busy = 1; b.style.opacity = '.6';
       store.set('keep', keepCb ? keepCb.on : true);
-      const { data, error } = await sb.auth.signUp({ email: f.email.value.trim(), password: f.pw.value, options: { emailRedirectTo: location.origin + location.pathname + '#/Profile',
+      const { data, error } = await sb.auth.signUp({ email: f.email.value.trim(), password: f.pw.value, options: { emailRedirectTo: location.origin + location.pathname,
         data: { full_name: f.name.value.trim(), phone: f.phone.value.trim(), newsletter: !!(nl && nl.on), terms_accepted: true, age_confirmed: true } } });
+      b.dataset.busy = ''; b.style.opacity = '';
       if (error) return toast(error.message);
       if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) { // email already registered: Supabase sends no new email
         return sheet(`<h3>You already have an account</h3><p><b>${esc(f.email.value)}</b> is already registered. Sign in, or reset your password if you forgot it.</p><button class="sh-btn" data-in>Sign in</button><button class="sh-row" data-rs>Send me a password reset link</button>`, c => {
           $('[data-in]', c).onclick = () => { closeSheet(); go('SignIn'); };
-          $('[data-rs]', c).onclick = async () => { await sb.auth.resetPasswordForEmail(f.email.value.trim(), { redirectTo: location.origin + location.pathname + '#/SignIn' }); closeSheet(); toast('Reset link sent. Check your inbox and spam folder.'); }; });
+          $('[data-rs]', c).onclick = async () => { await sb.auth.resetPasswordForEmail(f.email.value.trim(), { redirectTo: location.origin + location.pathname }); closeSheet(); toast('Reset link sent. Check your inbox and spam folder.'); }; });
       }
       if (data.session) { me = data.user; await sb.from('profiles').update({ region: regionName }).eq('id', me.id); if (avatarFile) await uploadAvatar(avatarFile); toast('Welcome to the Astro community'); go('Community'); }
       else { store.set('pendingRegion', regionName); sheet(`<h3>Check your email</h3><p>We sent a link to <b>${esc(f.email.value)}</b>. Open it on this phone to confirm your account, then sign in.</p><button class="sh-btn" data-close>OK</button>`); }
@@ -99,12 +133,16 @@
   function guestCard(root, holder) {
     holder.innerHTML = `<div style="border-radius:22px;background:rgba(196,200,210,.05);border:1px solid rgba(196,200,210,.14);padding:22px 18px;text-align:center"><div style="font:600 20px 'League Spartan',sans-serif">Join the <span style="color:#F09D51">Astro</span> <span style="color:#C4C8D2">community</span></div><p style="color:#C4C8D2;font-size:13px;line-height:1.5;margin:8px 0 14px">Share your night-sky photos, enter the monthly contest and talk astronomy with stargazers in Mauritius and Rodrigues.</p><a href="#/SignIn" class="sh-btn" style="text-decoration:none">Sign in</a><a href="#/SignUp" class="sh-btn ghost" style="text-decoration:none">Create an account</a></div>`;
   }
+  let contest = null;
   async function contestBanner(root) {
-    const { data } = await sb.from('contests').select('*').lte('month', new Date().toISOString().slice(0, 10)).order('month', { ascending: false }).limit(1);
-    const c = data && data[0]; if (!c) return null;
-    txt(root, 'The Moon', c.theme, 'all'); A.bind(root, 'days', Math.max(0, Math.ceil((new Date(c.ends_at) - Date.now()) / 864e5)));
+    const now = new Date().toISOString();
+    const { data } = await sb.from('contests').select('*').lte('month', new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10)).gt('ends_at', now).order('month', { ascending: false }).limit(1);
+    const c = contest = (data && data[0]) || null; const card = $('a.fin[href="#/Contest"]', root);
+    if (!c) { if (card) { txt(root, 'DECEMBER CONTEST', 'MONTHLY CONTEST'); txt(root, 'The Moon', 'Next theme coming soon'); const e = findText(root, '· 64 entries'); if (e) e.style.display = 'none'; } return null; }
+    txt(root, 'The Moon', c.theme, 'all'); const left = new Date(c.ends_at) - Date.now(), dd = Math.ceil(left / 864e5); A.bind(root, 'days', dd); if (dd === 1) txt(root, 'days', 'day');
     const mname = S.fmtDate(new Date(c.month + 'T12:00:00+04:00'), { month: 'long' }).toUpperCase(); txt(root, 'DECEMBER CONTEST', mname + ' CONTEST'); txt(root, 'DECEMBER CHALLENGE', mname + ' CHALLENGE');
-    if (me) { const { count } = await sb.from('posts').select('id', { count: 'exact', head: true }).eq('contest_entry', true).gte('created_at', c.month); txt(root, '· 64 entries', `· ${count || 0} entries`); txt(root, '64 entries · one photo per member', `${count || 0} entries · one photo per member`); }
+    let n = null; if (me) n = (await sb.from('posts').select('id', { count: 'exact', head: true }).eq('contest_entry', true).gte('created_at', c.month + 'T00:00:00+04:00')).count;
+    txt(root, '· 64 entries', n == null ? ' ' : '· ' + plural(n, 'entry', 'entries')); txt(root, '64 entries · one photo per member', (n == null ? '' : plural(n, 'entry', 'entries') + ' · ') + 'one photo per member');
     return c;
   }
   C.Community = async root => {
@@ -112,117 +150,170 @@
     const tpl = $('article', root).cloneNode(true); feed.innerHTML = '';
     await session(); await contestBanner(root);
     const fab = $('[aria-label="Post a photo"]', root); fab && fab.addEventListener('click', e => { e.preventDefault(); newPost(); });
-    $('[aria-label="Notifications"]', root) && $('[aria-label="Notifications"]', root).addEventListener('click', e => { e.preventDefault(); toast('No new notifications'); });
     if (!me) return guestCard(root, feed);
-    feed.innerHTML = '<div class="empty-note">Loading…</div>';
-    const [{ data: posts }, blocked] = await Promise.all([sb.from('post_stats').select('*').order('created_at', { ascending: false }).limit(40), blockedIds()]);
-    const list = (posts || []).filter(p => !blocked.has(p.user_id));
-    const people = await profilesOf(list.map(p => p.user_id));
-    const { data: mine } = await sb.from('likes').select('post_id').eq('user_id', me.id).in('post_id', list.map(p => p.id).concat(['00000000-0000-0000-0000-000000000000']));
-    const liked = new Set((mine || []).map(l => l.post_id));
-    feed.innerHTML = list.length ? '' : '<div class="empty-note">No photos yet. Be the first to share your sky with the + button.</div>';
-    // the feed grows with its content
-    root.style.height = 'auto'; root.style.minHeight = '100dvh'; feed.style.position = 'relative'; feed.style.top = '0'; feed.style.paddingTop = '226px'; feed.style.paddingBottom = '110px'; feed.style.left = '0'; feed.style.right = '0'; feed.style.margin = '0 20px';
-    list.forEach(p => feed.appendChild(postCard(tpl, p, people[p.user_id], liked.has(p.id))));
+    const PAGE = 20, blocked = await blockedIds();
+    root.style.height = 'auto'; root.style.minHeight = '100dvh'; feed.style.position = 'relative'; feed.style.top = '0'; feed.style.paddingTop = '226px'; feed.style.paddingBottom = '110px'; feed.style.left = '0'; feed.style.right = '0'; feed.style.margin = '0 20px'; feed.style.pointerEvents = 'none'; // its top padding lies over the bell, tabs and contest card // the feed grows with its content
+    async function more(before) {
+      let r = sb.from('post_stats').select('*').order('created_at', { ascending: false }).limit(PAGE); if (before) r = r.lt('created_at', before);
+      const { data: posts, error } = await r;
+      if (error) { if (!before) feed.innerHTML = `<div class="empty-note">${why(error)}<button class="sh-btn ghost" data-again style="margin-top:14px">Try again</button></div>`; else toast(why(error)); const a = $('[data-again]', feed); if (a) a.onclick = () => A.route(); return; }
+      const list = posts.filter(p => !blocked.has(p.user_id));
+      const [people, { data: mine }] = await Promise.all([profilesOf(list.map(p => p.user_id)), sb.from('likes').select('post_id').eq('user_id', me.id).in('post_id', list.map(p => p.id).concat([NIL]))]);
+      const liked = new Set((mine || []).map(l => l.post_id));
+      list.forEach(p => feed.appendChild(postCard(tpl, p, people[p.user_id], liked.has(p.id))));
+      if (!$('article', feed) && posts.length < PAGE) feed.innerHTML = '<div class="empty-note">No photos yet. Be the first to share your sky with the + button.</div>';
+      if (posts.length === PAGE) { const b = document.createElement('button'); b.className = 'sh-btn ghost'; b.textContent = 'Show older photos'; b.onclick = async () => { b.disabled = true; b.textContent = 'Loading…'; await more(posts[posts.length - 1].created_at); b.remove(); }; feed.appendChild(b); }
+    }
+    await more();
   };
+  const NIL = '00000000-0000-0000-0000-000000000000';
+  // like / unlike with the count, put back if the save fails
+  function likeCtl(btn, countEl, p, isLiked) {
+    let n = p.like_count, busy = false; const paint = on => { paintHeart(btn, on); countEl.textContent = n; btn.setAttribute('aria-pressed', !!on); };
+    paint(isLiked); btn.style.cursor = 'pointer';
+    btn.onclick = async () => { if (busy) return; busy = true; const on = !btn.dataset.on; n += on ? 1 : -1; paint(on);
+      const { error } = on ? await sb.from('likes').insert({ post_id: p.id, user_id: me.id }) : await sb.from('likes').delete().eq('post_id', p.id).eq('user_id', me.id);
+      if (error && error.code !== '23505') { n -= on ? 1 : -1; paint(!on); toast(why(error)); } busy = false; };
+  }
+  const saved = () => store.get('saved', []);
+  function saveCtl(btn, id) { const paint = () => { const on = saved().includes(id); $$('path', btn).forEach(x => { x.setAttribute('fill', on ? '#F09D51' : 'none'); x.setAttribute('stroke', on ? '#F09D51' : '#C4C8D2'); }); btn.setAttribute('aria-pressed', on); }; paint();
+    btn.onclick = () => { const on = saved().includes(id); store.set('saved', on ? saved().filter(x => x !== id) : [...saved(), id]); paint(); toast(on ? 'Removed from Saved' : 'Saved. Find it in your profile'); }; }
   function postCard(tpl, p, who, isLiked) {
     const el = tpl.cloneNode(true); const nm = who ? who.full_name : 'Member';
     const av = $('a[aria-label$="profile"]', el); av.href = '#/Profile?u=' + p.user_id; av.setAttribute('aria-label', esc(nm) + ' profile'); avatar($('span', av), who);
     const head = av.nextElementSibling; head.children[0].textContent = shortName(nm); head.children[1].textContent = region(who) + ' · ' + ago(p.created_at);
     const ph = $('a[aria-label="Open photo"]', el); ph.href = '#/Photo?id=' + p.id; const im = $('img', ph); im.src = pub('posts', p.image_path); im.alt = p.caption || 'Night sky photo'; im.loading = 'lazy';
     const btns = $$('div > button', el); const likeB = btns.find(b => $('[data-b="likes"]', b)), comB = btns.find(b => $('.ai-comment', b));
-    const lc = $('[data-b="likes"]', likeB); lc.textContent = p.like_count; paintHeart(likeB, isLiked);
-    likeB.onclick = async () => { const on = !likeB.dataset.on; paintHeart(likeB, on); lc.textContent = +lc.textContent + (on ? 1 : -1); if (on) await sb.from('likes').insert({ post_id: p.id, user_id: me.id }); else await sb.from('likes').delete().eq('post_id', p.id).eq('user_id', me.id); };
-    if (comB) { $$('span', comB).pop().textContent = p.comment_count; comB.onclick = () => go('Photo', { id: p.id }); }
+    likeCtl(likeB, $('[data-b="likes"]', likeB), p, isLiked);
+    if (comB) { $$('span', comB).pop().textContent = p.comment_count; comB.onclick = () => go('Photo', { id: p.id, c: 1 }); }
     const shB = $('[aria-label="Share"]', el); shB && (shB.onclick = () => shareTemplate(p, who));
-    const svB = $('[aria-label="Save"]', el); svB && (svB.onclick = () => { const s = store.get('saved', []); if (!s.includes(p.id)) { s.push(p.id); store.set('saved', s); toast('Saved'); } });
-    $('[aria-label="More"]', el).onclick = () => moreMenu({ type: 'post', id: p.id, owner: p.user_id, name: nm });
+    const svB = $('[aria-label="Save"]', el); svB && saveCtl(svB, p.id);
+    $('[aria-label="More"]', el).onclick = () => moreMenu({ type: 'post', id: p.id, owner: p.user_id, name: shortName(nm), path: p.image_path });
     const cap = $('p', el); cap.innerHTML = `<b style="font-weight:600;color:#FFFFFF">${esc(nm.split(' ')[0])}</b> ${esc(p.caption || '')}`;
     return el;
   }
   function paintHeart(b, on) { const s = $('svg', b); if (s) { s.querySelectorAll('path').forEach(pa => { pa.setAttribute('fill', on ? '#F09D51' : 'none'); pa.setAttribute('stroke', on ? '#F09D51' : '#C4C8D2'); }); } b.dataset.on = on ? '1' : ''; }
 
-  function newPost(contest) {
-    if (!me) return go('SignIn', { next: 'Community' });
+  async function newPost(enter) {
+    if (!(await session())) return go('SignIn', { next: here() });
     let file = null;
-    sheet(`<h3>${contest ? 'Enter the contest' : 'Share your sky'}</h3><p>A photo you took of the night sky. One contest entry per member each month.</p>
+    sheet(`<h3>${enter ? 'Enter the contest' : 'Share your sky'}</h3><p>A photo you took of the night sky.${contest ? ` This month's theme: <b>${esc(contest.theme)}</b>. One entry per member.` : ''}</p>
       <div style="display:flex;gap:8px;margin:6px 0"><button class="sh-btn ghost" data-cam style="flex:1;margin:0">Take a photo</button><button class="sh-btn ghost" data-gal style="flex:1;margin:0">Upload</button></div><div data-prev style="margin:10px 0;border-radius:18px;overflow:hidden;display:none"><img style="width:100%;display:block"></div>
       <textarea class="sh-in" data-cap placeholder="Caption: what, where, and your camera settings" maxlength="400"></textarea>
-      <label class="sh-row" style="border:0"><input type="checkbox" data-contest ${contest ? 'checked' : ''} style="accent-color:#F09D51;width:18px;height:18px"> Enter this month's contest</label>
+      <label class="sh-row" style="border:0;${contest ? '' : 'display:none'}"><input type="checkbox" data-contest ${enter && contest ? 'checked' : ''} style="accent-color:#F09D51;width:18px;height:18px"> Enter this month's contest</label>
       <p style="font-size:11px">By posting you confirm you took this photo and accept the <a href="#/Legal">community rules</a>.</p>
       <button class="sh-btn" data-go>Post</button>`, c => {
       const got = f => { file = f; const pv = $('[data-prev]', c); pv.style.display = 'block'; $('img', pv).src = URL.createObjectURL(f); };
       $('[data-cam]', c).onclick = () => pickRaw(got, 'image/*', 'environment'); $('[data-gal]', c).onclick = () => pickRaw(got, 'image/*');
       $('[data-go]', c).onclick = async () => {
         if (!file) return toast('Choose a photo first');
-        const b = $('[data-go]', c); b.disabled = true; b.textContent = 'Uploading…';
+        const b = $('[data-go]', c); b.disabled = true; b.textContent = 'Uploading…'; let path = null, up = null;
         try {
-          const blob = await shrink(file), path = `${me.id}/${Date.now()}.jpg`, cap = $('[data-cap]', c).value.trim();
-          const up = await sb.storage.from('posts').upload(path, blob, { contentType: 'image/jpeg' }); if (up.error) throw up.error;
-          const tags = (cap.match(/#\w+/g) || []).map(t => t.slice(1));
+          const blob = await limit(shrink(file), 20000); path = `${me.id}/${Date.now()}.jpg`; const cap = $('[data-cap]', c).value.trim();
+          up = await limit(sb.storage.from('posts').upload(path, blob, { contentType: 'image/jpeg' }), 90000); if (up.error) throw up.error;
+          const tags = [...new Set((cap.match(/#[\p{L}\p{N}_]+/gu) || []).map(t => t.slice(1)))].slice(0, 12);
           const { error } = await sb.from('posts').insert({ user_id: me.id, image_path: path, caption: cap, tags, contest_entry: $('[data-contest]', c).checked }); if (error) throw error;
-          closeSheet(); toast('Posted'); A.route();
-        } catch (e) { b.disabled = false; b.textContent = 'Post'; toast('Upload failed: ' + (e.message || 'try again')); }
+          closeSheet(); toast('Posted'); /^#\/(Community|Contest)/.test(location.hash) ? A.route() : go('Community');
+        } catch (e) { b.disabled = false; b.textContent = 'Post'; if (up && !up.error) sb.storage.from('posts').remove([path]); toast(e.code === '23505' ? 'You already entered this month. Untick the contest box to post it.' : /format/.test(e.message || '') ? e.message : why(e)); }
       };
     });
   }
 
   // ---------- report / block / delete ----------
   const REASONS = ['Spam or advertising', 'Harassment or hate', 'Adult or inappropriate content', 'False or dangerous information', 'Off-topic', 'Not my photo / copyright'];
-  function moreMenu(t) {
-    const own = me && t.owner === me.id;
-    sheet(`<h3>${own ? 'Your ' + t.type : esc(t.name)}</h3>${own ? `<button class="sh-row" data-del>Delete this ${t.type}</button>` : `<button class="sh-row" data-rep>Report this ${t.type}</button><button class="sh-row" data-blk>Block ${esc(t.name)}</button>`}<button class="sh-btn ghost" data-close>Cancel</button>`, c => {
-      const d = $('[data-del]', c); d && (d.onclick = async () => { const tbl = { post: 'posts', comment: 'comments', thread: 'forum_threads', reply: 'forum_replies' }[t.type]; await sb.from(tbl).delete().eq('id', t.id); closeSheet(); toast('Deleted'); A.route(); });
+  const NOUN = { post: 'photo', comment: 'comment', thread: 'discussion', reply: 'reply' }, TBL = { post: 'posts', comment: 'comments', thread: 'forum_threads', reply: 'forum_replies' };
+  async function removeItem(t) {
+    const { data, error } = await sb.from(TBL[t.type]).delete().eq('id', t.id).select('id'); if (error || !data.length) { toast(why(error)); return false; }
+    if (t.type === 'post' && t.path) await sb.storage.from('posts').remove([t.path]); return true;
+  }
+  async function moreMenu(t) {
+    const own = me && t.owner === me.id, p = own ? null : await profile(), admin = !!(p && p.is_admin), n = NOUN[t.type];
+    sheet(`<h3>${own ? 'Your ' + n : esc(t.name)}</h3>${t.type === 'thread' ? '<button class="sh-row" data-sh>Share this discussion</button>' : ''}${own || admin ? `<button class="sh-row" data-del>Delete this ${n}${own ? '' : ' (moderator)'}</button>` : ''}${own ? '' : `<button class="sh-row" data-rep>Report this ${n}</button><button class="sh-row" data-blk>Block ${esc(t.name)}</button>`}<button class="sh-btn ghost" data-close>Cancel</button>`, c => {
+      const h = $('[data-sh]', c); h && (h.onclick = () => { closeSheet(); shareLink('Astro Forum', t.title || 'A discussion on Astro Sky App', '#/Thread?id=' + t.id); });
+      const d = $('[data-del]', c); d && (d.onclick = () => sheet(`<h3>Delete this ${n}?</h3><p>It is removed for everyone and cannot be recovered.</p><button class="sh-btn" data-y>Delete</button><button class="sh-btn ghost" data-close>Keep it</button>`, c2 => {
+        $('[data-y]', c2).onclick = async e => { e.target.disabled = true; const ok = await removeItem(t); closeSheet(); if (!ok) return; toast('Deleted'); if (t.type === 'post' && /^#\/Photo/.test(location.hash)) location.replace('#/Community'); else if (t.type === 'thread') location.replace('#/Forum'); else A.route(); }; }));
       const r = $('[data-rep]', c); r && (r.onclick = () => reportSheet(t));
-      const k = $('[data-blk]', c); k && (k.onclick = async () => { await sb.from('blocks').insert({ blocker_id: me.id, blocked_id: t.owner }); closeSheet(); toast(t.name + ' is blocked'); A.route(); });
+      const k = $('[data-blk]', c); k && (k.onclick = async () => { const { error } = await sb.from('blocks').insert({ blocker_id: me.id, blocked_id: t.owner }); closeSheet(); if (error && error.code !== '23505') return toast(why(error)); toast(t.name.replace(/\.$/, '') + ' is blocked. Undo it in Privacy & your data'); if (/^#\/(Photo|Profile|Thread)/.test(location.hash) && ['post', 'thread', 'profile'].includes(t.type)) location.replace(t.type === 'thread' ? '#/Forum' : '#/Community'); else A.route(); });
     });
   }
+  const shareLink = (title, text, hash) => { const url = location.origin + location.pathname + hash; if (navigator.share) navigator.share({ title, text, url }).catch(() => {}); else navigator.clipboard.writeText(url).then(() => toast('Link copied'), () => toast('Could not copy the link')); };
+  async function blockedSheet() {
+    if (!(await needAuth())) return; const ids = [...await blockedIds()], ppl = await profilesOf(ids);
+    sheet(`<h3>Blocked members</h3>${ids.length ? ids.map(i => `<div class="sh-row"><span style="flex:1">${esc((ppl[i] && ppl[i].full_name) || 'Member')}</span><button data-u="${i}" style="color:#F09D51;font-size:12.5px;font-weight:600;height:44px;padding:0 6px">Unblock</button></div>`).join('') : '<p>You have not blocked anyone.</p>'}<button class="sh-btn ghost" data-close>Close</button>`, c => $$('[data-u]', c).forEach(b => b.onclick = async () => { const { error } = await sb.from('blocks').delete().eq('blocker_id', me.id).eq('blocked_id', b.dataset.u); if (error) return toast(why(error)); toast('Unblocked'); blockedSheet(); }));
+  }
+  // moderator: open reports, see the item, delete it or dismiss the report
+  async function moderation() {
+    const { data: rs, error } = await sb.from('reports').select('*').eq('status', 'open').order('created_at').limit(50); if (error) return toast(why(error));
+    const by = {}; rs.forEach(r => (by[r.target_type] = by[r.target_type] || []).push(r.target_id)); const items = {};
+    await Promise.all(Object.keys(by).filter(k => TBL[k]).map(async k => { const { data } = await sb.from(TBL[k]).select('*').in('id', by[k]); (data || []).forEach(x => items[x.id] = x); }));
+    const ppl = await profilesOf(Object.values(items).map(x => x.user_id));
+    sheet(`<h3>Reports to review</h3>${rs.length ? rs.map((r, i) => { const it = items[r.target_id]; return `<div style="padding:12px 0;border-bottom:1px solid rgba(196,200,210,.12)"><b style="font-size:13px">${esc(r.reason)}</b><div style="font-size:11px;color:#8D93A1;margin:2px 0 6px">${esc(NOUN[r.target_type] || r.target_type)} by ${esc(it ? shortName(ppl[it.user_id] && ppl[it.user_id].full_name) : 'deleted')} · ${ago(r.created_at)} ago</div>
+      ${it && it.image_path ? `<img src="${esc(pub('posts', it.image_path))}" alt="" style="width:100%;max-height:160px;object-fit:cover;border-radius:14px;display:block;margin-bottom:6px">` : ''}<div style="font-size:12.5px;color:#C4C8D2;overflow-wrap:anywhere">${it ? esc(it.title ? it.title + ': ' + (it.body || '') : it.body || it.caption || '') : 'This item is already deleted.'}</div>${r.details ? `<div style="font-size:12px;color:#fff;margin-top:6px">Note: ${esc(r.details)}</div>` : ''}
+      <div style="display:flex;gap:8px;margin-top:8px">${it ? `<button class="sh-btn" data-d="${i}" style="flex:1;margin:0;height:44px">Delete it</button>` : ''}<button class="sh-btn ghost" data-k="${i}" style="flex:1;margin:0;height:44px">${it ? 'Keep it' : 'Close report'}</button></div></div>`; }).join('') : '<p>Nothing to review.</p>'}<button class="sh-btn ghost" data-close>Close</button>`, c => {
+      const done = async (r, status) => { const { error: e } = await sb.from('reports').update({ status }).eq('target_id', r.target_id).eq('status', 'open'); toast(e ? why(e) : status === 'actioned' ? 'Deleted' : 'Report closed'); moderation(); };
+      $$('[data-d]', c).forEach(b => b.onclick = async () => { b.disabled = true; const r = rs[+b.dataset.d], it = items[r.target_id]; if (await removeItem({ type: r.target_type, id: it.id, path: it.image_path })) done(r, 'actioned'); else b.disabled = false; });
+      $$('[data-k]', c).forEach(b => b.onclick = () => done(rs[+b.dataset.k], 'dismissed')); });
+  }
   function reportSheet(t) {
-    sheet(`<h3>Report this ${t.type}</h3><p>Reports are private. Astro Mauritius reviews each one within 24 hours.</p>${REASONS.map((r, i) => `<label class="sh-row"><input type="radio" name="rr" value="${i}" style="accent-color:#F09D51"> ${r}</label>`).join('')}<textarea class="sh-in" data-d placeholder="Add details (optional)"></textarea><button class="sh-btn" data-send>Send report</button>`, c => {
+    sheet(`<h3>Report this ${NOUN[t.type] || t.type}</h3><p>Reports are private. Astro Mauritius reviews each one within 24 hours.</p>${REASONS.map((r, i) => `<label class="sh-row"><input type="radio" name="rr" value="${i}" style="accent-color:#F09D51"> ${r}</label>`).join('')}<textarea class="sh-in" data-d placeholder="Add details (optional)" maxlength="1000"></textarea><button class="sh-btn" data-send>Send report</button>`, c => {
       $('[data-send]', c).onclick = async () => { const v = c.querySelector('input[name=rr]:checked'); if (!v) return toast('Choose a reason'); const { error } = await sb.from('reports').insert({ reporter_id: me.id, target_type: t.type, target_id: t.id, reason: REASONS[+v.value], details: $('[data-d]', c).value.trim() || null }); closeSheet(); toast(error ? 'Could not send, try again' : 'Thanks, we will review it'); };
     });
   }
 
   // ---------- photo page ----------
+  function viewer(src, alt) { const v = document.createElement('div'); v.className = 'pview'; v.innerHTML = `<img src="${esc(src)}" alt="${esc(alt)}"><button aria-label="Close photo">✕</button>`; const x = () => { v.remove(); removeEventListener('hashchange', x); }; v.onclick = x; addEventListener('hashchange', x); document.body.appendChild(v); }
   C.Photo = async (root, q) => {
     if (!(await needAuth())) return;
-    const { data: p } = await sb.from('post_stats').select('*').eq('id', q.id).maybeSingle(); if (!p) { toast('Photo not found'); return; }
-    const who = (await profilesOf([p.user_id]))[p.user_id];
-    const hero = $$('img', root).find(i => !i.closest('button')); if (hero) hero.src = pub('posts', p.image_path);
-    const bgs = $$('[class^="ph-"],[style*="background-image"]', root); bgs.slice(0, 1).forEach(b => { b.style.backgroundImage = `linear-gradient(180deg,rgba(1,17,36,0) 40%,#011124),url(${pub('posts', p.image_path)})`; b.style.backgroundSize = 'cover'; });
-    const ar = findText(root, 'AR'); avatar(ar, who); txt(root, 'Anaïs R.', shortName(who && who.full_name), 0); txt(root, 'Le Morne · Black River', region(who));
-    txt(root, 'Both Magellanic Clouds rising over the lagoon.', p.caption || '');
-    const tagsEl = findText(root, '#Magellanic'); if (tagsEl) { const box = tagsEl.parentElement; const t0 = tagsEl.cloneNode(true); box.innerHTML = ''; (p.tags || []).forEach(t => { const x = t0.cloneNode(true); x.textContent = '#' + t; box.appendChild(x); }); if (p.contest_entry) { const x = t0.cloneNode(true); x.textContent = 'Contest entry'; box.appendChild(x); } }
-    A.bind(root, 'likes', p.like_count); txt(root, '32', p.comment_count); txt(root, '24 mm · f/1.4 · 20 s', '');
+    const { data: p, error } = await sb.from('post_stats').select('*').eq('id', q.id || NIL).maybeSingle();
+    if (!p) { const rb = $('[aria-label="Report"]', root); rb && rb.remove(); const h = $('img', root); h && (h.style.visibility = 'hidden'); return missing(root, error && error.code !== '22P02' ? 'Could not load the photo' : 'Photo not found', error && error.code !== '22P02' ? why(error) : 'It may have been deleted by its author.'); }
+    const [ppl0, { data: lk }, mp] = await Promise.all([profilesOf([p.user_id]), sb.from('likes').select('post_id').eq('post_id', p.id).eq('user_id', me.id), profile()]);
+    const who = ppl0[p.user_id], nm = shortName(who && who.full_name), src = pub('posts', p.image_path);
+    const hero = $$('img', root).find(i => !i.closest('button')); if (hero) { hero.src = src; hero.alt = p.caption || 'Night sky photo'; hero.parentElement.style.cursor = 'pointer'; hero.parentElement.onclick = () => viewer(src, hero.alt); }
+    const ar = findText(root, 'AR'), nmEl = findText(root, 'Anaïs R.'); avatar(ar, who); [ar, nmEl].forEach(e => { if (e) { e.style.cursor = 'pointer'; e.addEventListener('click', () => go('Profile', { u: p.user_id })); } });
+    txt(root, 'Anaïs R.', nm, 0); txt(root, 'Le Morne · Black River', region(who) + ' · ' + ago(p.created_at));
+    const capEl = txt(root, 'Both Magellanic Clouds rising over the lagoon.', p.caption || ''); if (capEl) capEl.style.overflowWrap = 'anywhere';
+    const tagsEl = findText(root, '#Magellanic'); if (tagsEl) { const box = tagsEl.parentElement; box.style.flexWrap = 'wrap'; const t0 = tagsEl.cloneNode(true); box.innerHTML = ''; [...(p.tags || []).map(t => '#' + t), ...(p.contest_entry ? ['Contest entry'] : [])].forEach(t => { const x = t0.cloneNode(true); x.textContent = t; x.style.maxWidth = '100%'; x.style.overflow = 'hidden'; box.appendChild(x); }); if (!box.children.length) box.style.display = 'none'; }
+    txt(root, '32', p.comment_count); txt(root, '24 mm · f/1.4 · 20 s', '');
+    const lc = $('[data-b="likes"]', root), lb = lc && lc.closest('span[style*="gap:6px"]'); if (lb) { lb.setAttribute('role', 'button'); lb.setAttribute('aria-label', 'Like'); lb.style.minHeight = '32px'; likeCtl(lb, lc, p, !!(lk && lk.length)); }
     const fol = findText(root, 'Follow'); followBtn(fol && fol.closest('button,a'), p.user_id);
-    const rep = $('[aria-label="Report"]', root); rep && rep.addEventListener('click', e => { e.preventDefault(); moreMenu({ type: 'post', id: p.id, owner: p.user_id, name: shortName(who && who.full_name) }); });
+    const rep = $('[aria-label="Report"]', root); if (rep) { rep.setAttribute('aria-label', 'More options'); rep.addEventListener('click', e => { e.preventDefault(); moreMenu({ type: 'post', id: p.id, owner: p.user_id, name: nm, path: p.image_path }); }); }
     // share row
-    ['Instagram', 'Facebook', 'WhatsApp', 'TikTok', 'Copy link'].forEach(n => { const el = findText(root, n); const b = el && el.closest('button,a'); b && b.addEventListener('click', e => { e.preventDefault(); n === 'Copy link' ? copyLink(p) : shareTemplate(p, who, n); }); });
+    let shareBox = null; ['Instagram', 'Facebook', 'WhatsApp', 'TikTok', 'Copy link'].forEach(n => { const el = findText(root, n); const b = el && el.closest('button,a'); if (!b) return; b.style.width = b.style.height = ''; b.parentElement.style.width = '100%'; b.parentElement.style.height = 'auto'; shareBox = b.closest('.fin'); b.addEventListener('click', e => { e.preventDefault(); n === 'Copy link' ? copyLink(p) : shareTemplate(p, who, n); }); });
+    if (shareBox) { shareBox.style.width = 'auto'; shareBox.style.height = 'auto'; }
     // comments
-    const first = findText(root, 'Insane detail on the LMC! What lens?'); const row = first && first.closest('div[style*="display:flex;gap:10px"]');
-    if (row) {
-      const box = row.parentElement, tpl = row.cloneNode(true); box.innerHTML = '';
-      const { data: cs } = await sb.from('comments').select('*').eq('post_id', p.id).order('created_at'); const ppl = await profilesOf((cs || []).map(c => c.user_id)); const blocked = await blockedIds();
-      (cs || []).filter(c => !blocked.has(c.user_id)).forEach(c => { const el = tpl.cloneNode(true); const sp = $('span', el); avatar(sp, ppl[c.user_id]); const b = $('b', el); b.textContent = shortName(ppl[c.user_id] && ppl[c.user_id].full_name); b.nextElementSibling.textContent = region(ppl[c.user_id]) + ' · ' + ago(c.created_at); b.parentElement.nextElementSibling.textContent = c.body; el.addEventListener('contextmenu', e => { e.preventDefault(); moreMenu({ type: 'comment', id: c.id, owner: c.user_id, name: shortName(ppl[c.user_id] && ppl[c.user_id].full_name) }); }); el.querySelector('svg') && el.querySelector('svg').addEventListener('click', () => moreMenu({ type: 'comment', id: c.id, owner: c.user_id, name: shortName(ppl[c.user_id] && ppl[c.user_id].full_name) })); box.appendChild(el); });
-      if (!(cs || []).length) box.innerHTML = '<div class="empty-note">No comments yet.</div>';
+    const first = findText(root, 'Insane detail on the LMC! What lens?'), row = first && first.closest('div[style*="display:flex;gap:10px"]'), box = row && row.parentElement;
+    async function comments() {
+      const { data: cs, error: ce } = await sb.from('comments').select('*').eq('post_id', p.id).order('created_at'); if (ce) { box.innerHTML = `<div class="empty-note">${why(ce)}</div>`; return; }
+      const [cp, blocked] = await Promise.all([profilesOf(cs.map(c => c.user_id)), blockedIds()]); box.innerHTML = '';
+      cs.filter(c => !blocked.has(c.user_id)).forEach(c => { const el = row.cloneNode(true), w = cp[c.user_id], cn = shortName(w && w.full_name), sp = $('span', el), b = $('b', el); avatar(sp, w); b.textContent = cn; [sp, b].forEach(x => { x.style.cursor = 'pointer'; x.onclick = () => go('Profile', { u: c.user_id }); });
+        b.nextElementSibling.textContent = region(w) + ' · ' + ago(c.created_at); const body = b.parentElement.nextElementSibling; body.textContent = c.body; body.style.overflowWrap = 'anywhere'; body.parentElement.style.minWidth = '0';
+        const h = $('svg', el), mb = document.createElement('button'); mb.setAttribute('aria-label', 'Comment options'); mb.textContent = '···'; mb.style.cssText = 'width:36px;height:36px;flex:none;color:#8D93A1;font-size:16px;margin:-6px -8px 0 0'; mb.onclick = () => moreMenu({ type: 'comment', id: c.id, owner: c.user_id, name: cn }); h ? h.replaceWith(mb) : el.appendChild(mb); box.appendChild(el); });
+      if (!box.children.length) box.innerHTML = '<div class="empty-note">No comments yet. Be the first.</div>';
+      const cc = $('.ai-comment', root); if (cc && cc.nextSibling) cc.nextSibling.nodeValue = cs.length;
     }
-    composer(root, 'Add a comment…', async body => { await sb.from('comments').insert({ post_id: p.id, user_id: me.id, body }); A.route(); });
-    const mineI = findText(root, 'JJ'); const mp = await profile(); avatar(mineI, mp);
+    if (box) await comments();
+    const send = composer(root, 'Add a comment…', async body => { const { error: e } = await sb.from('comments').insert({ post_id: p.id, user_id: me.id, body }); if (!e) { await comments(); box.lastElementChild.scrollIntoView({ block: 'center', behavior: 'smooth' }); } return e; });
+    avatar(findText(root, 'JJ'), mp);
+    stack(root, [capEl && capEl.closest('.fin'), shareBox, box], [16, 18]);
+    if (q.c && send) send.focus({ preventScroll: true });
   };
   function composer(root, sample, onSend) {
-    const el = findText(root, sample); if (!el) return; const i = document.createElement('input'); i.placeholder = sample; i.maxLength = 1000;
-    Object.assign(i.style, { flex: '1', background: 'transparent', border: '0', outline: 'none', color: '#fff', font: 'inherit', minWidth: '0' }); el.replaceWith(i);
-    const send = $('[aria-label="Send"]', root); const go2 = async () => { const v = i.value.trim(); if (!v) return; i.value = ''; await onSend(v); };
-    send && send.addEventListener('click', e => { e.preventDefault(); go2(); }); i.addEventListener('keydown', e => { if (e.key === 'Enter') go2(); });
+    const el = findText(root, sample); if (!el) return; const i = document.createElement('input'); i.placeholder = sample; i.maxLength = 1000; i.enterKeyHint = 'send'; i.setAttribute('aria-label', sample.replace('…', ''));
+    Object.assign(i.style, { flex: '1', background: 'transparent', border: '0', outline: 'none', color: '#fff', font: 'inherit', fontSize: '14px', minWidth: '0', height: '44px' }); el.replaceWith(i);
+    const send = $('[aria-label="Send"]', root); send.parentElement.classList.add('cmp'); let busy = false;
+    const go2 = async () => { const v = i.value.trim(); if (!v || busy) return; busy = true; send.style.opacity = '.5'; const e = await onSend(v); busy = false; send.style.opacity = ''; if (e) toast(why(e)); else i.value = ''; };
+    send.addEventListener('click', e => { e.preventDefault(); go2(); }); i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go2(); } }); return i;
   }
-  async function followBtn(b, uid) {
+  async function followBtn(b, uid, onChange) {
     if (!b) return; if (!me || uid === me.id) { b.style.display = 'none'; return; }
     const { data } = await sb.from('follows').select('followee_id').eq('follower_id', me.id).eq('followee_id', uid).maybeSingle();
-    const tn = textNodes(b).find(n => n.nodeValue.trim()); let on = !!data;
-    const paint = () => { if (tn) tn.nodeValue = on ? 'Following' : 'Follow'; b.style.opacity = on ? '.75' : '1'; };
-    paint(); b.addEventListener('click', async e => { e.preventDefault(); on = !on; paint(); if (on) await sb.from('follows').insert({ follower_id: me.id, followee_id: uid }); else await sb.from('follows').delete().eq('follower_id', me.id).eq('followee_id', uid); });
+    const tn = textNodes(b).find(n => n.nodeValue.trim()); let on = !!data, busy = false;
+    const paint = () => { if (tn) tn.nodeValue = on ? 'Following' : 'Follow'; b.style.background = on ? 'rgba(196,200,210,.12)' : '#F09D51'; b.style.color = on ? '#C4C8D2' : '#011124'; };
+    paint(); b.addEventListener('click', async e => { e.preventDefault(); if (busy) return; busy = true; on = !on; paint(); onChange && onChange(on ? 1 : -1);
+      const { error } = on ? await sb.from('follows').insert({ follower_id: me.id, followee_id: uid }) : await sb.from('follows').delete().eq('follower_id', me.id).eq('followee_id', uid);
+      if (error && error.code !== '23505') { on = !on; paint(); onChange && onChange(on ? 1 : -1); toast(why(error)); } busy = false; });
   }
-  function copyLink(p) { const u = 'https://www.astromauritius.com/photos?id=' + p.id; navigator.clipboard && navigator.clipboard.writeText(u).then(() => toast('Link copied')); }
+  function copyLink(p) { const u = location.origin + location.pathname + '#/Photo?id=' + p.id; navigator.clipboard ? navigator.clipboard.writeText(u).then(() => toast('Link copied'), () => toast('Could not copy the link')) : toast('Could not copy the link'); }
 
   // share template: photo + "Shared from Astro Sky App" + Developed by Astro Mauritius + website
   async function shareTemplate(p, who, target) {
@@ -246,36 +337,50 @@
   // ---------- public profile ----------
   C.Profile = async (root, q) => {
     if (!(await needAuth())) return;
-    const uid = q.u || me.id; const { data: p } = await sb.from('profiles').select('*').eq('id', uid).maybeSingle(); if (!p) return toast('Profile not found');
-    if (uid === me.id) setTimeout(() => onboard(false), 700);
-    avatar(findText(root, 'KL'), p); txt(root, 'Kevin L.', p.full_name); txt(root, '@kevin.sky', p.username ? '@' + p.username : ''); txt(root, 'Rodrigues · Port Mathurin', region(p));
-    txt(root, 'Night owl and wide-field shooter. Chasing the darkest skies of Rodrigues.', p.bio || '');
-    const [{ data: posts }, { count: fol }] = await Promise.all([sb.from('post_stats').select('*').eq('user_id', uid).order('created_at', { ascending: false }), sb.from('follows').select('follower_id', { count: 'exact', head: true }).eq('followee_id', uid)]);
-    const likes = (posts || []).reduce((s, x) => s + x.like_count, 0);
-    A.bind(root, 'photos', (posts || []).length); A.bind(root, 'followers', fol || 0); txt(root, '1.2k', likes); txt(root, '3', 0, 0);
-    ['Facebook', 'Instagram', 'TikTok'].forEach(n => { const a = $(`[aria-label="${n}"]`, root); const u = p[n.toLowerCase() + '_url']; if (a) { if (u) { a.href = u; a.target = '_blank'; } else a.style.display = 'none'; } });
-    followBtn((findText(root, 'Follow') || {}).closest && findText(root, 'Follow').closest('button,a'), uid);
-    const grid = $('a[href="#/Photo"]', root) && $('a[href="#/Photo"]', root).parentElement;
-    if (grid) { const tpl = $('a', grid).cloneNode(true); $$('span', tpl).forEach(s => s.remove()); grid.innerHTML = ''; (posts || []).forEach(x => { const el = tpl.cloneNode(true); el.href = '#/Photo?id=' + x.id; $('img', el).src = pub('posts', x.image_path); grid.appendChild(el); }); if (!(posts || []).length) grid.outerHTML = '<div class="empty-note" style="position:absolute;left:20px;right:20px;top:' + grid.style.top + '">No photos yet.</div>'; }
-    const sh = $('[aria-label="Share profile"]', root); sh && sh.addEventListener('click', e => { e.preventDefault(); A.share(p.full_name + ' on Astro Sky App', 'See my night-sky photos'); });
+    const uid = q.u || me.id, own = uid === me.id; const { data: p, error } = await sb.from('profiles').select(PUB).eq('id', uid).maybeSingle();
+    if (!p) return missing(root, error && error.code !== '22P02' ? 'Could not load the profile' : 'Member not found', error && error.code !== '22P02' ? why(error) : 'This account may have been deleted.');
+    if (own) setTimeout(() => /^#\/Profile/.test(location.hash) && onboard(false), 700);
+    avatar(findText(root, 'KL'), p); const h1 = txt(root, 'Kevin L.', p.full_name); if (h1) { h1.style.overflowWrap = 'anywhere'; h1.parentElement.style.flexWrap = 'wrap'; } txt(root, '@kevin.sky', p.username ? '@' + p.username : ''); txt(root, 'Rodrigues · Port Mathurin', region(p));
+    const bio = txt(root, 'Night owl and wide-field shooter. Chasing the darkest skies of Rodrigues.', p.bio || ''); if (bio) { bio.style.overflowWrap = 'anywhere'; if (!p.bio) bio.style.display = 'none'; }
+    const [{ data: ps }, { count: fol }, blocked] = await Promise.all([sb.from('post_stats').select('*').eq('user_id', uid).order('created_at', { ascending: false }).limit(300), sb.from('follows').select('follower_id', { count: 'exact', head: true }).eq('followee_id', uid), blockedIds()]);
+    const posts = blocked.has(uid) ? [] : ps || []; let fn = fol || 0; const entries = posts.filter(x => x.contest_entry);
+    A.bind(root, 'photos', posts.length); A.bind(root, 'followers', fn); txt(root, '1.2k', posts.reduce((s, x) => s + x.like_count, 0)); txt(root, '3', entries.length, 0); txt(root, 'Contest wins', 'Contest entries');
+    let any = false; ['Facebook', 'Instagram', 'TikTok'].forEach(n => { const f = n.toLowerCase() + '_url', a = $(`[aria-label="${n}"]`, root), u = p[f] && netUrl(f, p[f]); if (a) { if (u) { any = true; a.href = u; a.target = '_blank'; a.rel = 'noopener nofollow'; } else a.style.display = 'none'; if (!any && n === 'TikTok') a.parentElement.style.display = 'none'; } });
+    const fl = findText(root, 'Follow'), fb = fl && fl.closest('button,a');
+    if (own && fb) { textNodes(fb)[0].nodeValue = 'Edit profile'; fb.style.background = 'rgba(196,200,210,.12)'; fb.style.color = '#fff'; fb.onclick = () => go('Settings'); }
+    else if (blocked.has(uid) && fb) { textNodes(fb)[0].nodeValue = 'Unblock'; fb.onclick = async () => { const { error: e } = await sb.from('blocks').delete().eq('blocker_id', me.id).eq('blocked_id', uid); toast(e ? why(e) : 'Unblocked'); A.route(); }; }
+    else followBtn(fb, uid, d => { fn += d; A.bind(root, 'followers', fn); });
+    // gallery, contest entries and (on your own profile) saved photos
+    const a0 = $('a[href="#/Photo"]', root), grid = a0 && a0.parentElement, tabs = ['Gallery', 'Contest entries', 'Saved'].map(n => { const e = $$('span', root).filter(x => x.textContent.trim() === n).pop(); return e; });
+    if (grid) {
+      const tpl = a0.cloneNode(true); $$('span', tpl).forEach(s => s.remove());
+      const draw = (list, empty) => { grid.innerHTML = ''; list.forEach(x => { const el = tpl.cloneNode(true); el.href = '#/Photo?id=' + x.id; const im = $('img', el); im.src = pub('posts', x.image_path); im.alt = x.caption || 'Night sky photo'; im.loading = 'lazy'; grid.appendChild(el); }); if (!list.length) grid.innerHTML = `<div class="empty-note" style="grid-column:1/-1">${empty}</div>`; A.fit && A.fit(root); };
+      const show = async k => { tabs.forEach((t, i) => { if (!t) return; t.style.cssText = 'cursor:pointer;padding-bottom:6px;' + (i === k ? 'font-weight:600;color:#fff;border-bottom:2px solid #F09D51' : 'color:#8D93A1'); t.setAttribute('aria-pressed', i === k); });
+        if (k === 0) return draw(posts, own ? 'No photos yet. Share your first sky from the Feed.' : 'No photos yet.'); if (k === 1) return draw(entries, 'No contest entries yet.');
+        const ids = saved(); const { data } = ids.length ? await sb.from('post_stats').select('*').in('id', ids.slice(-100)).order('created_at', { ascending: false }) : { data: [] }; draw((data || []).filter(x => !blocked.has(x.user_id)), 'Nothing saved yet. Tap the bookmark on a photo to keep it here.'); };
+      tabs.forEach((t, k) => { if (!t) return; if (k === 2 && !own) { t.style.display = 'none'; tabs[2] = null; return; } t.setAttribute('role', 'button'); t.onclick = () => show(k); }); await show(0);
+      const st = $('[data-b="photos"]', root).closest('.fin'); stack(root, [h1 && h1.closest('.fin'), st, tabs[0] && tabs[0].closest('.fin'), grid], [16, 16, 10]);
+    }
+    const sh = $('[aria-label="Share profile"]', root); if (sh) { if (!own) { const m = sh.cloneNode(false); m.setAttribute('aria-label', 'More options'); m.textContent = '···'; m.style.color = '#fff'; m.style.fontSize = '18px'; m.style.marginLeft = '8px'; m.onclick = () => profileMenu(uid, shortName(p.full_name)); const w = document.createElement('div'); w.style.display = 'flex'; sh.replaceWith(w); w.append(sh, m); } sh.addEventListener('click', e => { e.preventDefault(); shareLink(p.full_name + ' on Astro Sky App', 'See these night-sky photos on Astro Sky App', '#/Profile?u=' + uid); }); }
   };
+  function profileMenu(uid, name) { sheet(`<h3>${esc(name)}</h3><button class="sh-row" data-rep>Report this member</button><button class="sh-row" data-blk>Block ${esc(name)}</button><button class="sh-btn ghost" data-close>Cancel</button>`, c => { $('[data-rep]', c).onclick = () => reportSheet({ type: 'profile', id: uid }); $('[data-blk]', c).onclick = async () => { const { error } = await sb.from('blocks').insert({ blocker_id: me.id, blocked_id: uid }); closeSheet(); if (error && error.code !== '23505') return toast(why(error)); toast(name.replace(/\.$/, '') + ' is blocked'); A.route(); }; }); }
 
   // ---------- contest ----------
   C.Contest = async root => {
     await session(); const c = await contestBanner(root);
     const tick = () => { if (!c) return; const ms = Math.max(0, new Date(c.ends_at) - Date.now()); A.bind(root, 'days', Math.floor(ms / 864e5)); A.bind(root, 'hours', String(Math.floor(ms / 3600e3) % 24).padStart(2, '0')); A.bind(root, 'mins', String(Math.floor(ms / 60e3) % 60).padStart(2, '0')); };
+    if (!c) { ['DECEMBER CHALLENGE', 'The Moon', '64 entries · one photo per member'].forEach((x, i) => txt(root, x, ['MONTHLY CHALLENGE', 'Coming soon', 'The next theme will be announced here'][i])); const dy = findText(root, 'days'); dy && (dy.closest('.fin').style.visibility = 'hidden'); }
     tick(); const iv = setInterval(() => { if (!document.body.contains(root)) return clearInterval(iv); tick(); }, 30e3);
-    const enter = findText(root, 'Enter with a photo'); enter && enter.closest('a,button').addEventListener('click', e => { e.preventDefault(); newPost(true); });
-    if (!me || !c) return;
-    const { data } = await sb.from('post_stats').select('*').eq('contest_entry', true).gte('created_at', c.month).order('like_count', { ascending: false }).limit(3);
+    const enter = findText(root, 'Enter with a photo'); enter && enter.closest('a,button').addEventListener('click', e => { e.preventDefault(); newPost(true); }); if (enter && !c) enter.closest('a,button').style.display = 'none';
+    let data = []; if (me && c) { const [{ data: d }, blocked] = await Promise.all([sb.from('post_stats').select('*').eq('contest_entry', true).gte('created_at', c.month + 'T00:00:00+04:00').order('like_count', { ascending: false }).order('created_at').limit(20), blockedIds()]); data = (d || []).filter(x => !blocked.has(x.user_id)).slice(0, 3); }
     const people = await profilesOf((data || []).map(x => x.user_id));
     // podium order in the board: 2nd (Mélanie), 1st (Anaïs), 3rd (Kevin)
     const slots = [['Mélanie', '196', 1], ['Anaïs', null, 0], ['Kevin', '171', 2]];
     slots.map(sl => [...sl, findText(root, sl[0])]).forEach(([nm, likes, rank, el]) => { const e = data && data[rank]; if (!el) return;
       let card = el; while (card.parentElement && !$('img', card)) card = card.parentElement;
-      if (!e) { card.style.opacity = '.18'; const im = $('img', card); if (im) im.style.visibility = 'hidden'; el.textContent = rank === 1 ? '2nd' : '3rd'; if (likes) txt(root, likes, '–'); return; }
+      const im0 = $('img', card); if (!e) { card.style.opacity = '.4'; if (im0) im0.style.visibility = 'hidden'; el.textContent = ['1st place', '2nd place', '3rd place'][rank]; if (el.previousElementSibling) el.previousElementSibling.style.display = 'none'; const lk = likes ? findText(root, likes) : $('[data-b="top"]', root), lr = lk && lk.closest('div'); if (lr) lr.style.visibility = 'hidden'; return; }
       el.textContent = shortName(people[e.user_id] && people[e.user_id].full_name).split(' ')[0]; if (el.previousElementSibling) avatar(el.previousElementSibling, people[e.user_id]); if (likes) txt(root, likes, e.like_count); else A.bind(root, 'top', e.like_count);
-      const img = card && $('img', card); if (img) img.src = pub('posts', e.image_path); if (card && card.tagName === 'A') card.href = '#/Photo?id=' + e.id; });
+      const img = card && $('img', card); if (img) img.src = pub('posts', e.image_path); card.style.cursor = 'pointer'; card.onclick = ev => { ev.preventDefault(); go('Photo', { id: e.id }); }; });
   };
 
   // ---------- forum ----------
@@ -288,65 +393,77 @@
     const lab = findText(root, 'Search discussions'); if (lab) { const i = document.createElement('input'); i.placeholder = 'Search discussions'; Object.assign(i.style, { flex: '1', background: 'transparent', border: '0', outline: 'none', color: '#fff', font: 'inherit' }); const tn = textNodes(lab).find(n => n.nodeValue.includes('Search')); tn && tn.remove(); lab.appendChild(i); i.addEventListener('input', () => { query = i.value.toLowerCase(); draw(); }); }
     $$('button', root).filter(b => ['All', ...CATS].includes(b.textContent.trim())).forEach(b => b.addEventListener('click', () => { cat = b.textContent.trim(); $$('button', root).filter(x => ['All', ...CATS].includes(x.textContent.trim())).forEach(x => { const on = x === b; x.style.background = on ? '#F09D51' : 'transparent'; x.style.color = on ? '#011124' : '#C4C8D2'; }); draw(); }));
     const nd = $('[aria-label="New discussion"]', root); nd && nd.addEventListener('click', e => { e.preventDefault(); newThread(); });
-    const [{ data: th }, blocked] = await Promise.all([sb.from('thread_stats').select('*').order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(60), blockedIds()]);
+    const [{ data: th, error: te }, blocked] = await Promise.all([sb.from('thread_stats').select('*').order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(100), blockedIds()]);
     const threads = (th || []).filter(t => !blocked.has(t.user_id)); const people = await profilesOf(threads.map(t => t.user_id));
     function draw() {
       list.innerHTML = ''; const shown = threads.filter(t => (cat === 'All' || t.category === cat) && (!query || (t.title + ' ' + (t.body || '')).toLowerCase().includes(query)));
       shown.forEach(t => { const el = (t.pinned ? pinTpl : tpl).cloneNode(true); el.href = '#/Thread?id=' + t.id; const tn = textNodes(el); const vals = tn.map(n => n.nodeValue.trim());
         const who = people[t.user_id], set = (sample, v) => { const k = vals.indexOf(sample); if (k >= 0) tn[k].nodeValue = v; };
         if (t.pinned) { set('Guide', t.category || 'Guide'); set('2 d', ago(t.created_at)); set('Welcome to the Astro Forum: house rules', t.title); set('AM', initials(who && who.full_name)); set('Astro Mauritius', who ? who.full_name : 'Astro Mauritius'); set('12', t.reply_count); }
-        else { set('Sightings', t.category || 'General'); set('15 min', ago(t.created_at)); set('Best dark spots in Rodrigues for the Milky Way?', t.title); set('KL', initials(who && who.full_name)); set('Kevin L.', shortName(who && who.full_name)); set('23', t.reply_count); }
+        else { set('Sightings', t.category || 'General'); set('15 min', ago(t.created_at)); set('Best dark spots in Rodrigues for the Milky Way?', t.title); const avEl = (tn[vals.indexOf('KL')] || {}).parentElement; set('Kevin L.', shortName(who && who.full_name)); set('23', t.reply_count); avEl && avatar(avEl, who); }
         list.appendChild(el); });
-      if (!shown.length) list.innerHTML = '<div class="empty-note">No discussion yet. Start one with the pencil button.</div>';
+      if (!shown.length) list.innerHTML = `<div class="empty-note">${te ? why(te) : query || cat !== 'All' ? 'No discussion matches.' : 'No discussion yet. Start one with the pencil button.'}</div>`;
     }
-    root.style.height = 'auto'; root.style.minHeight = '100dvh'; list.style.paddingBottom = '110px'; draw();
+    draw(); A.fit && A.fit(root);
   };
   function newThread() {
     sheet(`<h3>New discussion</h3><input class="sh-in" data-t placeholder="Title" maxlength="140"><select class="sh-in" data-c>${CATS.map(c => `<option>${c}</option>`).join('')}</select><textarea class="sh-in" data-b placeholder="Your question or story" maxlength="3000"></textarea><button class="sh-btn" data-go>Post discussion</button>`, c => {
-      $('[data-go]', c).onclick = async () => { const title = $('[data-t]', c).value.trim(); if (title.length < 6) return toast('Give it a longer title'); const { data, error } = await sb.from('forum_threads').insert({ user_id: me.id, title, body: $('[data-b]', c).value.trim(), category: $('[data-c]', c).value }).select('id').single(); if (error) return toast('Could not post'); closeSheet(); go('Thread', { id: data.id }); };
+      $('[data-go]', c).onclick = async () => { const b = $('[data-go]', c), title = $('[data-t]', c).value.trim(); if (title.length < 6) return toast('Give it a longer title'); b.disabled = true; b.textContent = 'Posting…'; const { data, error } = await sb.from('forum_threads').insert({ user_id: me.id, title, body: $('[data-b]', c).value.trim(), category: $('[data-c]', c).value }).select('id').single(); if (error) { b.disabled = false; b.textContent = 'Post discussion'; return toast(why(error)); } closeSheet(); go('Thread', { id: data.id }); };
     });
   }
   C.Thread = async (root, q) => {
     if (!(await needAuth())) return;
-    const { data: t } = await sb.from('thread_stats').select('*').eq('id', q.id).maybeSingle(); if (!t) return toast('Discussion not found');
-    const ppl = await profilesOf([t.user_id]); const au = ppl[t.user_id];
-    txt(root, 'Sightings · 23 replies', `${t.category || 'General'} · ${t.reply_count} replies`); avatar(findText(root, 'RD'), au); txt(root, 'Ravi D.', shortName(au && au.full_name)); txt(root, '· Quatre Bornes · 2 h', `· ${region(au)} · ${ago(t.created_at)}`);
-    txt(root, 'Best dark spots in Rodrigues for the Milky Way?', t.title); txt(root, 'Heading to Rodrigues in April with a tripod. Where would you go for the core, and when?', t.body || '');
-    const first = findText(root, 'Graviers and Anse Bouteille are the darkest. Go after the Moon sets; the core is up by 01:00 in April.'); const row = first && first.closest('div[style*="padding:14px 0"]');
-    if (row) {
-      const box = row.parentElement, tpl = row.cloneNode(true); box.innerHTML = '';
-      const [{ data: rs }, blocked] = await Promise.all([sb.from('forum_replies').select('*').eq('thread_id', t.id).order('created_at'), blockedIds()]);
-      const list = (rs || []).filter(r => !blocked.has(r.user_id)); const pp = await profilesOf(list.map(r => r.user_id));
-      const { data: hv } = await sb.from('reply_helpful').select('reply_id,user_id').in('reply_id', list.map(r => r.id).concat(['00000000-0000-0000-0000-000000000000']));
-      list.forEach((r, k) => { const el = tpl.cloneNode(true); if (k) el.style.borderTop = '1px solid rgba(196,200,210,.12)'; const w = pp[r.user_id]; avatar($('span', el), w);
-        const nameDiv = $('div[style*="font-weight:600"]', el); nameDiv.firstChild.nodeValue = shortName(w && w.full_name) + ' '; $('span', nameDiv).textContent = `· ${region(w)} · ${ago2(r.created_at)}`;
-        const best = $('span[style*="Best"],span[style*="F09D51"]', nameDiv.parentElement); if (best && best !== nameDiv) best.remove();
-        $('p', el).textContent = r.body; const cnt = (hv || []).filter(h => h.reply_id === r.id); const mineH = cnt.some(h => me && h.user_id === me.id); const hb = $('b', el); hb.textContent = cnt.length;
-        const hs = hb.parentElement; hs.style.cursor = 'pointer'; if (mineH) hs.style.color = '#F09D51'; hs.onclick = async () => { const on = hs.style.color !== 'rgb(240, 157, 81)'; hs.style.color = on ? '#F09D51' : ''; hb.textContent = +hb.textContent + (on ? 1 : -1); if (on) await sb.from('reply_helpful').insert({ reply_id: r.id, user_id: me.id }); else await sb.from('reply_helpful').delete().eq('reply_id', r.id).eq('user_id', me.id); };
-        $('[aria-label="More options"]', el).onclick = () => moreMenu({ type: 'reply', id: r.id, owner: r.user_id, name: shortName(w && w.full_name) });
+    const { data: t, error } = await sb.from('thread_stats').select('*').eq('id', q.id || NIL).maybeSingle();
+    if (!t) { txt(root, 'Sightings · 23 replies', ''); return missing(root, error && error.code !== '22P02' ? 'Could not load the discussion' : 'Discussion not found', error && error.code !== '22P02' ? why(error) : 'It may have been deleted by its author.'); }
+    const [ppl, mp] = await Promise.all([profilesOf([t.user_id]), profile()]); const au = ppl[t.user_id], an = shortName(au && au.full_name);
+    const count = n => { const e = $('h1', root).nextElementSibling; if (e) e.textContent = `${t.category || 'General'} · ${plural(n, 'reply', 'replies')}`; }; count(t.reply_count);
+    const rd = findText(root, 'RD'); avatar(rd, au); rd && (rd.style.cursor = 'pointer', rd.onclick = () => go('Profile', { u: t.user_id })); txt(root, 'Ravi D.', an); txt(root, '· Quatre Bornes · 2 h', `· ${region(au)} · ${ago(t.created_at)}`);
+    const h2 = txt(root, 'Best dark spots in Rodrigues for the Milky Way?', t.title); if (h2) h2.style.overflowWrap = 'anywhere'; const bd = txt(root, 'Heading to Rodrigues in April with a tripod. Where would you go for the core, and when?', t.body || ''); if (bd) { bd.style.overflowWrap = 'anywhere'; bd.style.whiteSpace = 'pre-line'; }
+    const mb = document.createElement('button'); mb.setAttribute('aria-label', 'Discussion options'); mb.textContent = '···'; mb.style.cssText = 'width:40px;height:40px;flex:none;color:#8D93A1;font-size:18px'; mb.onclick = () => moreMenu({ type: 'thread', id: t.id, owner: t.user_id, name: an, title: t.title }); $('h1', root).parentElement.parentElement.appendChild(mb);
+    const first = findText(root, 'Graviers and Anse Bouteille are the darkest. Go after the Moon sets; the core is up by 01:00 in April.'), row = first && first.closest('div[style*="padding:14px 0"]'), box = row && row.parentElement; let inp = null;
+    async function replies() {
+      const [{ data: rs, error: re }, blocked] = await Promise.all([sb.from('forum_replies').select('*').eq('thread_id', t.id).order('created_at'), blockedIds()]);
+      if (re) { box.innerHTML = `<div class="empty-note">${why(re)}</div>`; return; }
+      const list = rs.filter(r => !blocked.has(r.user_id)); const [pp, { data: hv }] = await Promise.all([profilesOf(list.map(r => r.user_id)), sb.from('reply_helpful').select('reply_id,user_id').in('reply_id', list.map(r => r.id).concat([NIL]))]);
+      box.innerHTML = ''; count(list.length);
+      list.forEach((r, k) => { const el = row.cloneNode(true); if (k) el.style.borderTop = '1px solid rgba(196,200,210,.12)'; const w = pp[r.user_id], rn = shortName(w && w.full_name), av = $('span', el); avatar(av, w); av.style.cursor = 'pointer'; av.onclick = () => go('Profile', { u: r.user_id });
+        const nameDiv = $('div[style*="font-weight:600"]', el); nameDiv.firstChild.nodeValue = rn + ' '; $('span', nameDiv).textContent = `· ${region(w)} · ${ago(r.created_at)}`;
+        const best = [...nameDiv.parentElement.children].find(x => x.textContent.trim() === 'Best answer'); if (best) best.remove();
+        const pe = $('p', el); pe.textContent = r.body; pe.style.overflowWrap = 'anywhere'; const cnt = (hv || []).filter(h => h.reply_id === r.id); let n = cnt.length, on = cnt.some(h => h.user_id === me.id), busy = false; const hb = $('b', el), hs = hb.parentElement, ic = $('svg', hs);
+        const paint = () => { hb.textContent = n; hs.style.color = on ? '#F09D51' : '#8D93A1'; if (ic) { ic.setAttribute('stroke', on ? '#F09D51' : '#8D93A1'); ic.style.transform = 'rotate(180deg)'; } hs.setAttribute('aria-pressed', on); }; paint(); hs.setAttribute('role', 'button'); hs.style.cursor = 'pointer'; hs.style.padding = '6px 0';
+        hs.onclick = async () => { if (busy) return; busy = true; on = !on; n += on ? 1 : -1; paint(); const { error: e } = on ? await sb.from('reply_helpful').insert({ reply_id: r.id, user_id: me.id }) : await sb.from('reply_helpful').delete().eq('reply_id', r.id).eq('user_id', me.id); if (e && e.code !== '23505') { on = !on; n += on ? 1 : -1; paint(); toast(why(e)); } busy = false; };
+        const rb = hs.nextElementSibling; if (rb) { rb.setAttribute('role', 'button'); rb.style.cursor = 'pointer'; rb.style.padding = '6px 0'; rb.onclick = () => { if (!inp) return; inp.value = '@' + rn.replace(/\.$/, '') + ' '; inp.focus(); }; }
+        $('[aria-label="More options"]', el).onclick = () => moreMenu({ type: 'reply', id: r.id, owner: r.user_id, name: rn });
         box.appendChild(el); });
-      if (!list.length) box.innerHTML = '<div class="empty-note">No replies yet: share your thinking below.</div>';
+      if (!list.length) box.innerHTML = '<div class="empty-note">No replies yet. Share your thinking below.</div>';
     }
-    composer(root, 'Share your thinking…', async body => { await sb.from('forum_replies').insert({ thread_id: t.id, user_id: me.id, body }); A.route(); });
-    avatar(findText(root, 'JJ'), await profile());
+    if (box) await replies();
+    inp = composer(root, 'Share your thinking…', async body => { const { error: e } = await sb.from('forum_replies').insert({ thread_id: t.id, user_id: me.id, body }); if (!e) { await replies(); box.lastElementChild.scrollIntoView({ block: 'center', behavior: 'smooth' }); } return e; });
+    avatar(findText(root, 'JJ'), mp);
+    stack(root, [h2 && h2.closest('.fin'), box], [18]);
   };
   C.Report = root => go('Forum');
 
   // ---------- settings (Me) ----------
+  const cleanUser = v => { v = (v || '').trim().replace(/^@/, ''); return !v ? null : /^[^@<>/]{3,30}$/.test(v) ? v : undefined; };
   C.Settings = async root => {
     if (!(await needAuth())) return;
-    const p = await profile(true); if (!p) return;
+    const p = await profile(true); if (!p) return missing(root, 'Could not load your account', why());
+    txt(root, 'Sent to inquiry@astromauritius.com', 'Sent to hello@astromauritius.com');
+    ['facebook_url', 'instagram_url', 'tiktok_url'].forEach((f, i) => { const el = findText(root, ['Facebook', 'Instagram', 'TikTok'][i]), r = el && el.closest('a,button,div[style*="min-height"]'), v = r && textNodes(r).filter(n => n.nodeValue.trim() && n.nodeValue.trim() !== ['Facebook', 'Instagram', 'TikTok'][i]).pop(); if (!v) return; const u = p[f]; v.nodeValue = u ? '@' + decodeURIComponent(u.replace(/^https?:\/\/[^/]+\//, '').replace(/^@/, '').replace(/[/?].*$/, '')).slice(0, 18) : 'Add'; v.parentElement.style.color = u ? '#C4C8D2' : '#F09D51'; });
     avatar(findText(root, 'AR'), p); txt(root, 'Anaïs Rivière', p.full_name, 'all'); txt(root, '@anais.sky · Black River', (p.username ? '@' + p.username + ' · ' : '') + region(p));
-    txt(root, 'Black River', p.region || 'Add'); txt(root, '@anais.sky', p.instagram_url ? p.instagram_url.replace(/^https?:\/\/(www\.)?instagram\.com\//, '@').replace(/\/$/, '') : 'Add');
+    txt(root, 'Black River', p.region || 'Add');
     txt(root, 'anais.r@email.com · ', me.email + ' · ');
     const vp = findText(root, 'View public profile'); vp && vp.closest('a') && (vp.closest('a').href = '#/Profile?u=' + me.id);
-    const pic = $('[aria-label="Change profile picture"]', root); pic && pic.addEventListener('click', e => { e.preventDefault(); pickFile(async f => { await uploadAvatar(f); toast('Profile picture updated'); A.route(); }, 'image/*', { title: 'Profile picture', selfie: true }); });
+    const pic = $('[aria-label="Change profile picture"]', root); pic && pic.addEventListener('click', e => { e.preventDefault(); pickFile(async f => { toast('Uploading…'); if (await uploadAvatar(f)) toast('Profile picture updated'); A.route(); }, 'image/*', { title: 'Profile picture', selfie: true }); });
     const edit = (label, field, opts = {}) => { const el = findText(root, label); const row = el && el.closest('a,button,div[style*="min-height"]'); if (!row) return; row.style.cursor = 'pointer';
       row.addEventListener('click', e => { if (e.target.closest('[data-sw]')) return; e.preventDefault();
-        sheet(`<h3>${label}</h3>${opts.area ? `<textarea class="sh-in" data-v maxlength="300">${esc(p[field] || '')}</textarea>` : `<input class="sh-in" data-v value="${esc(p[field] || '')}" placeholder="${opts.ph || ''}">`}<button class="sh-btn" data-ok>Save</button>`, c => { $('[data-ok]', c).onclick = async () => { const v = $('[data-v]', c).value.trim(); const { error } = await sb.from('profiles').update({ [field]: v || null }).eq('id', me.id); closeSheet(); toast(error ? 'Could not save' : 'Saved'); A.route(); }; }); }); };
-    edit('Full name', 'full_name'); edit('Biography', 'bio', { area: true }); edit('Facebook', 'facebook_url', { ph: 'https://facebook.com/…' }); edit('TikTok', 'tiktok_url', { ph: 'https://tiktok.com/@…' });
+        sheet(`<h3>${label}</h3>${opts.area ? `<textarea class="sh-in" data-v maxlength="300">${esc(p[field] || '')}</textarea>` : `<input class="sh-in" data-v value="${esc(p[field] || '')}" placeholder="${opts.ph || ''}">`}<button class="sh-btn" data-ok>Save</button>`, c => { $('[data-ok]', c).onclick = async () => { let v = $('[data-v]', c).value.trim(); if (NET[field]) { v = netUrl(field, v); if (v === undefined) return toast('Enter your ' + label + ' name or its link'); } const { error } = await sb.from('profiles').update({ [field]: v || null }).eq('id', me.id); closeSheet(); toast(error ? why(error) : 'Saved'); A.route(); }; }); }); };
+    // name and username together
+    const fnEl = findText(root, 'Full name'), fnRow = fnEl && fnEl.closest('a,button,div[style*="min-height"]'); if (fnRow) { fnRow.style.cursor = 'pointer'; fnRow.addEventListener('click', e => { e.preventDefault(); sheet(`<h3>Name and username</h3><small style="color:#8D93A1">Full name</small><input class="sh-in" data-v maxlength="80" value="${esc(p.full_name)}"><small style="color:#8D93A1">Username</small><input class="sh-in" data-u maxlength="30" value="${esc(p.username || '')}" placeholder="kevin.sky"><button class="sh-btn" data-ok>Save</button>`, c => { $('[data-ok]', c).onclick = async () => { const v = $('[data-v]', c).value.trim(), u = cleanUser($('[data-u]', c).value); if (!v) return toast('Enter your name'); if (u === undefined) return toast('Username: 3 to 30 characters, no @ or /'); const { error } = await sb.from('profiles').update({ full_name: v, username: u }).eq('id', me.id); if (error) return toast(error.code === '23505' ? 'That username is taken' : why(error)); closeSheet(); toast('Saved'); A.route(); }; }); }); }
+    edit('Biography', 'bio', { area: true }); edit('Facebook', 'facebook_url', { ph: 'https://facebook.com/…' }); edit('TikTok', 'tiktok_url', { ph: 'https://tiktok.com/@…' });
     const ig = findText(root, 'Instagram', 0); ig && edit('Instagram', 'instagram_url', { ph: 'https://instagram.com/…' });
-    const reg = findText(root, 'Region'); const rr = reg && reg.closest('a,button,div[style*="min-height"]'); rr && rr.addEventListener('click', e => { e.preventDefault(); sheet(`<h3>Region</h3>${S.PLACES.map((x, i) => `<button class="sh-row" data-i="${i}">${x.n}</button>`).join('')}`, c => $$('[data-i]', c).forEach(b => b.onclick = async () => { await sb.from('profiles').update({ region: S.PLACES[+b.dataset.i].n }).eq('id', me.id); closeSheet(); A.route(); })); });
+    const reg = findText(root, 'Region'); const rr = reg && reg.closest('a,button,div[style*="min-height"]'); rr && rr.addEventListener('click', e => { e.preventDefault(); sheet(`<h3>Region</h3>${S.PLACES.map((x, i) => `<button class="sh-row" data-i="${i}">${x.n}</button>`).join('')}`, c => $$('[data-i]', c).forEach(b => b.onclick = async () => { const { error } = await sb.from('profiles').update({ region: S.PLACES[+b.dataset.i].n }).eq('id', me.id); closeSheet(); toast(error ? why(error) : 'Saved'); A.route(); })); });
     // newsletter switch reflects the profile
     const nlEl = findText(root, 'Astro Mauritius Newsletter'); const nlRow = nlEl && nlEl.closest('label,div[style*="min-height"],a'); const nlTr = nlRow && $('span[style*="width:46px;height:28px"]', nlRow);
     if (nlTr) { A.setSwitch(nlTr, !!p.newsletter); nlRow.addEventListener('sw', async e => { await sb.from('profiles').update({ newsletter: e.detail }).eq('id', me.id); toast(e.detail ? 'Subscribed to the newsletter' : 'Unsubscribed'); }); }
@@ -360,7 +477,7 @@
       const send = findText(root, 'Send'); send && send.closest('a,button').addEventListener('click', e => { e.preventDefault(); if (!ta.value.trim()) return toast('Write your message first'); location.href = 'mailto:hello@astromauritius.com?subject=' + encodeURIComponent('Astro Sky App feedback') + '&body=' + encodeURIComponent(ta.value); }); }
     // delete account and sign out
     const del = findText(root, 'Delete my account'); del && del.closest('a').addEventListener('click', e => { e.preventDefault(); deleteFlow(); });
-    const so = findText(root, 'Sign out'); so && so.closest('a,button').addEventListener('click', async e => { e.preventDefault(); await sb.auth.signOut(); me = myProfile = null; toast('Signed out'); go('Tonight'); });
+    const so = findText(root, 'Sign out'); so && so.closest('a,button').addEventListener('click', async e => { e.preventDefault(); await sb.auth.signOut({ scope: 'local' }); me = myProfile = null; toast('Signed out'); go('Tonight'); });
     const cal = findText(root, 'Calibrate compass'); cal && cal.closest('a,button,div') && cal.closest('a,button,div').addEventListener('click', e => { e.preventDefault(); location.href = 'skymap/'; });
   };
   function deleteFlow() {
@@ -377,7 +494,11 @@
     privacyBase && privacyBase(root);
     const d = findText(root, 'Download my data'); d && d.closest('a').addEventListener('click', e => { e.preventDefault(); exportData(); });
     const x = findText(root, 'Delete my account'); x && x.closest('a').addEventListener('click', async e => { e.preventDefault(); if (await needAuth()) deleteFlow(); });
-    await session(); if (me) { const p = await profile(); ['Astro Mauritius newsletter'].forEach(n => { const el = findText(root, n); const row = el && el.closest('div'); const tr = row && row.parentElement && $('span[style*="width:46px;height:28px"]', row.parentElement); if (tr) { A.setSwitch(tr, !!(p && p.newsletter)); row.parentElement.addEventListener('sw', async ev => { await sb.from('profiles').update({ newsletter: ev.detail }).eq('id', me.id); }); } }); }
+    if (d) { const bl = d.closest('a').cloneNode(true); $('.ai', bl).className = 'ai ai-community'; textNodes(bl).pop().nodeValue = 'Blocked members'; bl.addEventListener('click', e => { e.preventDefault(); blockedSheet(); }); d.closest('a').before(bl); }
+    const track = n => { const el = findText(root, n), row = el && el.parentElement.parentElement; return row && $('span[style*="width:46px;height:28px"]', row); };
+    const cr = track('Crash reports'); if (cr) cr.parentElement.style.display = 'none'; // the app collects none
+    await session(); const rg = track('Show my region on my profile'); if (rg) { if (!me) rg.parentElement.style.display = 'none'; else { const p = await profile(); A.setSwitch(rg, !p || p.show_region !== false); rg.addEventListener('sw', async ev => { const { error } = await sb.from('profiles').update({ show_region: ev.detail }).eq('id', me.id); myProfile = null; toast(error ? why(error) : ev.detail ? 'Your region is visible to members' : 'Your region is hidden'); }); } }
+    if (me) { const p = await profile(); ['Astro Mauritius newsletter'].forEach(n => { const el = findText(root, n); const row = el && el.closest('div'); const tr = row && row.parentElement && $('span[style*="width:46px;height:28px"]', row.parentElement); if (tr) { A.setSwitch(tr, !!(p && p.newsletter)); row.parentElement.addEventListener('sw', async ev => { await sb.from('profiles').update({ newsletter: ev.detail }).eq('id', me.id); }); } }); }
   };
 
   // ---------- clear sky reports (status, optional comment and photo; shown on the real island map) ----------
@@ -454,34 +575,39 @@
   C.Weather = async root => { await wxBase(root); const { data } = await sb.from('sky_reports').select('status').eq('status', 'clear').gte('created_at', new Date(Date.now() - 2 * 3600e3).toISOString()); if (data) txt(root, '7 clear', data.length + ' clear'); };
 
   // pending region after email confirmation
-  sb.auth.onAuthStateChange(async (ev, s) => { me = s ? s.user : null; if (ev === 'PASSWORD_RECOVERY') setTimeout(() => sheet(`<h3>Choose a new password</h3><input type="password" data-pw placeholder="New password (8+ characters)" style="width:100%;padding:12px;border-radius:12px;border:1px solid rgba(196,200,210,.2);background:#071830;color:#fff;font:inherit;margin:8px 0"><button class="sh-btn" data-ok>Save password</button>`, c => {
-      $('[data-ok]', c).onclick = async () => { const v = $('[data-pw]', c).value; if (v.length < 8) return toast('8 characters minimum'); const { error } = await sb.auth.updateUser({ password: v }); if (error) return toast(error.message); closeSheet(); toast('Password updated. You are signed in.'); go('Community'); }; }), 400); if (me && ev === 'SIGNED_IN') { const r = store.get('pendingRegion', null); if (r) { await sb.from('profiles').update({ region: r }).eq('id', me.id); store.set('pendingRegion', null); }  } });
+  sb.auth.onAuthStateChange((ev, s) => { me = s ? s.user : null; setTimeout(async () => { // after the callback: a query inside it would wait for itself
+    if (ev === 'PASSWORD_RECOVERY') setTimeout(() => sheet(`<h3>Choose a new password</h3><input type="password" data-pw placeholder="New password (8+ characters)" style="width:100%;padding:12px;border-radius:12px;border:1px solid rgba(196,200,210,.2);background:#071830;color:#fff;font:inherit;margin:8px 0"><button class="sh-btn" data-ok>Save password</button>`, c => {
+      $('[data-ok]', c).onclick = async () => { const v = $('[data-pw]', c).value; if (v.length < 8) return toast('8 characters minimum'); const { error } = await sb.auth.updateUser({ password: v }); if (error) return toast(error.message); closeSheet(); toast('Password updated. You are signed in.'); go('Community'); }; }), 400); if (me && ev === 'SIGNED_IN') { const r = store.get('pendingRegion', null); if (r) { await sb.from('profiles').update({ region: r }).eq('id', me.id); store.set('pendingRegion', null); myProfile = null; } if (fromMail && fromMail.type === 'signup' && !fromMail.done) { fromMail.done = 1; toast('Email confirmed. Welcome!'); location.replace('#/Profile'); } } }, 0); });
+  if (fromMail && (fromMail.error || fromMail.error_code)) setTimeout(() => { location.replace('#/SignIn'); toast('This link has expired or was already used. Sign in, or ask for a new one.'); }, 600);
   async function latest(n = 2) {
     const [{ data: ps }, { count: reports }] = await Promise.all([
       sb.from('post_stats').select('*').order('created_at', { ascending: false }).limit(n),
       sb.from('sky_reports').select('id', { count: 'exact', head: true }).gte('created_at', new Date(Date.now() - 2 * 3600e3).toISOString())]);
     const ppl = await profilesOf((ps || []).map(p => p.user_id));
-    return { reports: reports || 0, posts: (ps || []).map(p => ({ id: p.id, img: pub('posts', p.image_path), caption: p.caption, likes: p.like_count, ago: ago(p.created_at) + ' ago', who: shortName(ppl[p.user_id] && ppl[p.user_id].full_name), first: ((ppl[p.user_id] && ppl[p.user_id].full_name) || 'Member').split(' ')[0], ini: initials(ppl[p.user_id] && ppl[p.user_id].full_name), av: ppl[p.user_id] && ppl[p.user_id].avatar_path ? pub('avatars', ppl[p.user_id].avatar_path) : null, region: ppl[p.user_id] && ppl[p.user_id].region, comments: p.comment_count || 0 })) };
+    return { guest: !me, reports: reports || 0, posts: (ps || []).map(p => ({ id: p.id, img: pub('posts', p.image_path), caption: p.caption, likes: p.like_count, ago: ago(p.created_at) + ' ago', who: shortName(ppl[p.user_id] && ppl[p.user_id].full_name), first: ((ppl[p.user_id] && ppl[p.user_id].full_name) || 'Member').split(' ')[0], ini: initials(ppl[p.user_id] && ppl[p.user_id].full_name), av: ppl[p.user_id] && ppl[p.user_id].avatar_path ? pub('avatars', ppl[p.user_id].avatar_path) : null, region: ppl[p.user_id] && ppl[p.user_id].region, comments: p.comment_count || 0 })) };
   }
   // one inbox for everything: your reminders, comments and likes on your photos, new community photos
   const Notifs = {
     seen: () => store.get('notifSeen', Date.now() - 3 * 864e5),
     async items() {
-      const since = new Date(this.seen()).toISOString(), out = [];
+      if (!me) await session(); const since = new Date(this.seen()).toISOString(), out = [];
       (store.get('reminders', []) || []).filter(r => r.t > Date.now() - 864e5).forEach(r => out.push({ t: new Date(r.t), kind: 'reminder', title: r.name, sub: 'Reminder · ' + S.fmtDate(new Date(r.t), { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + S.fmtT(new Date(r.t)), new: r.t > Date.now() && r.t < Date.now() + 864e5 }));
       try {
         const { data: np } = await sb.from('posts').select('id,user_id,caption,created_at').gt('created_at', since).order('created_at', { ascending: false }).limit(10);
-        const others = (np || []).filter(p => !me || p.user_id !== me.id);
+        const blk = await blockedIds(), ids0 = me ? ((await sb.from('forum_threads').select('id').eq('user_id', me.id).limit(100)).data || []).map(t => t.id) : [];
+        const others = (np || []).filter(p => (!me || p.user_id !== me.id) && !blk.has(p.user_id));
         if (me) {
           const { data: mine } = await sb.from('posts').select('id,caption').eq('user_id', me.id).limit(200); const ids = (mine || []).map(p => p.id);
           if (ids.length) {
             const [{ data: cs }, { data: lk }] = await Promise.all([sb.from('comments').select('post_id,user_id,body,created_at').in('post_id', ids).neq('user_id', me.id).gt('created_at', since).order('created_at', { ascending: false }).limit(20),
               sb.from('likes').select('post_id,user_id,created_at').in('post_id', ids).neq('user_id', me.id).gt('created_at', since).limit(50)]);
             const ppl = await profilesOf([...(cs || []).map(c => c.user_id), ...(lk || []).map(l => l.user_id)]);
-            (cs || []).forEach(c => out.push({ t: new Date(c.created_at), kind: 'comment', title: shortName(ppl[c.user_id] && ppl[c.user_id].full_name) + ' commented on your photo', sub: '“' + c.body.slice(0, 80) + '”', href: '#/Photo?id=' + c.post_id, new: true }));
+            (cs || []).filter(c => !blk.has(c.user_id)).forEach(c => out.push({ t: new Date(c.created_at), kind: 'comment', title: shortName(ppl[c.user_id] && ppl[c.user_id].full_name) + ' commented on your photo', sub: '“' + c.body.slice(0, 80) + '”', href: '#/Photo?id=' + c.post_id, new: true }));
             if (lk && lk.length) out.push({ t: new Date(Math.max(...lk.map(l => +new Date(l.created_at)))), kind: 'like', title: `${lk.length} new like${lk.length > 1 ? 's' : ''} on your photos`, sub: 'Community', href: '#/Profile', new: true });
           }
         }
+        const mp = me && await profile(); if (mp && mp.is_admin) { const { count } = await sb.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'open'); if (count) out.push({ t: new Date(Date.now() + 1e9), kind: 'report', title: plural(count, 'report') + ' to review', sub: 'Community moderation', fn: moderation, new: true }); }
+        if (me && ids0.length) { const { data: rp } = await sb.from('forum_replies').select('thread_id,user_id,body,created_at').in('thread_id', ids0).neq('user_id', me.id).gt('created_at', since).order('created_at', { ascending: false }).limit(20); const p3 = await profilesOf((rp || []).map(r => r.user_id)); (rp || []).filter(r => !blk.has(r.user_id)).forEach(r => out.push({ t: new Date(r.created_at), kind: 'comment', title: shortName(p3[r.user_id] && p3[r.user_id].full_name) + ' replied to your discussion', sub: '“' + r.body.slice(0, 80) + '”', href: '#/Thread?id=' + r.thread_id, new: true })); }
         const ppl2 = await profilesOf(others.map(p => p.user_id));
         others.slice(0, 5).forEach(p => out.push({ t: new Date(p.created_at), kind: 'post', title: shortName(ppl2[p.user_id] && ppl2[p.user_id].full_name) + ' shared a new photo', sub: p.caption || 'Night sky photo', href: '#/Photo?id=' + p.id, new: true }));
       } catch (e) {}
@@ -495,7 +621,7 @@
   // welcome steps for a new member: profile details (photo after sign-up), then a short tour
   async function onboard(force) {
     if (!me) return; const key = 'onb.' + me.id; if (!force && store.get(key, false)) return;
-    const p = await profile(true); if (!p) return; if (!force && p.username && p.avatar_path) { store.set(key, true); return; } let photo = null;
+    const p = await profile(true); if (!p) return; if (!force && p.username) { store.set(key, true); return; } let photo = null;
     const step1 = () => sheet(`<h3>Welcome, ${esc((p.full_name || '').split(' ')[0] || 'stargazer')}</h3><p>Set up your profile so the community knows who shares these skies.</p>
       <button data-ph style="display:flex;align-items:center;gap:14px;width:100%;padding:8px 0;background:none;border:0;color:#fff;text-align:left"><span data-av style="width:64px;height:64px;border-radius:50%;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,rgba(240,157,81,.35),rgba(93,93,98,.35));border:1.5px solid #F09D51;font:600 22px 'League Spartan',Montserrat,sans-serif;background-size:cover;background-position:center"></span><span><b style="display:block;font-size:14px">Profile photo</b><small style="color:#8D93A1">Optional</small></span></button>
       <div style="display:flex;gap:8px;margin:4px 0 10px"><button class="sh-btn ghost" data-cam style="flex:1;margin:0">Take a selfie</button><button class="sh-btn ghost" data-gal style="flex:1;margin:0">Choose photo</button></div>
@@ -508,7 +634,7 @@
         $('[data-cam]', c).onclick = () => pickRaw(show, 'image/*', 'user'); $('[data-gal]', c).onclick = () => pickRaw(show, 'image/*'); $('[data-ph]', c).onclick = () => pickRaw(show, 'image/*');
         $('[data-ok]', c).onclick = async () => {
           const b = $('[data-ok]', c); b.disabled = true; b.textContent = 'Saving…';
-          const upd = { region: $('[data-r]', c).value, bio: $('[data-b]', c).value.trim() || null }; const un = $('[data-u]', c).value.trim().replace(/^@/, ''); if (un) upd.username = un;
+          const upd = { region: $('[data-r]', c).value, bio: $('[data-b]', c).value.trim() || null }; const un = cleanUser($('[data-u]', c).value); if (un === undefined) { b.disabled = false; b.textContent = 'Save and continue'; return toast('Username: 3 to 30 characters, no @ or /'); } if (un) upd.username = un;
           let error = null; try { ({ error } = await limit(sb.from('profiles').update(upd).eq('id', me.id), 15000)); } catch (e) { error = { message: 'timeout' }; } if (error) { b.disabled = false; b.textContent = 'Save and continue'; return toast(/duplicate|unique/i.test(error.message) ? 'That username is taken' : 'Could not save, try again'); }
           myProfile = null; closeSheet(); tour(0);
           if (photo) { toast('Uploading your photo…'); uploadAvatar(photo).then(ok => { if (ok) { toast('Profile photo saved'); if (/Profile|Settings/.test(location.hash)) A.route(); } }); }
@@ -524,5 +650,11 @@
       <button class="sh-btn" data-n>${i < T.length - 1 ? 'Next' : 'Start exploring'}</button>`, c => { $('[data-n]', c).onclick = () => { closeSheet(); if (i < T.length - 1) tour(i + 1); else { store.set(key, true); toast('You are all set. Clear skies!'); } }; });
     step1();
   }
+  // bell dot on the community screens: only when there is something new
+  async function dot(root) { const b = $('[aria-label="Notifications"]', root), d = b && b.lastElementChild; if (!d || d.classList.contains('ai') || d.hasAttribute('data-badge')) return; d.style.display = 'none'; d.setAttribute('data-badge', ''); if (await Notifs.count()) d.style.display = ''; }
+  ['Community', 'Forum', 'Thread', 'Contest', 'Photo', 'Profile', 'Settings'].forEach(n => { const f = C[n]; C[n] = async (root, q) => { root.classList.add('ld'); try { await f(root, q || {}); } catch (e) { console.error(n, e); missing(root, 'Something went wrong', why(e)); } finally { root.classList.remove('ld'); } dot(root); }; });
+  // tap the tab you are on to refresh; refresh by itself when you come back after 2 minutes
+  document.addEventListener('click', e => { const a = e.target.closest('#view a[href^="#/"]'); if (a && a.getAttribute('href') === location.hash && /^#\/(Community|Forum|Contest|Settings)$/.test(location.hash)) { e.preventDefault(); A.route(); } });
+  let left = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) left = Date.now(); else if (left && Date.now() - left > 12e4 && /^#\/(Community|Forum|Contest)$/.test(location.hash) && document.getElementById('sheet').hidden) A.route(); });
   window.Community = { sb, report, newPost, reportDetail, latest, onboard };
 })();

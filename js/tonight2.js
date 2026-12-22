@@ -65,7 +65,7 @@
     const h = findText(root, 'Astro') && [...root.querySelectorAll('span')].find(s => /^Astro\s+community$/.test(s.textContent.trim())); if (!h) return; const box = h.closest('div').parentElement;
     const post = $('a[href*="Photo"]', box) || $$(':scope > a', box)[0], clear = $$(':scope > a', box).find(a => /clear-sky|ClearSky/.test(a.textContent + a.getAttribute('href')));
     if (!window.Community || !Community.latest) return;
-    const { posts, reports } = await Community.latest(1); const p = posts[0];
+    const { posts, reports, guest } = await Community.latest(1); const p = posts[0];
     if (post && p) {
       post.setAttribute('href', '#/Photo?id=' + p.id);
       const av = post.querySelector('span'); if (av) { if (p.av) { av.textContent = ''; av.style.backgroundImage = `url(${p.av})`; av.style.backgroundSize = 'cover'; } else av.textContent = p.ini; }
@@ -73,7 +73,7 @@
       const im = $('img', post); im.src = p.img; im.alt = p.caption || 'Night sky photo';
       const act = im.parentElement.nextElementSibling; if (act) { const sp = act.children; if (sp[0]) sp[0].lastChild.nodeValue = p.likes || 0; if (sp[1]) sp[1].lastChild.nodeValue = p.comments || 0; }
       const cap = $('p', post); if (cap) cap.innerHTML = `<b style="color:#FFFFFF;font-weight:600">${esc(p.first)}</b> ${esc(p.caption || 'shared a new photo')}`;
-    } else if (post) { post.outerHTML = '<a href="#/Community" style="display:block;padding:20px 14px;border-radius:24px;background:rgba(196,200,210,.05);border:1px solid rgba(196,200,210,.14);color:#C4C8D2;text-decoration:none;font-size:12.5px;text-align:center">No photos shared yet · <b style="color:#F09D51">share the first one</b></a>'; }
+    } else if (post) { post.outerHTML = '<a href="#/Community" style="display:block;padding:20px 14px;border-radius:24px;background:rgba(196,200,210,.05);border:1px solid rgba(196,200,210,.14);color:#C4C8D2;text-decoration:none;font-size:12.5px;text-align:center">' + (guest ? 'Photos from local stargazers · <b style="color:#F09D51">sign in to see them</b>' : 'No photos shared yet · <b style="color:#F09D51">share the first one</b>') + '</a>'; }
     if (clear) { const sp = $$('span', clear)[1]; sp && (sp.textContent = reports ? `${reports} clear-sky report${reports > 1 ? 's' : ''} in the last 2 hours` : 'No sky reports yet tonight · add yours'); clear.setAttribute('href', '#/ClearSky'); }
   }
   async function badge(root) {

@@ -74,7 +74,7 @@
     root.style.height = need > base ? `max(100dvh, ${need}px)` : `max(100dvh, ${base}px)`;
   }
   const params = () => Object.fromEntries(new URLSearchParams((location.hash.split('?')[1]) || ''));
-  addEventListener('hashchange', route);
+  addEventListener('hashchange', () => { closeSheet(); const n = document.getElementById('ntop'); if (n) n.remove(); route(); });
   function go(name, q) { location.hash = '#/' + name + (q ? '?' + new URLSearchParams(q) : ''); }
 
   // ---------- shared behaviour on every screen ----------

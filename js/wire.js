@@ -51,12 +51,12 @@
   async function bell() {
     let close = topPanel('<div class="ntop-h"><h3>Notifications</h3></div><p style="color:#8D93A1;margin:6px 0 4px">Loading…</p>');
     const items = window.Notifs ? await Notifs.items() : rem.all().filter(r => r.t > Date.now() - 864e5).map(r => ({ t: new Date(r.t), kind: 'reminder', title: r.name, sub: S.fmtT(new Date(r.t)) }));
-    const IC = { reminder: 'ai-notification', comment: 'ai-comment', like: 'ai-contest-winner', post: 'ai-add-photo' };
-    close = topPanel(`<div class="ntop-h"><h3>Notifications</h3><button data-cl aria-label="Close">✕</button></div>${items.length ? items.map((r, i) => `<div class="sh-row" data-i="${i}" style="display:flex;align-items:center;gap:10px;cursor:${r.href ? 'pointer' : 'default'}"><span class="ai ${IC[r.kind] || 'ai-notification'}" style="width:20px;height:20px;flex:none;background:${r.new ? '#F09D51' : '#8D93A1'}"></span><span style="flex:1;min-width:0">${esc(r.title)}<small>${esc(r.sub || '')}</small></span>${r.kind === 'reminder' ? `<button data-x="${i}" aria-label="Remove reminder" style="color:#F09D51;font-size:12px;font-weight:600">Remove</button>` : ''}</div>`).join('') : '<p>Nothing new. Set reminders from Events, and community news will appear here.</p>'}
+    const IC = { reminder: 'ai-notification', comment: 'ai-comment', like: 'ai-contest-winner', post: 'ai-add-photo', report: 'ai-comment' };
+    close = topPanel(`<div class="ntop-h"><h3>Notifications</h3><button data-cl aria-label="Close">✕</button></div>${items.length ? items.map((r, i) => `<div class="sh-row" data-i="${i}" style="display:flex;align-items:center;gap:10px;cursor:${r.href || r.fn ? 'pointer' : 'default'}"><span class="ai ${IC[r.kind] || 'ai-notification'}" style="width:20px;height:20px;flex:none;background:${r.new ? '#F09D51' : '#8D93A1'}"></span><span style="flex:1;min-width:0">${esc(r.title)}<small>${esc(r.sub || '')}</small></span>${r.kind === 'reminder' ? `<button data-x="${i}" aria-label="Remove reminder" style="color:#F09D51;font-size:12px;font-weight:600">Remove</button>` : ''}</div>`).join('') : '<p>Nothing new. Set reminders from Events, and community news will appear here.</p>'}
       <button class="sh-btn" data-set>Notification settings</button>`, (c, cl) => {
       $('[data-cl]', c).onclick = cl;
       $$('[data-x]', c).forEach(b => b.onclick = e => { e.stopPropagation(); const r = items[+b.dataset.x]; rem.save(rem.all().filter(x => !(x.name === r.title && x.t === +r.t))); cl(); bell(); });
-      $$('[data-i]', c).forEach(el => el.onclick = () => { const r = items[+el.dataset.i]; if (r.href) { cl(); location.hash = r.href; } });
+      $$('[data-i]', c).forEach(el => el.onclick = () => { const r = items[+el.dataset.i]; if (r.fn) { cl(); r.fn(); } else if (r.href) { cl(); location.hash = r.href; } });
       $('[data-set]', c).onclick = () => { cl(); notifSettings(); };
     });
     window.Notifs && Notifs.markSeen(); $$('[aria-label="Notifications"] [data-badge]').forEach(b => b.style.display = 'none');
@@ -380,10 +380,6 @@
     <div class="sh-row">Messier photos<small>NSF NOIRLab and ESA/Hubble · CC BY 4.0 · cropped and resized · credit on each photo page</small></div><div class="sh-row">Event artwork<small>Moon and Milky Way: NASA Scientific Visualization Studio (LRO, Deep Star Maps 2020) · Solar eclipse: based on a photo by NASA/Carla Thomas, corona extended · Saturn: NASA, ESA, A. Simon (GSFC), M.H. Wong (UC Berkeley), CC BY 4.0, cut out, recoloured and placed on a new background · Stars: HYG Database, CC BY-SA 4.0 · NASA and ESA do not endorse this app</small></div><div class="sh-row">Constellation figures<small>Johan Meuris, from Stellarium · Free Art Licence 1.3 (resized and tinted)</small></div><div class="sh-row">Constellation lines<small>Stellarium · CC BY-SA 4.0</small></div><div class="sh-row">satellite.js<small>MIT licence · ISS orbits from CelesTrak</small></div><div class="sh-row">MapLibre GL JS<small>BSD 3-Clause · MapLibre contributors</small></div><div class="sh-row">Base maps<small>OpenFreeMap · © OpenMapTiles · data © OpenStreetMap contributors (ODbL)</small></div><div class="sh-row">Light pollution layer<small>Modelled by Astro Mauritius from NASA Black Marble 2016 night lights (public domain)</small></div>
     <div class="sh-row">Fonts<small>Montserrat and League Spartan · SIL Open Font Licence</small></div><button class="sh-btn" data-close>Close</button>`)); });
 
-  // ---------- Thread: more options ----------
-  wrap('Thread', root => { $$('[aria-label="More options"]', root).forEach(b => { if (b.dataset.wired) return; tap(b, () => sheet(`<h3>Discussion</h3><button class="sh-row" data-sh>Share this discussion</button><button class="sh-row" data-rp>Report</button><button class="sh-btn" data-close>Cancel</button>`, c => {
-    $('[data-sh]', c).onclick = () => { const u = location.href; (navigator.share ? navigator.share({ title: 'Astro Forum', url: u }) : navigator.clipboard.writeText(u).then(() => toast('Link copied'))).catch(() => {}); closeSheet(); };
-    $('[data-rp]', c).onclick = () => { closeSheet(); toast('Thanks. Our team will review this discussion.'); }; })); }); });
 })();
 
 /* Sky Map opens in compass mode: ask for motion access on the tap that opens it (browsers only allow it during a tap) */
