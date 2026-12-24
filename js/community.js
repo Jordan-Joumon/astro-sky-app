@@ -61,10 +61,17 @@
   // ---------- sign in / sign up ----------
   function makeInput(root, label, sample, type, name, auto) {
     const el = findText(root, sample); if (!el) return null;
-    const i = document.createElement('input'); i.type = type; i.name = name; i.placeholder = sample.startsWith('•') ? 'Your password' : sample; if (auto) i.autocomplete = auto;
+    const i = document.createElement('input'); i.type = type; i.name = name; i.placeholder = { 'anais.r@email.com': 'you@email.com', 'Anaïs Rivière': 'Your name' }[sample] || (sample.startsWith('•') ? 'Your password' : sample); if (auto) i.autocomplete = auto;
     Object.assign(i.style, { background: 'transparent', border: '0', outline: 'none', color: '#fff', font: 'inherit', width: '100%', padding: '0', margin: '0' });
     el.replaceWith(i);
-    if (type === 'password') { const box = i.closest('label,div[style*="border"]'), eye = box && $$('svg', box).pop(); if (eye && $$('svg,.ai', box).length > 1) { const w = document.createElement('button'); w.type = 'button'; w.setAttribute('aria-label', 'Show password'); w.style.cssText = 'width:44px;height:44px;margin:-10px -10px -10px 0;flex:none;display:grid;place-items:center'; eye.replaceWith(w); w.appendChild(eye); w.onclick = e => { e.preventDefault(); const sh = i.type === 'password'; i.type = sh ? 'text' : 'password'; eye.setAttribute('fill', sh ? '#F09D51' : '#C4C8D2'); $('path', eye).setAttribute('d', sh ? 'M96.68,57.87a4,4,0,0,1,2.08-6.6A130.13,130.13,0,0,1,128,48c34.88,0,66.57,13.26,91.66,38.35,18.83,18.83,27.3,37.62,27.65,38.41a8,8,0,0,1,0,6.5c-.35.79-8.82,19.57-27.65,38.4q-4.28,4.26-8.79,8.07a4,4,0,0,1-5.55-.36ZM213.92,210.62a8,8,0,1,1-11.84,10.76L180,197.13A127.21,127.21,0,0,1,128,208c-34.88,0-66.57-13.26-91.66-38.34C17.51,150.83,9,132.05,8.69,131.26a8,8,0,0,1,0-6.5C9,124,17.51,105.18,36.34,86.35a135,135,0,0,1,25-19.78L42.08,45.38A8,8,0,1,1,53.92,34.62Zm-65.49-48.25-52.69-58a40,40,0,0,0,52.69,58Z' : 'M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,168a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z'); w.setAttribute('aria-label', sh ? 'Hide password' : 'Show password'); }; } }
+    if (type === 'password') { // the eye shows or hides what is typed
+      const box = i.closest('label') || i.parentElement.parentElement, old = [...box.children].reverse().find(x => x.tagName === 'svg');
+      const w = document.createElement('button'); w.type = 'button'; w.className = 'pw-eye'; const draw = () => { const sh = i.type === 'text'; w.setAttribute('aria-label', sh ? 'Hide password' : 'Show password'); w.setAttribute('aria-pressed', sh); w.classList.toggle('on', sh); };
+      if (box.tagName === 'LABEL') { const d = document.createElement('div'); d.setAttribute('style', box.getAttribute('style')); d.append(...box.childNodes); box.replaceWith(d); d.addEventListener('click', e => { if (!w.contains(e.target)) i.focus(); }); i.setAttribute('aria-label', label); }
+      old ? old.replaceWith(w) : i.parentElement.parentElement.appendChild(w); draw();
+      w.addEventListener('pointerdown', e => e.preventDefault()); // keep the keyboard open
+      w.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); const at = i.selectionStart; i.type = i.type === 'password' ? 'text' : 'password'; draw(); try { i.setSelectionRange(at, at); } catch (er) {} });
+    }
     return i;
   }
   function checkbox(root, label) { const el = findText(root, label); const row = el && el.closest('label,div,button'); const box = row && row.querySelector('span[style*="width:22px;height:22px"]'); return box ? { box, row, get on() { return /F09D51/.test(box.getAttribute('style')); } } : null; }
@@ -559,7 +566,6 @@
     ['facebook_url', 'instagram_url', 'tiktok_url'].forEach((f, i) => { const el = findText(root, ['Facebook', 'Instagram', 'TikTok'][i]), r = el && el.closest('a,button,div[style*="min-height"]'), v = r && textNodes(r).filter(n => n.nodeValue.trim() && n.nodeValue.trim() !== ['Facebook', 'Instagram', 'TikTok'][i]).pop(); if (!v) return; const u = p[f]; v.nodeValue = u ? '@' + decodeURIComponent(u.replace(/^https?:\/\/[^/]+\//, '').replace(/^@/, '').replace(/[/?].*$/, '')).slice(0, 18) : 'Connect'; v.parentElement.style.color = u ? '#C4C8D2' : '#F09D51'; });
     avatar(findText(root, 'AR'), p); txt(root, 'Anaïs Rivière', p.full_name, 'all'); txt(root, '@anais.sky · Black River', (p.username ? '@' + p.username + ' · ' : '') + region(p));
     txt(root, 'Black River', p.region || 'Add');
-    txt(root, 'anais.r@email.com · ', me.email + ' · ');
     const pwr = findText(root, 'Password'), pwb = pwr && pwr.closest('div[style*="min-height"]'); if (pwb) { pwb.setAttribute('role', 'button'); pwb.tabIndex = 0; pwb.style.cursor = 'pointer'; pwb.onclick = () => changePassword(); }
     const pic = $('[aria-label="Change profile picture"]', root); pic && pic.addEventListener('click', e => { e.preventDefault(); pickFile(async f => { toast('Uploading…'); if (await uploadAvatar(f)) toast('Profile picture updated'); A.route(); }, 'image/*', { title: 'Profile picture', selfie: true }); });
     const edit = (label, field, opts = {}) => { const el = findText(root, label); const row = el && el.closest('a,button,div[style*="min-height"]'); if (!row) return; row.style.cursor = 'pointer';
@@ -582,12 +588,45 @@
     const fb = findText(root, 'Tell us what you think, or report a problem…'); if (fb) { const ta = document.createElement('textarea'); ta.placeholder = fb.textContent; Object.assign(ta.style, { width: '100%', height: '100%', background: 'transparent', border: 0, outline: 'none', color: '#fff', font: 'inherit', resize: 'none' }); fb.replaceWith(ta);
       const send = findText(root, 'Send'); const sb0 = send && send.closest('a,button'); ta.maxLength = 2000; let fbusy = false; sb0 && sb0.addEventListener('click', async e => { e.preventDefault(); const m = ta.value.trim(); if (!m) return toast('Write your message first'); if (fbusy) return; fbusy = true; sb0.style.opacity = '.6';
         let ver = ''; try { ver = (await caches.keys()).find(k => /^astro-v2/.test(k)) || ''; } catch (er) {} const { error } = await sb.from('feedback').insert({ message: m, device: navigator.userAgent.slice(0, 300), app_version: ver }); fbusy = false; sb0.style.opacity = '';
-        if (error) return toast(/too many/.test(error.message) ? 'You have sent a lot today. Please try again tomorrow.' : why(error)); ta.value = ''; sheet('<h3>Thank you</h3><p>Your message was sent to Astro Mauritius. If we need to answer, we will write to your account email.</p><button class="sh-btn" data-close>OK</button>'); }); }
+        if (error) return toast(/too many/.test(error.message) ? 'You have sent a lot today. Please try again tomorrow.' : why(error)); mailFeedback(m, ver); ta.value = ''; sheet('<h3>Thank you</h3><p>Your message was sent to Astro Mauritius. If we need to answer, we will write to your account email.</p><button class="sh-btn" data-close>OK</button>'); }); }
     // delete account and sign out
     const del = findText(root, 'Delete my account'); del && del.closest('a').addEventListener('click', e => { e.preventDefault(); deleteFlow(); });
     const so = findText(root, 'Sign out'); so && so.closest('a,button').addEventListener('click', async e => { e.preventDefault(); await sb.auth.signOut({ scope: 'local' }); me = myProfile = null; toast('Signed out'); go('Tonight'); });
-    const cal = findText(root, 'Calibrate compass'); cal && cal.closest('a,button,div') && cal.closest('a,button,div').addEventListener('click', e => { e.preventDefault(); location.href = 'skymap/'; });
+    phoneAccess(root);
   };
+  // copy of the feedback by email to hello@astromauritius.com (Netlify form "feedback"); the app keeps its own copy too
+  function mailFeedback(m, ver) {
+    const b = new URLSearchParams({ 'form-name': 'feedback', subject: 'Astro Sky App feedback', name: (myProfile && myProfile.full_name) || '', email: me.email || '', message: m, version: ver, phone: navigator.userAgent.slice(0, 200) });
+    fetch('/feedback-form.html', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: b.toString(), keepalive: true }).catch(() => {});
+  }
+  // ---------- phone access: what the phone allows right now, tap to allow it or to learn where to change it ----------
+  const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const ask = async name => { try { return (await navigator.permissions.query({ name })).state; } catch (e) { return null; } };
+  const PHONE = {
+    Location: { why: 'Sets your sky times, weather, light pollution and nearest town.', need: 'Used only when you choose “Use my location”.',
+      state: async () => !navigator.geolocation ? 'none' : (await ask('geolocation')) || store.get('perm.loc', 'prompt'),
+      allow: () => new Promise(r => navigator.geolocation.getCurrentPosition(() => r('granted'), e => r(e.code === 1 ? 'denied' : 'granted'), { timeout: 12000, maximumAge: 6e5 })), key: 'perm.loc' },
+    'Motion sensors': { why: 'Turns the Sky Map as you move your phone.', need: 'Used only in Compass and AR camera mode.',
+      state: async () => { const D = window.DeviceOrientationEvent; if (!D || !('ontouchstart' in window)) return 'none'; if (IOS && typeof D.requestPermission === 'function') return store.get('perm.motion', 'prompt'); return (await ask('gyroscope')) || 'granted'; },
+      allow: async () => { const D = window.DeviceOrientationEvent; if (typeof D.requestPermission !== 'function') return (await ask('gyroscope')) || 'granted'; try { return await D.requestPermission(); } catch (e) { return 'denied'; } }, key: 'perm.motion' },
+    Camera: { why: 'Draws the sky over your camera view.', need: 'Used only in AR camera mode. Pictures are never saved or sent.',
+      state: async () => !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) ? 'none' : (await ask('camera')) || store.get('perm.cam', 'prompt'),
+      allow: async () => { try { const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }); s.getTracks().forEach(t => t.stop()); return 'granted'; } catch (e) { return e.name === 'NotAllowedError' ? 'denied' : e.name === 'NotFoundError' ? 'none' : 'prompt'; } }, key: 'perm.cam' } };
+  const PWORD = { granted: ['Allowed', '#3DD68C'], prompt: ['Only when needed', '#F09D51'], denied: ['Not allowed', '#E6504D'], none: ['Not on this device', '#8D93A1'] };
+  const howTo = n => IOS ? `On iPhone: Settings › Apps › Safari › ${n === 'Motion sensors' ? 'Motion & Orientation Access' : n}, then choose Allow or Ask. Close the app and open it again.` : `On Android: hold the Astro Sky icon › App info › Permissions › ${n === 'Motion sensors' ? 'Sensors' : n}. In Chrome: tap the icon left of the address › Permissions.`;
+  function phoneAccess(root) {
+    const rowOf = n => { const el = findText(root, n); return el && el.closest('div[style*="min-height"]'); };
+    const live = (r, fn) => { r.setAttribute('role', 'button'); r.tabIndex = 0; r.style.cursor = 'pointer'; r.onclick = e => { e.preventDefault(); fn(); }; r.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } }; };
+    Object.entries(PHONE).forEach(([n, P]) => {
+      const r = rowOf(n); if (!r) return; const v = r.lastElementChild, tn = [...v.childNodes].find(x => x.nodeType === 3); if (!tn) return; r.dataset.perm = n;
+      const paint = async () => { const s = await P.state(); tn.nodeValue = PWORD[s][0]; v.style.color = PWORD[s][1]; v.style.whiteSpace = 'nowrap'; r.dataset.state = s; return s; };
+      paint(); try { navigator.permissions.query({ name: n === 'Location' ? 'geolocation' : n === 'Camera' ? 'camera' : 'gyroscope' }).then(q => { q.onchange = paint; }, () => {}); } catch (e) {}
+      live(r, async () => { const s = await paint();
+        const doAsk = async () => { closeSheet(); const x = await P.allow(); store.set(P.key, x); await paint(); toast(n + ': ' + PWORD[x][0].toLowerCase()); };
+        sheet(`<h3>${n}</h3><p>${P.why} ${P.need}</p><div class="sh-row" style="display:flex;justify-content:space-between"><span>Now</span><b style="color:${PWORD[s][1]}">${PWORD[s][0]}</b></div>${s === 'prompt' ? '<button class="sh-btn" data-allow>Allow now</button><p style="font-size:12px;color:#8D93A1;margin:10px 0 0">Or leave it: your phone will ask the first time you need it.</p>' : s === 'none' ? '<p style="font-size:12px;color:#8D93A1">This device or browser does not have it. The rest of the app works without it.</p>' : `<p style="font-size:12px;color:#C4C8D2;margin:12px 0 0">${s === 'granted' ? 'To stop it' : 'To allow it'}, only your phone can change this. ${howTo(n)}</p>`}<button class="sh-btn ghost" data-close>Close</button>`, c => { const b = $('[data-allow]', c); if (b) b.onclick = doAsk; }); });
+    });
+    const cal = rowOf('Calibrate compass'); if (cal) live(cal, () => (window.openSkyMap || (u => location.href = u))('skymap/?calibrate=1'));
+  }
   function deleteFlow() {
     sheet(`<h3>Delete my account</h3><p>This removes your account, profile, photos, posts, comments, likes and forum activity for good. It cannot be undone.</p><input class="sh-in" data-v placeholder="Type DELETE to confirm" autocapitalize="characters"><button class="sh-btn" data-ok style="background:#E6504D">Delete my account</button><button class="sh-btn ghost" data-close>Cancel</button>`, c => {
       $('[data-ok]', c).onclick = async () => { if ($('[data-v]', c).value.trim() !== 'DELETE') return toast('Type DELETE to confirm'); const b = $('[data-ok]', c); b.disabled = true; b.textContent = 'Deleting…';

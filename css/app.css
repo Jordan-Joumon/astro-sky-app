@@ -78,3 +78,7 @@ article,.scr .empty-note,.scr .fin>.sh-btn{pointer-events:auto}
 .maplibregl-ctrl-attrib a{color:#C4C8D2!important}
 /* bottom menu: equal columns, so the Sky Map button stays in the centre */
 nav[aria-label="Sections"]>a{flex:1 1 0;min-width:0!important}nav[aria-label="Sections"]>a>span{letter-spacing:-.02em;white-space:nowrap}
+
+/* dots under the planet list */
+.cdots{display:flex;justify-content:center;height:24px;margin-top:2px}.cdots button{padding:0 3px;height:24px;display:grid;place-items:center;background:none;border:0}.cdots i{display:block;width:5px;height:5px;border-radius:3px;background:rgba(196,200,210,.3)}
+.pw-eye{width:44px;height:44px;margin:0 -12px 0 0;flex:none;padding:0;background:none;border:0;display:grid;place-items:center;cursor:pointer}.pw-eye::before{content:'';width:22px;height:22px;background:#C4C8D2;-webkit-mask:url(../assets/i/show-password.svg) center/contain no-repeat;mask:url(../assets/i/show-password.svg) center/contain no-repeat}.pw-eye.on::before{background:#F09D51;-webkit-mask-image:url(../assets/i/hide-password.svg);mask-image:url(../assets/i/hide-password.svg)}

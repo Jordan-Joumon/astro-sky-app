@@ -236,8 +236,9 @@ const mw = root._mw;
     const svg = $$('svg', root).find(s => s.getAttribute('viewBox') === '0 0 300 142');
     const Y = a => (120 - Math.max(0, Math.min(90, a)) / 90 * 120).toFixed(1), X = k => (k * 25).toFixed(1);
     if (svg) {
-      const line = pts.map((p, k) => X(k) + ',' + Y(p.alt)).join(' ');
-      const pl = $('polyline', svg), ar = $('path', svg); pl && pl.setAttribute('points', line); ar && ar.setAttribute('d', 'M0,120 L' + line.replace(/ /g, ' L') + ' L300,120 Z');
+      const soft = a => a > 25 ? a : a < -25 ? 0 : 4 * Math.log(1 + Math.exp(a / 4)); // eases into the horizon instead of a sharp corner
+      const curve = A.smooth((fine.length > pts.length ? fine.map(p => [(p.d - t0) / 3600e3 * 25, +Y(soft(p.alt))]).filter(p => p[0] >= 0 && p[0] <= 300) : pts.map((p, k) => [+X(k), +Y(soft(p.alt))])));
+      const pl = $('[data-line]', svg), ar = $('[data-area]', svg); pl && pl.setAttribute('d', curve); if (ar) { const x1 = curve.slice(1).split(',')[0], x2 = curve.split(' ').pop().split(',')[0]; ar.setAttribute('d', `M${x1},120 L${curve.slice(1)} L${x2},120 Z`); }
       $$('text', svg).forEach(tx => { if (/^\d\dh$/.test(tx.textContent)) { const k = Math.round(+tx.getAttribute('x') / 25); tx.textContent = String((startH + k) % 24).padStart(2, '0') + 'h'; } });
       const rects = $$('rect', svg), lbl = $$('text', svg);
       const xOf = d => Math.max(0, Math.min(300, (d - t0) / 3600e3 * 25));
@@ -311,10 +312,10 @@ const mw = root._mw;
     if (!frame || !window.IslandMap) return;
     const keep = [zi, zo, me].map(b => b && b.closest('.fin > *')).filter(Boolean);
     [...frame.children].forEach(ch => { if (!keep.includes(ch)) ch.style.display = 'none'; else ch.style.zIndex = 2; });
-    const isl = /Rodrigues/.test(loc.n) ? 'rod' : 'mru'; paint(isl);
+    let isl = /Rodrigues/.test(loc.n) ? 'rod' : 'mru'; paint(isl);
     let im; try { im = await IslandMap.create(frame, { lp: true, island: isl }); } catch (e) { toast('Map needs a connection'); return; }
     tap(zi, () => im.zoom(1)); tap(zo, () => im.zoom(-1));
-    tap(mu, () => { paint('mru'); im.island('mru'); }); tap(ro, () => { paint('rod'); im.island('rod'); });
+    const show = k => { isl = k; paint(k); im.island(k); info(); }; tap(mu, () => show('mru')); tap(ro, () => show('rod'));
     if (loc.src === 'gps' || loc.src === 'pick' || loc.src === 'default') im.setMe(loc.lat, loc.lon);
     // tap anywhere: modelled sky at that spot
     im.map.on('click', async e => { const q = await IslandMap.sqmAt(e.lngLat.lat, e.lngLat.lng); if (q == null) return; const b = Math.round(S.bortleOf(q));
@@ -322,23 +323,29 @@ const mw = root._mw;
     tap(me, async () => { try { const v = await S.useGPS(); im.setMe(v.lat, v.lon); im.fly(v.lat, v.lon, 12); const m = await IslandMap.bortleAt(v.lat, v.lon); toast('You are near ' + A.short(v.n) + (m ? ' · Bortle ' + Math.round(m) : '')); } catch (e) { toast('Location is off. Allow it in your browser settings'); } });
     // find any town or locality on the map
     const fb = document.createElement('button'); fb.className = 'lp-find'; fb.innerHTML = '<img src="assets/i/search.svg" width="15" height="15" alt="">Find a place'; (ro || mu).parentElement.appendChild(fb);
-    tap(fb, () => A.choosePlace({ title: 'Find a place', text: 'See how dark the sky is there.', current: loc.n, onPick: p => {
+    tap(fb, () => A.choosePlace({ title: isl === 'rod' ? 'Find a place in Rodrigues' : 'Find a place in Mauritius', text: 'See how dark the sky is there.', current: loc.n, island: isl, onPick: p => {
       closeSheet(); const k = /Rodrigues/.test(p.n) ? 'rod' : 'mru'; paint(k); im.setMe(p.lat, p.lon); im.fly(p.lat, p.lon, 12.5);
       setTimeout(() => sheet(`<h3>${esc(A.short(p.n))}</h3><p>${esc(p.d)} · Bortle ${p.b} (estimated)<br>Sky brightness ${p.q.toFixed(1)} mag/arcsec². The higher the number, the darker the sky.</p><button class="sh-btn" data-use>Use as my observing place</button>`, c => { $('[data-use]', c).onclick = () => { S.setLoc({ ...p, src: 'pick' }); closeSheet(); A.route(); }; }), 1100); } }));
-    // darker sky nearby
-    const dk = findText(root, 'Darker sky nearby: Le Morne · 25 min') || $$('a,button', root).map(b => b).find(b => /Darker sky nearby/.test(b.textContent));
-    const same = p => /Rodrigues/.test(p.n) === /Rodrigues/.test(loc.n), dist = p => Math.hypot((p.lat - loc.lat) * 111, (p.lon - loc.lon) * 111 * Math.cos(loc.lat * Math.PI / 180));
-    const pool = S.PLACES.filter(p => p.m && same(p) && p.b < loc.b).map(p => ({ p, km: dist(p) }));
-    const cand = (pool.filter(x => x.p.b <= loc.b - 2 && x.km < 45).sort((a, b) => a.km - b.km)[0]) || pool.sort((a, b) => a.km - b.km)[0];
-    const row = dk && (dk.closest('a,button') || dk);
-    if (row) {
-      const label = textNodes(row).find(n => /Darker sky nearby/.test(n.nodeValue)), box = label && label.parentElement;
-      if (box) { const nm = cand ? cand.p.n.replace(' (Rodrigues)', '') : ''; box.textContent = cand ? `Darker sky nearby: ${nm} · ${Math.max(5, Math.round(cand.km * 1.6))} min` : 'You are under one of the darkest skies';
-        const badge = [...row.querySelectorAll('*')].find(x => x.childElementCount === 0 && /^\d$/.test(x.textContent.trim())); if (badge && cand) badge.textContent = cand.p.b; }
-      tap(row, () => { if (!cand) return; sheet(`<h3>${esc(cand.p.n)}</h3><p>Bortle ${cand.p.b} sky, about ${Math.round(cand.km)} km from ${esc(A.short(loc.n))}.</p><button class="sh-btn" data-dir>Directions</button><button class="sh-row" data-use>Use as my observing place</button>`, c => {
-        $('[data-dir]', c).onclick = () => { window.open(`https://www.google.com/maps/dir/?api=1&destination=${cand.p.lat},${cand.p.lon}`, '_blank'); closeSheet(); };
-        $('[data-use]', c).onclick = () => { S.setLoc({ ...cand.p, src: 'pick' }); closeSheet(); A.route(); }; }); });
+    // card under the map: your place on your island, the main town on the other one, and a darker place nearby
+    const kmOf = (p, o) => Math.hypot((p.lat - o.lat) * 111, (p.lon - o.lon) * 111 * Math.cos(o.lat * Math.PI / 180)), SKY = ['', 'Excellent dark', 'Truly dark', 'Rural', 'Rural/suburban', 'Suburban', 'Bright suburban', 'Suburban/urban', 'City', 'Inner city'];
+    const WHAT = ['', 'Milky Way bright, down to the horizon', 'Milky Way bright and detailed', 'Milky Way clear, a glow near the horizon', 'Milky Way good overhead', 'Milky Way faint near the horizon', 'Milky Way only just visible overhead', 'Milky Way almost lost', 'Only the bright stars', 'Only the brightest stars'];
+    const COL = b => IslandMap.colorAt(b), ink = b => b <= 2 ? '#FFFFFF' : '#011124';
+    const row = (findText(root, 'Darker sky nearby') || $$('a', root).find(b => /Darker sky nearby/.test(b.textContent))), link = row && (row.closest('a,button') || row), card = link && link.parentElement, head = card && card.firstElementChild;
+    let cand = null, at = loc;
+    function info() {
+      if (!head) return; const mine = (/Rodrigues/.test(loc.n) ? 'rod' : 'mru') === isl; at = mine ? loc : S.PLACES.find(p => p.n === (isl === 'rod' ? 'Port Mathurin (Rodrigues)' : 'Port Louis')) || loc;
+      const b = Math.max(1, Math.min(9, Math.round(at.b))), sq = head.firstElementChild, tx = head.lastElementChild; sq.textContent = b; sq.style.background = COL(b); sq.style.color = ink(b);
+      tx.firstElementChild.textContent = `${A.short(at.n)} · ${SKY[b]} sky`; tx.lastElementChild.textContent = WHAT[b];
+      const pool = S.PLACES.filter(p => p.m && /Rodrigues/.test(p.n) === (isl === 'rod') && p.b < b).map(p => ({ p, km: kmOf(p, at) }));
+      cand = pool.filter(x => x.p.b <= b - 2 && x.km < 45).sort((x, y) => x.km - y.km)[0] || pool.sort((x, y) => x.km - y.km)[0] || null;
+      const [bd, t, ar] = link.children; bd.style.display = cand ? 'grid' : 'none'; ar.style.display = cand ? '' : 'none'; link.style.cursor = cand ? 'pointer' : 'default';
+      if (cand) { bd.textContent = cand.p.b; bd.style.background = COL(cand.p.b); bd.style.color = ink(cand.p.b); t.innerHTML = `Darker sky nearby: <b style="font-weight:600">${esc(A.short(cand.p.n))}</b> <span style="color:#8D93A1;white-space:nowrap">· ${Math.max(5, Math.round(cand.km * 1.6))} min</span>`; }
+      else t.textContent = isl === 'rod' ? 'All of Rodrigues has a dark sky. No darker town nearby.' : 'You are under one of the darkest skies';
     }
+    if (link) tap(link, () => { if (!cand) return; const c0 = cand; sheet(`<h3>${esc(A.short(c0.p.n))}</h3><p>Bortle ${c0.p.b} sky, about ${Math.round(c0.km)} km from ${esc(A.short(at.n))}.</p><button class="sh-btn" data-dir>Directions</button><button class="sh-row" data-use>Use as my observing place</button>`, c => {
+      $('[data-dir]', c).onclick = () => { window.open(`https://www.google.com/maps/dir/?api=1&destination=${c0.p.lat},${c0.p.lon}`, '_blank'); closeSheet(); };
+      $('[data-use]', c).onclick = () => { S.setLoc({ ...c0.p, src: 'pick' }); closeSheet(); A.route(); }; }); });
+    info();
   });
 
   // ---------- Tonight: Learn more about the score (changes with tonight's data) ----------

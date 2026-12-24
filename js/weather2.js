@@ -119,6 +119,7 @@
 
   const orig = C.Weather;
   C.Weather = async (root, q) => {
+    const lg = root.querySelector('[data-lplogo]'); if (lg && /Rodrigues/.test(S.getLoc().n)) lg.src = 'assets/lp/logo_rod.png';
     if (orig) await orig(root, q);
     try { twilight2(root); } catch (e) { console.error('twilight2', e); }
     try { await live(root); } catch (e) { console.error('weather2', e); }

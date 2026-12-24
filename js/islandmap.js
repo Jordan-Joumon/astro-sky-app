@@ -69,7 +69,7 @@
     if (opts.lp) {
       const g = await grid(); const before = style.layers.find(l => l.type === 'symbol') || {};
       for (const k of ['mru', 'rod']) { const [w, s, e, n] = g[k].b;
-        map.addSource('lp-' + k, { type: 'image', url: `assets/lp/lp_${k}.png?v=2025`, coordinates: [[w, n], [e, n], [e, s], [w, s]] });
+        map.addSource('lp-' + k, { type: 'image', url: `assets/lp/lp_${k}.png?v=2025b`, coordinates: [[w, n], [e, n], [e, s], [w, s]] });
         map.addLayer({ id: 'lp-' + k, type: 'raster', source: 'lp-' + k, paint: { 'raster-opacity': 0.88, 'raster-fade-duration': 0, 'raster-resampling': 'linear' } }, before.id); }
     }
     const api = {
@@ -83,5 +83,8 @@
     };
     return api;
   }
-  window.IslandMap = { create, bortleAt, sqmAt, ISL, RAMP };
+  // colour of a Bortle class, the same as the legend and the layer
+  const STOPS = RAMP.match(/#\w{6} \d+/g).map(x => [+x.slice(8), [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16))]);
+  const colorAt = b => { const p = Math.max(0, Math.min(100, (b - 1) * 12.5)); let i = STOPS.findIndex(s => s[0] >= p); if (i < 1) i = 1; const [p0, c0] = STOPS[i - 1], [p1, c1] = STOPS[i], k = (p - p0) / (p1 - p0); return `rgb(${c0.map((v, j) => Math.round(v + (c1[j] - v) * k)).join(',')})`; };
+  window.IslandMap = { create, bortleAt, sqmAt, ISL, RAMP, colorAt };
 })();

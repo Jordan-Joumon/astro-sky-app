@@ -115,18 +115,40 @@
   function setSwitch(tr, on) { tr.style.background = on ? '#F09D51' : 'rgba(196,200,210,.18)'; const k = tr.firstElementChild; if (k) { k.style.left = on ? '' : '3px'; k.style.right = on ? '3px' : ''; k.style.background = on ? '#FFFFFF' : '#C4C8D2'; } }
 
   // one place picker for the whole app: search all localities, or open a district
-  function choosePlace({ title, text, current, gps, onPick }) {
+  // smooth line through points (monotone cubic: never overshoots the real values)
+  function smooth(p) {
+    const n = p.length; if (n < 2) return ''; const f = v => (+v).toFixed(1), d = [], m = [];
+    for (let i = 0; i < n - 1; i++) d.push((p[i + 1][1] - p[i][1]) / ((p[i + 1][0] - p[i][0]) || 1e-6));
+    for (let i = 0; i < n; i++) m.push(i === 0 ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]));
+    let s = 'M' + f(p[0][0]) + ',' + f(p[0][1]);
+    for (let i = 0; i < n - 1; i++) { const h = (p[i + 1][0] - p[i][0]) / 3; s += ` C${f(p[i][0] + h)},${f(p[i][1] + m[i] * h)} ${f(p[i + 1][0] - h)},${f(p[i + 1][1] - m[i + 1] * h)} ${f(p[i + 1][0])},${f(p[i + 1][1])}`; }
+    return s;
+  }
+  // dots under a swipe list: one per item, the orange bar follows the swipe, tap a dot to go there
+  function carDots(list) {
+    const old = list.nextElementSibling, items = [...list.children].filter(x => x.tagName === 'A' || x.tagName === 'BUTTON'); if (!old || !old.querySelector('span')) return;
+    old.className = 'cdots'; old.removeAttribute('style'); old.innerHTML = items.length > 1 ? items.map(it => `<button aria-label="Show ${it.dataset.n}"><i></i></button>`).join('') : '';
+    const dots = $$('i', old), mid = el => el.offsetLeft + el.offsetWidth / 2, first = () => mid(items[0]);
+    const paint = () => { if (items.length < 2) return; const step = mid(items[1]) - first(), pos = Math.max(0, Math.min(items.length - 1, list.scrollLeft / step));
+      dots.forEach((d, i) => { const k = Math.max(0, 1 - Math.abs(i - pos)); d.style.width = (5 + 11 * k).toFixed(1) + 'px'; d.style.background = `rgba(${196 + 44 * k | 0},${200 - 43 * k | 0},${210 - 129 * k | 0},${(.3 + .7 * k).toFixed(2)})`; });
+      old.dataset.at = Math.round(pos); };
+    let raf = 0; list.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint(); }); }, { passive: true });
+    $$('button', old).forEach((b, i) => b.onclick = () => list.scrollTo({ left: mid(items[i]) - first(), behavior: 'smooth' })); paint();
+  }
+  // island: 'mru' or 'rod' limits the list to that island
+  function choosePlace({ title, text, current, gps, island, onPick }) {
+    const onIsle = p => !island || /Rodrigues/.test(p.n) === (island === 'rod'), POOL = S.PLACES.filter(onIsle), DS = S.DISTRICTS.filter(d => POOL.some(p => p.d === d));
     const row = p => `<button class="sh-row" data-i="${S.PLACES.indexOf(p)}"><span>${short(p.n).replace(/</g, '&lt;')}</span><small>${p.n === current ? 'Selected · ' : ''}Bortle ${p.b}</small></button>`;
     const cur = S.PLACES.find(p => p.n === current);
     sheet(`<h3>${title}</h3>${text ? `<p>${text}</p>` : ''}${gps ? '<button class="sh-btn" data-gps>Use my location (GPS)</button>' : ''}
-      <input class="sh-in" data-q type="search" autocomplete="off" placeholder="Search ${S.PLACES.length} places" aria-label="Search a place" style="margin-top:12px">
+      <input class="sh-in" data-q type="search" autocomplete="off" placeholder="Search ${POOL.length} places" aria-label="Search a place" style="margin-top:12px">
       <div data-list></div>`, c => {
-      const list = $('[data-list]', c), q = $('[data-q]', c); let open = cur ? cur.d : null;
+      const list = $('[data-list]', c), q = $('[data-q]', c); let open = cur && onIsle(cur) ? cur.d : DS.length === 1 ? DS[0] : null;
       const pick = () => $$('[data-i]', list).forEach(b => b.onclick = () => onPick(S.PLACES[+b.dataset.i]));
-      const all = () => { list.innerHTML = S.DISTRICTS.map(d => { const L = S.PLACES.filter(p => p.d === d), o = d === open;
+      const all = () => { list.innerHTML = DS.map(d => { const L = POOL.filter(p => p.d === d), o = d === open;
           return `<button class="sh-row pl-d" data-d="${d}" aria-expanded="${o}"><b>${d}</b><small>${L.length} places</small><i class="pl-a" aria-hidden="true"></i></button>${o ? `<div class="pl-in">${[...L].sort((a, b) => b.m - a.m).map(row).join('')}</div>` : ''}`; }).join('');
         $$('[data-d]', list).forEach(b => b.onclick = () => { open = open === b.dataset.d ? null : b.dataset.d; all(); const x = $(`[data-d="${b.dataset.d}"]`, list); x && x.scrollIntoView({ block: 'nearest' }); }); pick(); };
-      q.oninput = () => { if (!q.value.trim()) return all(); const r = S.findPlaces(q.value); list.innerHTML = r.length ? r.map(p => row(p).replace('<small>', `<small>${p.d} · `)).join('') : '<p style="margin-top:14px">No place with that name. Pick the nearest one, or use GPS.</p>'; pick(); };
+      q.oninput = () => { if (!q.value.trim()) return all(); const r = S.findPlaces(q.value, island ? 400 : 40).filter(onIsle).slice(0, 40); list.innerHTML = r.length ? r.map(p => row(p).replace('<small>', `<small>${p.d} · `)).join('') : '<p style="margin-top:14px">No place with that name. Pick the nearest one, or use GPS.</p>'; pick(); };
       const g = $('[data-gps]', c); if (g) g.onclick = async () => { try { const v = await S.useGPS(); toast('Location: ' + short(v.n)); closeSheet(); route(); } catch (e) { toast('Location is off. Allow it in your phone settings.'); } };
       all();
     });
@@ -213,8 +235,9 @@
         set(iN, p.n); set(iN + 1, p.alt); set(iN + 3, p.dir); set(iN + 5, p.t);
         const im = $('img', el); if (im) { const z = p.n === 'Saturn' ? 212 : 121; im.src = p.img; im.alt = p.n; Object.assign(im.style, { width: z + 'px', height: z + 'px', margin: `-${z / 2}px 0 0 -${z / 2}px` }); livePlanet(im, p.n, z); }
         if (el.tagName === 'A') el.setAttribute('href', 'explore/#planets/' + p.n.toLowerCase());
-        list.appendChild(el);
+        el.dataset.n = p.n; list.appendChild(el);
       });
+      carDots(list);
       if (!items.length) list.insertAdjacentHTML('beforeend', '<div class="empty-note">No bright planet is up tonight.</div>');
     }
     const ns = findText(root, 'Point your phone at the sky'); ns && ns.closest('a,div').addEventListener('click', () => (window.openSkyMap ? openSkyMap('skymap/') : location.href = 'skymap/'));
@@ -436,7 +459,7 @@
   // ---------- legal / about ----------
   C.Legal = C.Privacy = C.Credits = C.About = root => { $$('a[href="#"]', root).forEach(a => { const t = a.textContent; if (/full Privacy/i.test(t)) a.href = 'https://www.astromauritius.com/app/privacy/'; if (/full Terms/i.test(t)) a.href = 'https://www.astromauritius.com/app/terms/'; if (/delete-account/.test(t)) a.href = 'https://www.astromauritius.com/delete-account/'; if (a.href.includes('astromauritius')) a.target = '_blank'; }); };
 
-  window.App = { choosePlace, bgOf, evSub, fit, pickHi, $, $$, txt, findText, findIncl, itemOf, textNodes, bind, toast, sheet, closeSheet, go, route, store, C, countUp, setSwitch, isOn, share, short };
+  window.App = { smooth, choosePlace, bgOf, evSub, fit, pickHi, $, $$, txt, findText, findIncl, itemOf, textNodes, bind, toast, sheet, closeSheet, go, route, store, C, countUp, setSwitch, isOn, share, short };
   const syncNight = () => document.body.classList.toggle('night', !!store.get('night', false)); syncNight();
   addEventListener('pageshow', syncNight); addEventListener('storage', e => { if (e.key === 'astro.night') syncNight(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNight(); });
   addEventListener('DOMContentLoaded', () => setTimeout(route, 0));

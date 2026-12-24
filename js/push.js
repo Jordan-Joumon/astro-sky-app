@@ -17,6 +17,8 @@
     const rem = ((window.Reminders && Reminders.all()) || []).filter(r => r.t > Date.now() - 864e5).slice(-50).map(r => ({ name: r.name, t: r.t }));
     const { error } = await sb.rpc('push_upsert', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_topics: topics(), p_lat: loc.lat, p_lon: loc.lon, p_lang: get('lang', 'en'), p_reminders: rem });
     if (error) { console.error('push save', error); return false; }
+    // the Sky Map uses this to add an ISS reminder without leaving the map
+    try { set('push.cfg', { url: sb.supabaseUrl + '/rest/v1/rpc/push_upsert', key: sb.supabaseKey, user: !!(await sb.auth.getSession()).data.session, body: { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_topics: topics(), p_lat: loc.lat, p_lon: loc.lon, p_lang: get('lang', 'en'), p_reminders: rem } }); } catch (e) {}
     set('push.on', true); return true;
   }
   // ask permission (must follow a tap), subscribe, register
@@ -32,7 +34,7 @@
   }
   async function disable() {
     try { const s = await sub(); if (s) { const sb = window.Community && Community.sb; sb && await sb.rpc('push_remove', { p_endpoint: s.endpoint }); await s.unsubscribe(); } } catch (e) {}
-    set('push.on', false);
+    set('push.on', false); try { localStorage.removeItem('astro.push.cfg'); } catch (e) {}
   }
   // keep the server copy current (topics, reminders, location, account), quietly
   let tm; function sync() { clearTimeout(tm); tm = setTimeout(async () => { try { if (!supported() || Notification.permission !== 'granted' || get('push.on', true) === false) return; const s = await sub(); if (s) await save(s); else await enable(); } catch (e) {} }, 800); }
