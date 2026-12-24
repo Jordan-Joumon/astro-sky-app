@@ -161,7 +161,7 @@
     const rh = night.length ? S.avg(night, 'rh') : null, wind = night.length ? S.avg(night, 'wind') : null, cc = night.length ? S.avg(night, 'cc') : null;
     const cur = at(now);
     const seeing = S.seeing(wind ?? 10, rh ?? 70), clarity = cur ? S.clarity(cc ?? cur.cc, rh ?? cur.rh, cur.vis) : null, dew = cur ? S.dewRisk(cur.temp, cur.dew) : null;
-    const goods = { Seeing: goodSeeing(seeing), Clarity: clarity == null ? null : +clarity, Humidity: goodRh(rh), Wind: goodWind(wind), Dew: goodDew(dew) };
+    const goods = { Seeing: cur ? goodSeeing(seeing) : null, Clarity: clarity == null ? null : +clarity, Humidity: goodRh(rh), Wind: goodWind(wind), Dew: dew ? goodDew(dew) : null };
     Object.keys(goods).forEach(k => {
       const lab = $$('div', root).find(d => (d.dataset.g === k) || (d.children.length === 0 && /9\.5px/.test(d.getAttribute('style') || '') && d.textContent.split(' ')[0] === k)); if (lab) lab.dataset.g = k;
       if (!lab) return; const colm = lab.parentElement, arc = colm.querySelector('path.gfill'), v = goods[k];

@@ -1040,6 +1040,7 @@ function vpList(){
 
 /* ---------- background pass (sky colour + Milky Way) ---------- */
 var BGS=[];
+function groundAlpha(vp){ return st.cam?1:clamp((vp.pitch+8)/18,0.08,1); }
 function bgPass(vp,idx,scale){
   var bw=Math.max(8,Math.round(vp.w/scale)), bh=Math.max(8,Math.round(vp.h/scale));
   var B=BGS[idx]; if(!B||B.w!==bw||B.h!==bh){var c=document.createElement('canvas');c.width=bw;c.height=bh;B=BGS[idx]={c:c,g:c.getContext('2d'),w:bw,h:bh,img:null};B.img=B.g.createImageData(bw,bh);}
@@ -1049,6 +1050,7 @@ function bgPass(vp,idx,scale){
   kMW=clamp((-h-9)/8,0,1); kMW=kMW*kMW*(3-2*kMW)*0.95;
   var sunE=BK.Sun.E,sunN=BK.Sun.N,sunU=BK.Sun.U;
   var glowK=h>-14?smooth(-14,-1,h):0, dayK=smooth(2,12,h);
+  var open=st.noGround?1:1-(groundAlpha(vp)-0.08)/0.92; // 1 = no ground in the way: the Milky Way runs on through the horizon
   var sw=vp.w/bw, shh=vp.h/bh, i,j,o=0, FL=vp.flat, colS,colC;
   if(FL){ colS=new Float32Array(bw); colC=new Float32Array(bw); for(i=0;i<bw;i++){ var az=(vp.yaw+((i+0.5)*sw-vp.w/2)/vp.ppd)*D2R; colS[i]=Math.sin(az); colC[i]=Math.cos(az); } }
   for(j=0;j<bh;j++){
@@ -1062,7 +1064,6 @@ function bgPass(vp,idx,scale){
       var r2=X*X+Y*Y, f=(4-r2)/(4+r2), k=(1+f)/2, r=X*k, u=Y*k;
       var y1=f*vp.cp-u*vp.sp; z=f*vp.sp+u*vp.cp; var x1=r;
       e=x1*vp.cy+y1*vp.sy; n=-x1*vp.sy+y1*vp.cy; }
-      var blw=z<-0.04;
       var alt=Math.asin(z>1?1:z)*R2D;
       var g=alt<=0?1:Math.exp(-alt/20);
       var cr=Z[0]+(Hc[0]-Z[0])*g, cg=Z[1]+(Hc[1]-Z[1])*g, cb=Z[2]+(Hc[2]-Z[2])*g;
@@ -1077,7 +1078,7 @@ function bgPass(vp,idx,scale){
         var hn=n,hw=-e,hu=z;
         var gx=galM[0][0]*hn+galM[0][1]*hw+galM[0][2]*hu, gy=galM[1][0]*hn+galM[1][1]*hw+galM[1][2]*hu, gz=galM[2][0]*hn+galM[2][1]*hw+galM[2][2]*hu;
         var l=Math.atan2(gy,gx), b=Math.asin(gz>1?1:gz<-1?-1:gz);
-        var ext=blw?0.85:alt<2?0:alt>25?1:(alt-2)/23, m=kMW*ext*0.6;
+        var ext=alt<2?0:alt>25?1:(alt-2)/23; ext+=(1-ext)*open; var m=kMW*ext*0.6;
         var fx=(l+Math.PI)/(2*Math.PI)*MWW-0.5, fy=(Math.PI/2-b)/Math.PI*MWH-0.5, ix=Math.floor(fx), iy=Math.floor(fy), ax=fx-ix, ay=fy-iy;
         var i0=((ix%MWW)+MWW)%MWW, i1=(i0+1)%MWW, j0=iy<0?0:iy>=MWH?MWH-1:iy, j1=j0+1>=MWH?MWH-1:j0+1, p00=(j0*MWW+i0)*3, p10=(j0*MWW+i1)*3, p01=(j1*MWW+i0)*3, p11=(j1*MWW+i1)*3, w00=(1-ax)*(1-ay), w10=ax*(1-ay), w01=(1-ax)*ay, w11=ax*ay;
         cr+=m*(MW[p00]*w00+MW[p10]*w10+MW[p01]*w01+MW[p11]*w11); cg+=m*(MW[p00+1]*w00+MW[p10+1]*w10+MW[p01+1]*w01+MW[p11+1]*w11); cb+=m*(MW[p00+2]*w00+MW[p10+2]*w10+MW[p01+2]*w01+MW[p11+2]*w11);
@@ -1387,7 +1388,7 @@ function drawView(vp,idx,tt,collect){ var seeBelow=!vp.flat&&(vp.pitch-st.fov/2<
   // selection ring
   if(false&&st.sel&&idx===0){ var sp0=selPos(st.sel); if(sp0){ proj(vp,sp0[0],sp0[1],sp0[2]); if(pf>-0.5){ ctx.strokeStyle='#F09D51'; ctx.lineWidth=1.8; var rr0=(st.sel.kind==='body'&&BK[st.sel.key]&&BK[st.sel.key]._r>11)?BK[st.sel.key]._r+8:17; ctx.beginPath(); ctx.arc(px,py,rr0+2*Math.sin(tt*3),0,6.2832); ctx.stroke(); } } }
   // foreground (cannot be removed)
-  if(!ar&&!st.noGround){ var F=fgPass.last&&fgPass.last[idx]&&!dirtyFG?fgPass.last[idx]:null; if(!F){F=fgPass(vp,idx);fgPass.last=fgPass.last||[];fgPass.last[idx]=F;} var gA=st.cam?1:clamp((vp.pitch+8)/18,0.08,1); ctx.globalAlpha=gA; ctx.drawImage(F.c,0,0,vp.w,vp.h); ctx.globalAlpha=1;
+  if(!ar&&!st.noGround){ var F=fgPass.last&&fgPass.last[idx]&&!dirtyFG?fgPass.last[idx]:null; if(!F){F=fgPass(vp,idx);fgPass.last=fgPass.last||[];fgPass.last[idx]=F;} var gA=groundAlpha(vp); ctx.globalAlpha=gA; ctx.drawImage(F.c,0,0,vp.w,vp.h); ctx.globalAlpha=1;
     ['N','E','S','W'].forEach(function(c,ci){var az=ci*90*D2R,al=17*D2R;proj(vp,Math.cos(al)*Math.sin(az),Math.cos(al)*Math.cos(az),Math.sin(al));if(pf<0.05||px<14||px>vp.w-14||py<14||py>vp.h-14)return;
       ctx.fillStyle='rgba(1,17,36,0.85)';ctx.strokeStyle='#F09D51';ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(px,py,10,0,6.2832);ctx.fill();ctx.stroke();ctx.fillStyle='#F09D51';ctx.font='800 11px "League Spartan",sans-serif';ctx.textAlign='center';ctx.fillText(c,px,py+4);ctx.textAlign='start';}); }
   if(st.vr){ var vg=ctx.createRadialGradient(vp.w/2,vp.h/2,vp.h*0.35,vp.w/2,vp.h/2,vp.h*0.75); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.85)'); ctx.fillStyle=vg; ctx.fillRect(0,0,vp.w,vp.h);
@@ -1646,7 +1647,7 @@ if($('tv3')){ $('tvR').addEventListener('input',function(){ var w=tvWin(); st.pl
 /* ---------- v3: Sky layers in the menu ---------- */
 function lySync(){ if(!$('lyr'))return; $('lyT').textContent=T('lyT');
   var L=[['lyLines','lyLinesS',st.lines,function(){ $('tLines').click(); }],['lyFig',null,!!st.art,function(){ setArt(st.art?0:1); }],['lyNames',null,st.names,function(){ $('tNames').click(); }],
-    ['lyGrid','lyGridS',st.grid,function(){ $('tGrid').click(); }],['lyGround','lyGroundS',!st.noGround,function(){ st.noGround=!st.noGround; dirtyFG=true; }],['lyAtmo','lyAtmoS',st.atmo,function(){ $('vAtmo').click(); }],
+    ['lyGrid','lyGridS',st.grid,function(){ $('tGrid').click(); }],['lyGround','lyGroundS',!st.noGround,function(){ st.noGround=!st.noGround; dirtyBG=dirtyFG=true; }],['lyAtmo','lyAtmoS',st.atmo,function(){ $('vAtmo').click(); }],
     ['lyDso','lyDsoS',!st.noDso,function(){ st.noDso=!st.noDso; }],['lySat','lySatS',!st.noIss,function(){ st.noIss=!st.noIss; }],['lyRet','lyRetS',!!st.reticle,function(){ st.reticle=!st.reticle; }]];
   var LI={lyLines:'constellation-lines',lyFig:'constellation-figures',lyNames:'names-Aa',lyGrid:'grid',lyGround:'ground',lyAtmo:'atmosphere',lyDso:'field-of-view',lySat:'iss-satellite',lyRet:'center-on-object'}; $('lyr').innerHTML=L.map(function(x,i){ var sub=x[0]==='lyFig'?(st.art===2?T('artSel'):st.art?T('artAll'):T('lyOff')):(x[1]?T(x[1]):T(x[2]?'lyOn':'lyOff')); return '<button data-i="'+i+'" class="'+(x[2]?'on':'')+'" aria-pressed="'+!!x[2]+'"><img class="ici" src="../assets/i/'+LI[x[0]]+'.svg" alt=""><b>'+T(x[0])+'</b><small>'+sub+'</small></button>'; }).join('');
   [].forEach.call($('lyr').querySelectorAll('button'),function(b){ b.onclick=function(){ L[+b.getAttribute('data-i')][3](); dirty=true; dirtyBG=true; setTimeout(lySync,30); railSync(); }; });
