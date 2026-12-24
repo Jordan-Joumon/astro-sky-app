@@ -395,7 +395,7 @@ const mw = root._mw;
 /* Sky Map opens in compass mode: ask for motion access on the tap that opens it (browsers only allow it during a tap) */
 (function () {
   window.openSkyMap = href => { const D = window.DeviceOrientationEvent; let done = false; const goNow = () => { if (!done) { done = true; location.href = href; } };
-    if (!D || typeof D.requestPermission !== 'function') return goNow(); try { D.requestPermission().then(goNow, goNow); } catch (err) { goNow(); } setTimeout(goNow, 2500); };
+    if (!D || typeof D.requestPermission !== 'function') return goNow(); try { D.requestPermission().then(goNow, goNow); } catch (err) { goNow(); } setTimeout(goNow, /iPhone|iPad/.test(navigator.userAgent) ? 8000 : 900); }; // iPhone: leave time to answer the question
   document.addEventListener('click', e => {
     const a = e.target.closest('a[href*="skymap/"], [data-skymap]'); if (!a) return;
     const D = window.DeviceOrientationEvent; if (!D || typeof D.requestPermission !== 'function') return;

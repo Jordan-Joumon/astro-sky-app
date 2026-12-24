@@ -47,12 +47,15 @@
   const EXTERNAL = { Planets: 'explore/#planets', PlanetsLoading: 'explore/#planets', SkyMap: 'skymap/', SkyFind: 'skymap/', SkyNotVisible: 'skymap/', TonightNight: '#/Tonight' };
   const ALIAS = { Me: 'Profile', ModMail: 'Forum', PushDiscussion: 'Forum', WebLink: 'Contest', Planet: 'Planets' };
   const C = {}; // controllers
+  let lastIn = '';
   async function route() {
     let name = (location.hash.match(/^#\/(\w+)/) || [])[1];
     if (!name) name = store.get('onboarded', false) ? 'Tonight' : 'Main';
     name = ALIAS[name] || name;
-    if (EXTERNAL[name] && !EXTERNAL[name].startsWith('#')) { location.href = EXTERNAL[name]; return; }
+    if (EXTERNAL[name] && !EXTERNAL[name].startsWith('#')) { // these screens are pages of their own: replace this step in the history, so Back returns to the last screen and the button works again
+      location.replace(EXTERNAL[name]); return; }
     if (EXTERNAL[name]) { location.hash = EXTERNAL[name]; return; }
+    lastIn = location.hash.replace(/^#\/?/, '') || name;
     let html = cache[name];
     if (!html) { const r = await fetch('screens/' + name + '.html'); if (!r.ok) { location.hash = '#/Tonight'; return; } html = cache[name] = await r.text(); }
     view.innerHTML = html; window.scrollTo(0, 0);
@@ -74,6 +77,10 @@
     root.style.height = need > base ? `max(100dvh, ${need}px)` : `max(100dvh, ${base}px)`;
   }
   const params = () => Object.fromEntries(new URLSearchParams((location.hash.split('?')[1]) || ''));
+  // a page restored by the Back button can still carry the address of the Sky Map or 3D planets: a second tap must open it again
+  const outside = () => { const n = (location.hash.match(/^#\/(\w+)/) || [])[1], x = EXTERNAL[ALIAS[n] || n]; return !!x && !x.startsWith('#'); };
+  addEventListener('pageshow', e => { if (e.persisted && outside()) { history.replaceState(null, '', '#/' + (lastIn || 'Tonight')); route(); } });
+  document.addEventListener('click', e => { const l = e.target.closest('a[href^="#/"]'); if (l && l.getAttribute('href') === location.hash && outside()) { e.preventDefault(); route(); } });
   addEventListener('hashchange', () => { closeSheet(); const n = document.getElementById('ntop'); if (n) n.remove(); route(); });
   function go(name, q) { location.hash = '#/' + name + (q ? '?' + new URLSearchParams(q) : ''); }
 
