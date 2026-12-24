@@ -76,3 +76,5 @@ article,.scr .empty-note,.scr .fin>.sh-btn{pointer-events:auto}
 /* consistency v31 */
 .maplibregl-ctrl-attrib{background:rgba(1,17,36,.85)!important;color:#C4C8D2;font-size:11px;border-radius:16px}
 .maplibregl-ctrl-attrib a{color:#C4C8D2!important}
+/* bottom menu: equal columns, so the Sky Map button stays in the centre */
+nav[aria-label="Sections"]>a{flex:1 1 0;min-width:0!important}nav[aria-label="Sections"]>a>span{letter-spacing:-.02em;white-space:nowrap}
