@@ -114,19 +114,25 @@
   const isOn = tr => /F09D51|240, 157, 81/.test(tr.style.background);
   function setSwitch(tr, on) { tr.style.background = on ? '#F09D51' : 'rgba(196,200,210,.18)'; const k = tr.firstElementChild; if (k) { k.style.left = on ? '' : '3px'; k.style.right = on ? '3px' : ''; k.style.background = on ? '#FFFFFF' : '#C4C8D2'; } }
 
-  const REG = [['West', ['Flic en Flac', 'Tamarin', 'Black River', 'Case Noyale', 'Albion', 'Pointe aux Sables', 'Port Louis']], ['South', ['Le Morne', 'Chamarel', 'Bel Ombre', 'Souillac', 'Rivière des Anguilles', 'Plaine Champagne', 'Grand Bassin', 'Plaine Magnien', 'Mahébourg', 'Blue Bay']],
-    ['East', ['Belle Mare', "Trou d'Eau Douce", 'Poste de Flacq']], ['North', ['Grand Baie', 'Pereybère', 'Cap Malheureux', 'Goodlands', 'Triolet']], ['Centre', ['Curepipe', 'Vacoas', 'Quatre Bornes', 'Rose Hill', 'Moka']], ['Rodrigues', null]];
-  function placePicker() {
-    const loc = S.getLoc();
-    sheet(`<h3>Your observing place</h3><p>Sky times, weather and light pollution follow this place.</p>
-      <button class="sh-btn" data-gps>Use my location (GPS)</button>
-      <input class="sh-in" data-q type="search" placeholder="Search a place" aria-label="Search a place" style="margin-top:12px">
-      <div>${REG.map(([r, names]) => `<div data-g><div style="font-size:11px;font-weight:600;letter-spacing:.08em;color:#F09D51;margin:14px 0 2px">${r.toUpperCase()}</div>${S.PLACES.map((p, i) => (names ? names.includes(p.n) : /Rodrigues/.test(p.n)) ? `<button class="sh-row" data-i="${i}">${short(p.n)}<small>Bortle ${p.b}${p.n === loc.n ? ' · selected' : ''}</small></button>` : '').join('')}</div>`).join('')}<p data-none hidden style="margin-top:14px">No place with that name. Pick the nearest one, or use GPS.</p></div>`, c => {
-      const plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), q = $('[data-q]', c);
-      q.oninput = () => { const v = plain(q.value.trim()); let any = false; $$('[data-g]', c).forEach(g => { let n = 0; $$('[data-i]', g).forEach(b => { const p = S.PLACES[+b.dataset.i], ok = !v || plain(p.n).includes(v); b.style.display = ok ? '' : 'none'; if (ok) n++; }); g.style.display = n ? '' : 'none'; if (n) any = true; }); $('[data-none]', c).hidden = any; };
-      $('[data-gps]', c).onclick = async () => { try { const v = await S.useGPS(); toast('Location: ' + v.n); closeSheet(); route(); } catch (e) { toast('Location is off. Allow it in your phone settings.'); } };
-      $$('[data-i]', c).forEach(b => b.onclick = () => { const p = S.PLACES[+b.dataset.i]; S.setLoc({ ...p, src: 'pick' }); closeSheet(); route(); });
+  // one place picker for the whole app: search all localities, or open a district
+  function choosePlace({ title, text, current, gps, onPick }) {
+    const row = p => `<button class="sh-row" data-i="${S.PLACES.indexOf(p)}"><span>${short(p.n).replace(/</g, '&lt;')}</span><small>${p.n === current ? 'Selected · ' : ''}Bortle ${p.b}</small></button>`;
+    const cur = S.PLACES.find(p => p.n === current);
+    sheet(`<h3>${title}</h3>${text ? `<p>${text}</p>` : ''}${gps ? '<button class="sh-btn" data-gps>Use my location (GPS)</button>' : ''}
+      <input class="sh-in" data-q type="search" autocomplete="off" placeholder="Search ${S.PLACES.length} places" aria-label="Search a place" style="margin-top:12px">
+      <div data-list></div>`, c => {
+      const list = $('[data-list]', c), q = $('[data-q]', c); let open = cur ? cur.d : null;
+      const pick = () => $$('[data-i]', list).forEach(b => b.onclick = () => onPick(S.PLACES[+b.dataset.i]));
+      const all = () => { list.innerHTML = S.DISTRICTS.map(d => { const L = S.PLACES.filter(p => p.d === d), o = d === open;
+          return `<button class="sh-row pl-d" data-d="${d}" aria-expanded="${o}"><b>${d}</b><small>${L.length} places</small><i class="pl-a" aria-hidden="true"></i></button>${o ? `<div class="pl-in">${[...L].sort((a, b) => b.m - a.m).map(row).join('')}</div>` : ''}`; }).join('');
+        $$('[data-d]', list).forEach(b => b.onclick = () => { open = open === b.dataset.d ? null : b.dataset.d; all(); const x = $(`[data-d="${b.dataset.d}"]`, list); x && x.scrollIntoView({ block: 'nearest' }); }); pick(); };
+      q.oninput = () => { if (!q.value.trim()) return all(); const r = S.findPlaces(q.value); list.innerHTML = r.length ? r.map(p => row(p).replace('<small>', `<small>${p.d} · `)).join('') : '<p style="margin-top:14px">No place with that name. Pick the nearest one, or use GPS.</p>'; pick(); };
+      const g = $('[data-gps]', c); if (g) g.onclick = async () => { try { const v = await S.useGPS(); toast('Location: ' + short(v.n)); closeSheet(); route(); } catch (e) { toast('Location is off. Allow it in your phone settings.'); } };
+      all();
     });
+  }
+  function placePicker() {
+    choosePlace({ title: 'Your observing place', text: 'Sky times, weather, light pollution and the Sky Map follow this place.', current: S.getLoc().n, gps: true, onPick: p => { S.setLoc({ ...p, src: 'pick' }); closeSheet(); route(); } });
   }
 
   // ---------- onboarding ----------
@@ -425,7 +431,7 @@
   // ---------- legal / about ----------
   C.Legal = C.Privacy = C.Credits = C.About = root => { $$('a[href="#"]', root).forEach(a => { const t = a.textContent; if (/full Privacy/i.test(t)) a.href = 'https://www.astromauritius.com/app/privacy/'; if (/full Terms/i.test(t)) a.href = 'https://www.astromauritius.com/app/terms/'; if (/delete-account/.test(t)) a.href = 'https://www.astromauritius.com/delete-account/'; if (a.href.includes('astromauritius')) a.target = '_blank'; }); };
 
-  window.App = { bgOf, evSub, fit, pickHi, $, $$, txt, findText, findIncl, itemOf, textNodes, bind, toast, sheet, closeSheet, go, route, store, C, countUp, setSwitch, isOn, share, short };
+  window.App = { choosePlace, bgOf, evSub, fit, pickHi, $, $$, txt, findText, findIncl, itemOf, textNodes, bind, toast, sheet, closeSheet, go, route, store, C, countUp, setSwitch, isOn, share, short };
   const syncNight = () => document.body.classList.toggle('night', !!store.get('night', false)); syncNight();
   addEventListener('pageshow', syncNight); addEventListener('storage', e => { if (e.key === 'astro.night') syncNight(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNight(); });
   addEventListener('DOMContentLoaded', () => setTimeout(route, 0));

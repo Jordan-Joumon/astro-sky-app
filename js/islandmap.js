@@ -1,7 +1,7 @@
 /* Astro Sky App V2 — real maps of Mauritius and Rodrigues.
    Base map: OpenFreeMap vector tiles (© OpenMapTiles, data © OpenStreetMap contributors, ODbL), restyled in Astro navy.
-   Light pollution layer: modelled skyglow computed from NASA Black Marble 2016 night lights (public domain),
-   calibrated on Astro Sky App's measured localities. Rendering: MapLibre GL JS (BSD-3-Clause). */
+   Light pollution layer: modelled zenith sky brightness computed from NASA Black Marble night lights, year 2025
+   (yearly file VNP46A4 for Mauritius; average of the 365 NOAA-20 nights for Rodrigues, which the yearly file leaves empty). Rendering: MapLibre GL JS (BSD-3-Clause). */
 (function () {
   const ISL = {
     mru: { name: 'Mauritius', bounds: [[57.29, -20.54], [57.81, -19.96]] },
@@ -37,19 +37,20 @@
     }));
   }
   function grid() {
-    return gridP || (gridP = fetch('assets/lp/grid.json').then(r => r.json()).then(g => {
+    return gridP || (gridP = fetch('assets/lp/grid.json?v=2025').then(r => r.json()).then(g => {
       for (const k in g) { const s = atob(g[k].d), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); g[k].a = a; }
       return g;
     }));
   }
-  // Web-Mercator lookup in the modelled grid → Bortle-like value 1–9
+  // Web-Mercator lookup in the modelled grid → sky brightness in mag/arcsec² (stored as (22 - value) × 60)
   const my = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
-  async function bortleAt(lat, lon) {
+  async function sqmAt(lat, lon) {
     const g = await grid(), k = lon > 60 ? 'rod' : 'mru', t = g[k]; const [w, s, e, n] = t.b;
     const fx = (lon - w) / (e - w), fy = (my(n) - my(lat)) / (my(n) - my(s));
     if (fx < 0 || fx > 1 || fy < 0 || fy > 1) return null;
-    return t.a[Math.min(t.h - 1, Math.floor(fy * t.h)) * t.w + Math.min(t.w - 1, Math.floor(fx * t.w))] / 10;
+    return t.a[Math.min(t.h - 1, Math.floor(fy * t.h)) * t.w + Math.min(t.w - 1, Math.floor(fx * t.w))] / -60 + 22;
   }
+  async function bortleAt(lat, lon) { const q = await sqmAt(lat, lon); return q == null ? null : window.Sky.bortleOf(q); }
   const RAMP = 'linear-gradient(90deg,#1E3C78 0%,#1E5AC8 12%,#28AA5A 30%,#E1D73C 48%,#F09D51 62%,#E63C32 76%,#DC3CAA 88%,#FFEBEB 100%)';
 
   // keep the attribution as a small (i) that opens on tap, never covering the map at load
@@ -62,13 +63,13 @@
     const map = new ml.Map({ container: host, style, bounds: ISL[opts.island || 'mru'].bounds, fitBoundsOptions: { padding: 18 },
       attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false, maxZoom: 15.5, minZoom: 7, cooperativeGestures: false, renderWorldCopies: false });
     map.touchZoomRotate.disableRotation();
-    map.addControl(new ml.AttributionControl({ compact: true, customAttribution: opts.lp ? 'Night lights: NASA Black Marble' : '' }), 'bottom-left');
+    map.addControl(new ml.AttributionControl({ compact: true, customAttribution: opts.lp ? 'Night lights: NASA Black Marble 2025' : '' }), 'bottom-left');
     await new Promise(r => map.loaded() ? r() : map.once('load', r));
     $$attr(host);
     if (opts.lp) {
       const g = await grid(); const before = style.layers.find(l => l.type === 'symbol') || {};
       for (const k of ['mru', 'rod']) { const [w, s, e, n] = g[k].b;
-        map.addSource('lp-' + k, { type: 'image', url: `assets/lp/lp_${k}.png`, coordinates: [[w, n], [e, n], [e, s], [w, s]] });
+        map.addSource('lp-' + k, { type: 'image', url: `assets/lp/lp_${k}.png?v=2025`, coordinates: [[w, n], [e, n], [e, s], [w, s]] });
         map.addLayer({ id: 'lp-' + k, type: 'raster', source: 'lp-' + k, paint: { 'raster-opacity': 0.88, 'raster-fade-duration': 0, 'raster-resampling': 'linear' } }, before.id); }
     }
     const api = {
@@ -82,5 +83,5 @@
     };
     return api;
   }
-  window.IslandMap = { create, bortleAt, ISL, RAMP };
+  window.IslandMap = { create, bortleAt, sqmAt, ISL, RAMP };
 })();

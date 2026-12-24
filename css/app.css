@@ -59,3 +59,9 @@ article,.scr .empty-note,.scr .fin>.sh-btn{pointer-events:auto}
 .ev-opposition-mars{--ev:url(../assets/ev/opposition-mars-b.webp)}.ev-opposition-jupiter{--ev:url(../assets/ev/opposition-jupiter-b.webp)}.ev-opposition-uranus{--ev:url(../assets/ev/opposition-uranus-b.webp)}.ev-opposition-neptune{--ev:url(../assets/ev/opposition-neptune-b.webp)}
 /* map credit button in the app style */
 .maplibregl-ctrl-attrib-button{background-image:url(../assets/i/info.svg)!important;background-size:20px!important;background-position:center!important;background-repeat:no-repeat!important;background-color:#011124!important}
+
+/* place picker: districts that open */
+.pl-d b{font-weight:600}.pl-a{width:9px;height:9px;flex:none;margin:0 6px 0 2px;border-right:1.6px solid #C4C8D2;border-bottom:1.6px solid #C4C8D2;transform:rotate(45deg) translate(-2px,-2px);transition:transform .2s}
+.pl-d[aria-expanded=true] b{color:#F09D51}.pl-d[aria-expanded=true] .pl-a{transform:rotate(225deg) translate(-2px,-2px);border-color:#F09D51}.pl-in{padding-left:12px}.sh-row span+small{padding-left:10px}
+/* light pollution map: find a place */
+.lp-find{height:30px;padding:0 12px 0 9px;border-radius:15px;border:1px solid rgba(196,200,210,.2);background:none;color:#C4C8D2;font:600 11.5px Montserrat,sans-serif;display:flex;align-items:center;gap:6px;white-space:nowrap}.lp-find .ai{width:15px;height:15px}

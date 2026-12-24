@@ -3,28 +3,27 @@
   const A = window.Astronomy;
   const TZ = 'Indian/Mauritius';
 
-  // Localities with approximate Bortle class (to be replaced by the full 104-locality dataset)
-  const PLACES = [
-    ['Flic en Flac', -20.2744, 57.3711, 5], ['Tamarin', -20.3256, 57.3708, 4], ['Black River', -20.3608, 57.3700, 4],
-    ['Le Morne', -20.4550, 57.3122, 3], ['Chamarel', -20.4272, 57.3811, 3], ['Case Noyale', -20.4056, 57.3628, 4],
-    ['Bel Ombre', -20.5022, 57.4069, 3], ['Souillac', -20.5167, 57.5167, 4], ['Rivière des Anguilles', -20.4875, 57.5536, 4],
-    ['Mahébourg', -20.4081, 57.7000, 5], ['Blue Bay', -20.4447, 57.7111, 4], ['Plaine Magnien', -20.4294, 57.6519, 5],
-    ['Curepipe', -20.3162, 57.5166, 6], ['Vacoas', -20.2981, 57.4783, 6], ['Quatre Bornes', -20.2654, 57.4791, 7],
-    ['Rose Hill', -20.2425, 57.4696, 7], ['Port Louis', -20.1609, 57.5012, 7], ['Moka', -20.2189, 57.4958, 6],
-    ['Grand Baie', -20.0064, 57.5817, 6], ['Pereybère', -19.9944, 57.5900, 6], ['Cap Malheureux', -19.9844, 57.6136, 4],
-    ['Goodlands', -20.0350, 57.6431, 5], ['Triolet', -20.0547, 57.5450, 6], ['Belle Mare', -20.1897, 57.7714, 4],
-    ['Trou d\'Eau Douce', -20.2381, 57.7856, 4], ['Poste de Flacq', -20.1631, 57.7306, 4], ['Grand Bassin', -20.4181, 57.4917, 2],
-    ['Plaine Champagne', -20.4167, 57.4500, 2], ['Albion', -20.2081, 57.4017, 5], ['Pointe aux Sables', -20.1700, 57.4600, 6],
-    ['Port Mathurin (Rodrigues)', -19.6833, 63.4167, 3], ['Anse aux Anglais (Rodrigues)', -19.6731, 63.4364, 3],
-    ['Graviers (Rodrigues)', -19.7500, 63.4500, 1], ['Mont Lubin (Rodrigues)', -19.7333, 63.4167, 2]
-  ].map(([n, lat, lon, b]) => ({ n, lat, lon, b }));
+  // Bortle class estimated from the modelled zenith brightness (mag/arcsec²)
+  const BQ = [[17, 9], [18, 7.5], [18.5, 6.5], [19.25, 5.5], [20.3, 4.5], [21.3, 3.5], [21.6, 2.5], [21.755, 1.5], [22, 1]];
+  function bortleOf(q) { if (q <= 17) return 9; for (let i = 1; i < BQ.length; i++) if (q <= BQ[i][0]) { const [a, x] = BQ[i - 1], [b, y] = BQ[i]; return x + (q - a) / (b - a) * (y - x); } return 1; }
+  // js/places.js: every town and locality; the short list only serves the events worker
+  const DIST = self.ASTRO_DISTRICTS || [];
+  const PLACES = (self.ASTRO_PLACES || [['Flic en Flac', -20.279, 57.3691, 20.58, 0, 1]]).map(([n, lat, lon, q, d, m]) => ({ n, lat, lon, q, b: Math.round(bortleOf(q)), d: DIST[d], m }));
 
-  const DEFAULT = PLACES[0];
+  const DEFAULT = PLACES.find(p => p.n === 'Flic en Flac') || PLACES[0], LV = 2025;
   function getLoc() {
-    try { const v = JSON.parse(localStorage.getItem('astro.loc')); if (v && isFinite(v.lat)) return v; } catch (e) {}
+    try {
+      const v = JSON.parse(localStorage.getItem('astro.loc'));
+      if (v && isFinite(v.lat)) {
+        if (v.lv !== LV && PLACES.length > 1) { const p = (v.src !== 'gps' && PLACES.find(x => x.n === v.n)) || nearest(v.lat, v.lon).place; if (v.src !== 'gps' && p.n === v.n) { v.lat = p.lat; v.lon = p.lon; } v.b = p.b; v.q = p.q; v.lv = LV; keep(v); }
+        return v;
+      }
+    } catch (e) {}
     return { ...DEFAULT, src: 'default' };
   }
-  function setLoc(v) { try { localStorage.setItem('astro.loc', JSON.stringify(v)); } catch (e) {} }
+  function keep(v) { try { localStorage.setItem('astro.loc', JSON.stringify(v)); } catch (e) {} }
+  // the Sky Map follows the place chosen in the app
+  function setLoc(v) { keep({ ...v, lv: LV }); try { localStorage.setItem('astrosky_loc_v1', JSON.stringify({ lat: v.lat, lon: v.lon, tz: 4, name: v.n.replace(/ \(Rodrigues\)$/, '') })); } catch (e) {} }
   function nearest(lat, lon) {
     let best = null, bd = 1e9;
     for (const p of PLACES) { const d = (p.lat - lat) ** 2 + ((p.lon - lon) * Math.cos(lat * Math.PI / 180)) ** 2; if (d < bd) { bd = d; best = p; } }
@@ -33,12 +32,22 @@
   function useGPS() {
     return new Promise((res, rej) => {
       if (!navigator.geolocation) return rej(new Error('no-gps'));
-      navigator.geolocation.getCurrentPosition(p => {
+      navigator.geolocation.getCurrentPosition(async p => {
         const { latitude: lat, longitude: lon } = p.coords; const n = nearest(lat, lon);
-        const v = { n: n.km < 12 ? n.place.n : 'Your location', lat, lon, b: n.place.b, src: 'gps' };
+        let q = n.place.q; try { const x = self.IslandMap && await Promise.race([IslandMap.sqmAt(lat, lon), new Promise(r => setTimeout(r, 2500))]); if (x) q = x; } catch (e) {}
+        const v = { n: n.km < 12 ? n.place.n : 'Your location', lat, lon, q, b: Math.round(bortleOf(q)), src: 'gps' };
         setLoc(v); res(v);
       }, rej, { enableHighAccuracy: true, timeout: 12000, maximumAge: 300000 });
     });
+  }
+  // search without accents, hyphens or capitals; names that start with the text come first
+  const plain = t => (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').replace(/\bst\.? /g, 'saint ').replace(/[^a-z0-9]+/g, ' ').trim();
+  let IX = null;
+  function findPlaces(text, max = 40) {
+    const v = plain(text); if (!v) return [];
+    IX = IX || PLACES.map(p => ({ p, k: plain(p.n), a: plain((self.ASTRO_ALIAS || {})[p.n]) }));
+    const rank = x => x.k === v ? 0 : x.k.startsWith(v) ? 1 : x.a.startsWith(v) && x.a ? 2 : (' ' + x.k).includes(' ' + v) ? 3 : x.k.includes(v) || x.a.includes(v) || x.k.replace(/ /g, '').includes(v.replace(/ /g, '')) ? 4 : 9;
+    return IX.map(x => [rank(x), x]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || b[1].p.m - a[1].p.m || a[1].k.localeCompare(b[1].k)).slice(0, max).map(x => x[1].p);
   }
 
   // ---------- time helpers (Mauritius has no DST: UTC+4) ----------
@@ -235,5 +244,5 @@
     }).filter(e => e && e.score >= MIN_SCORE).sort((a, b) => a.day - b.day || a.date - b.date);
   }
 
-  window.Sky = { A, TZ, PLACES, getLoc, setLoc, useGPS, nearest, night, weather, between, avg, score, label, clarity, seeing, dewRisk, coreNight, coreAt, events, eventsReady, buildEvents: build, eventNight, fmtT, fmtDay, fmtHead, fmtDate, dir, horiz, observer, nightStart, phaseName, BODIES };
+  window.Sky = { A, TZ, PLACES, DISTRICTS: DIST, bortleOf, findPlaces, getLoc, setLoc, useGPS, nearest, night, weather, between, avg, score, label, clarity, seeing, dewRisk, coreNight, coreAt, events, eventsReady, buildEvents: build, eventNight, fmtT, fmtDay, fmtHead, fmtDate, dir, horiz, observer, nightStart, phaseName, BODIES };
 })();

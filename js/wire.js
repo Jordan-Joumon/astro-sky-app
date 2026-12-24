@@ -290,11 +290,11 @@ const mw = root._mw;
     // darker-site card: only worth it where the sky is brighter than Bortle 3 and the event is up
     const card = $$('a[href="#/LightMap"]', root)[0];
     if (card) { const same = p => /Rodrigues/.test(p.n) === /Rodrigues/.test(loc.n), km = p => Math.hypot((p.lat - loc.lat) * 111, (p.lon - loc.lon) * 111 * Math.cos(loc.lat * Math.PI / 180));
-      const c = S.PLACES.filter(p => same(p) && p.b <= loc.b - 2).map(p => ({ p, km: km(p) })).sort((a, b) => a.km - b.km)[0];
+      const lq = loc.q || 20.6, c = S.PLACES.filter(p => p.m && same(p) && p.q >= lq + .6 && p.b < loc.b).map(p => ({ p, km: km(p) })).sort((a, b) => a.km - b.km)[0];
       if (!c || top.alt <= 0 || !['meteor', 'planet', 'conj'].includes(e.kind)) card.style.display = 'none';
       else { const b = card.querySelector('b'); b && (b.textContent = A.short(c.p.n)); const sm = card.querySelector('span span'); sm && (sm.textContent = `${Math.max(5, Math.round(c.km * 1.6))} min drive · Bortle ${c.p.b}`);
         const badge = card.firstElementChild; badge && (badge.textContent = c.p.b);
-        const lead = textNodes(card).find(n => /Double the meteors/.test(n.nodeValue)); lead && (lead.nodeValue = e.zhr ? `${loc.b - c.p.b >= 3 ? 'Double the' : 'More'} meteors at ` : 'Darker sky at '); } }
+        const lead = textNodes(card).find(n => /Double the meteors/.test(n.nodeValue)); lead && (lead.nodeValue = e.zhr ? `${c.p.q - lq >= 1.6 ? 'Double the' : 'More'} meteors at ` : 'Darker sky at '); } }
     const smb = textNodes(root).find(t => t.nodeValue.trim() === 'Show the radiant in Sky Map'); if (smb && body) smb.nodeValue = `Show ${body === 'Moon' || body === 'Sun' ? 'the ' + body : body} in Sky Map`;
     A.fit(root);
   });
@@ -307,7 +307,7 @@ const mw = root._mw;
     const paint = on => [[mu, on === 'mru'], [ro, on === 'rod']].forEach(([b, a]) => { if (!b) return; b.style.background = a ? '#F09D51' : 'transparent'; b.style.color = a ? '#011124' : '#C4C8D2'; b.style.border = a ? '0' : '1px solid rgba(196,200,210,.2)'; });
     // legend and source line follow the real layer
     const leg = $$('span', root).find(d => /linear-gradient\(90deg,#1FA34A/.test(d.getAttribute('style') || '')); if (leg) leg.style.background = IslandMap.RAMP;
-    const foot = findText(root, 'Sample layer from 109 Astro Sky App localities'); if (foot) foot.textContent = 'Modelled from NASA night lights · map © OpenStreetMap';
+    const foot = findText(root, 'Sample layer from 109 Astro Sky App localities'); if (foot) foot.textContent = 'Estimated from NASA night lights 2025 · map © OpenStreetMap';
     if (!frame || !window.IslandMap) return;
     const keep = [zi, zo, me].map(b => b && b.closest('.fin > *')).filter(Boolean);
     [...frame.children].forEach(ch => { if (!keep.includes(ch)) ch.style.display = 'none'; else ch.style.zIndex = 2; });
@@ -317,13 +317,18 @@ const mw = root._mw;
     tap(mu, () => { paint('mru'); im.island('mru'); }); tap(ro, () => { paint('rod'); im.island('rod'); });
     if (loc.src === 'gps' || loc.src === 'pick' || loc.src === 'default') im.setMe(loc.lat, loc.lon);
     // tap anywhere: modelled sky at that spot
-    im.map.on('click', async e => { const v = await IslandMap.bortleAt(e.lngLat.lat, e.lngLat.lng); if (v == null) return; const b = Math.round(v);
-      toast(`Sky here ≈ class ${b} · ${['', 'Excellent dark', 'Truly dark', 'Rural', 'Rural/suburban', 'Suburban', 'Bright suburban', 'Suburban/urban', 'City', 'Inner city'][b]}`); });
-    tap(me, async () => { try { const v = await S.useGPS(); im.setMe(v.lat, v.lon); im.fly(v.lat, v.lon, 12); const m = await IslandMap.bortleAt(v.lat, v.lon); toast('You are near ' + A.short(v.n) + (m ? ' · sky class ' + Math.round(m) : '')); } catch (e) { toast('Location is off. Allow it in your browser settings'); } });
+    im.map.on('click', async e => { const q = await IslandMap.sqmAt(e.lngLat.lat, e.lngLat.lng); if (q == null) return; const b = Math.round(S.bortleOf(q));
+      toast(`Bortle ${b} (estimated) · ${q.toFixed(1)} mag/arcsec² · ${['', 'Excellent dark', 'Truly dark', 'Rural', 'Rural/suburban', 'Suburban', 'Bright suburban', 'Suburban/urban', 'City', 'Inner city'][b]}`); });
+    tap(me, async () => { try { const v = await S.useGPS(); im.setMe(v.lat, v.lon); im.fly(v.lat, v.lon, 12); const m = await IslandMap.bortleAt(v.lat, v.lon); toast('You are near ' + A.short(v.n) + (m ? ' · Bortle ' + Math.round(m) : '')); } catch (e) { toast('Location is off. Allow it in your browser settings'); } });
+    // find any town or locality on the map
+    const fb = document.createElement('button'); fb.className = 'lp-find'; fb.innerHTML = '<img src="assets/i/search.svg" width="15" height="15" alt="">Find a place'; (ro || mu).parentElement.appendChild(fb);
+    tap(fb, () => A.choosePlace({ title: 'Find a place', text: 'See how dark the sky is there.', current: loc.n, onPick: p => {
+      closeSheet(); const k = /Rodrigues/.test(p.n) ? 'rod' : 'mru'; paint(k); im.setMe(p.lat, p.lon); im.fly(p.lat, p.lon, 12.5);
+      setTimeout(() => sheet(`<h3>${esc(A.short(p.n))}</h3><p>${esc(p.d)} · Bortle ${p.b} (estimated)<br>Sky brightness ${p.q.toFixed(1)} mag/arcsec². The higher the number, the darker the sky.</p><button class="sh-btn" data-use>Use as my observing place</button>`, c => { $('[data-use]', c).onclick = () => { S.setLoc({ ...p, src: 'pick' }); closeSheet(); A.route(); }; }), 1100); } }));
     // darker sky nearby
     const dk = findText(root, 'Darker sky nearby: Le Morne · 25 min') || $$('a,button', root).map(b => b).find(b => /Darker sky nearby/.test(b.textContent));
     const same = p => /Rodrigues/.test(p.n) === /Rodrigues/.test(loc.n), dist = p => Math.hypot((p.lat - loc.lat) * 111, (p.lon - loc.lon) * 111 * Math.cos(loc.lat * Math.PI / 180));
-    const pool = S.PLACES.filter(p => same(p) && p.b < loc.b).map(p => ({ p, km: dist(p) }));
+    const pool = S.PLACES.filter(p => p.m && same(p) && p.b < loc.b).map(p => ({ p, km: dist(p) }));
     const cand = (pool.filter(x => x.p.b <= loc.b - 2 && x.km < 45).sort((a, b) => a.km - b.km)[0]) || pool.sort((a, b) => a.km - b.km)[0];
     const row = dk && (dk.closest('a,button') || dk);
     if (row) {
@@ -353,7 +358,7 @@ const mw = root._mw;
       if (nt.moon.illum > .6 && nt.moon.upFrac > .4) tips.push(`Bright Moon (${pct(nt.moon.illum)}%): perfect for the Moon, planets and double stars; the Milky Way will be washed out.` + (nt.moon.set ? ` It sets at ${T(nt.moon.set)}.` : ''));
       else if (nt.moon.illum < .25 || nt.moon.upFrac < .2) tips.push('Little moonlight tonight: ideal for the Milky Way, nebulae and meteors.');
       const planets = (nt.planets || []).filter(p => p.visible).map(p => p.name); if (planets.length) tips.push('Planets up tonight: ' + planets.join(', ') + '. Swipe the carousel to see where.');
-      if (loc.b >= 5) { const dk = S.PLACES.filter(p => p.b <= 3 && /Rodrigues/.test(p.n) === /Rodrigues/.test(loc.n)).map(p => ({ p, km: Math.hypot((p.lat - loc.lat) * 111, (p.lon - loc.lon) * 104) })).sort((a, b) => a.km - b.km)[0]; if (dk) tips.push(`Your sky is bright (Bortle ${loc.b}). ${dk.p.n} (Bortle ${dk.p.b}) is about ${Math.round(dk.km)} km away.`); }
+      if (loc.b >= 5) { const dk = S.PLACES.filter(p => p.m && p.b <= 3 && /Rodrigues/.test(p.n) === /Rodrigues/.test(loc.n)).map(p => ({ p, km: Math.hypot((p.lat - loc.lat) * 111, (p.lon - loc.lon) * 104) })).sort((a, b) => a.km - b.km)[0]; if (dk) tips.push(`Your sky is bright (Bortle ${loc.b}). ${dk.p.n} (Bortle ${dk.p.b}) is about ${Math.round(dk.km)} km away.`); }
       if (rh != null && rh > 85) tips.push('High humidity: expect dew on lenses and telescopes; bring a cloth or lens heater.');
       if (wind != null && wind > 25) tips.push('Windy: keep tripods low and weighted.');
       tips.push('Give your eyes 20 minutes in the dark and use the red night mode (moon icon) to keep your night vision.');
@@ -374,6 +379,7 @@ const mw = root._mw;
     <div class="sh-row">astronomy-engine<small>MIT licence · Don Cross</small></div><div class="sh-row">three.js<small>MIT licence · three.js authors</small></div>
     <div class="sh-row">Supabase JS<small>MIT licence · Supabase</small></div><div class="sh-row">Planet textures<small>CC BY 4.0 · Solar System Scope, based on NASA data</small></div>
     <div class="sh-row">Star catalogue<small>Yale Bright Star Catalogue · public domain</small></div><div class="sh-row">Weather<small>Open-Meteo · CC BY 4.0</small></div>
+    <div class="sh-row">Light pollution<small>Estimated by Astro Sky App from NASA Black Marble night lights, 2025 (VNP46A4, and NOAA-20 nightly images from NASA GIBS for Rodrigues) · NASA does not endorse this app</small></div><div class="sh-row">Place names<small>© OpenStreetMap contributors, ODbL · GeoNames, CC BY 4.0</small></div>
     <div class="sh-row">Messier photos<small>NSF NOIRLab and ESA/Hubble · CC BY 4.0 · cropped and resized · credit on each photo page</small></div><div class="sh-row">Event artwork<small>Moon and Milky Way: NASA Scientific Visualization Studio (LRO, Deep Star Maps 2020) · Solar eclipse: based on a photo by NASA/Carla Thomas, corona extended · Saturn: NASA, ESA, A. Simon (GSFC), M.H. Wong (UC Berkeley), CC BY 4.0, cut out, recoloured and placed on a new background · Stars: HYG Database, CC BY-SA 4.0 · NASA and ESA do not endorse this app</small></div><div class="sh-row">Constellation figures<small>Johan Meuris, from Stellarium · Free Art Licence 1.3 (resized and tinted)</small></div><div class="sh-row">Constellation lines<small>Stellarium · CC BY-SA 4.0</small></div><div class="sh-row">satellite.js<small>MIT licence · ISS orbits from CelesTrak</small></div><div class="sh-row">heic-to and libheif<small>LGPL 3.0 · opens high-efficiency phone photos</small></div><div class="sh-row">Phosphor Icons<small>MIT licence · some one-colour icons</small></div><div class="sh-row">MapLibre GL JS<small>BSD 3-Clause · MapLibre contributors</small></div><div class="sh-row">Base maps<small>OpenFreeMap · © OpenMapTiles · data © OpenStreetMap contributors (ODbL)</small></div><div class="sh-row">Light pollution layer<small>Modelled by Astro Mauritius from NASA Black Marble 2016 night lights (public domain)</small></div>
     <div class="sh-row">Fonts<small>Montserrat and League Spartan · SIL Open Font Licence</small></div><button class="sh-btn" data-close>Close</button>`)); });
 
