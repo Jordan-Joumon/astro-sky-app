@@ -36,11 +36,11 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .gfill{animation:gfill 1.8s cubic-bezier(.2,.7,.2,1) both}@keyframes gfill{from{stroke-dashoffset:var(--v);stroke:#4A5874}}
 .nudge{animation:nudge 1.4s ease-in-out infinite}@keyframes nudge{0%,100%{transform:translate(0,0)}50%{transform:translate(var(--nx),var(--ny))}}
 @media (prefers-reduced-motion:reduce){.gfill,.nudge{animation:none}}
-.ai-facebook{-webkit-mask-image:url(../assets/b/5d7e45ea6a107408dae074aaeca61f95.png);mask-image:url(../assets/b/5d7e45ea6a107408dae074aaeca61f95.png)}
-.ai-instagram{-webkit-mask-image:url(../assets/b/2148dbb3a393c139a159bf914ebf8b46.png);mask-image:url(../assets/b/2148dbb3a393c139a159bf914ebf8b46.png)}
-.ai-tiktok{-webkit-mask-image:url(../assets/b/e5990504245069a9b092a728c3e1be70.png);mask-image:url(../assets/b/e5990504245069a9b092a728c3e1be70.png)}
-.ai-whatsapp{-webkit-mask-image:url(../assets/b/f6b21be5a49a86767628c0be1d39417b.png);mask-image:url(../assets/b/f6b21be5a49a86767628c0be1d39417b.png)}
-.ai-youtube{-webkit-mask-image:url(../assets/b/4b3fe222bd1d56a747a9d04b69f1249f.png);mask-image:url(../assets/b/4b3fe222bd1d56a747a9d04b69f1249f.png)}
+.ai-facebook{-webkit-mask-image:url(../assets/i/social-facebook.png);mask-image:url(../assets/i/social-facebook.png)}
+.ai-instagram{-webkit-mask-image:url(../assets/i/social-instagram.png);mask-image:url(../assets/i/social-instagram.png)}
+.ai-tiktok{-webkit-mask-image:url(../assets/i/social-tiktok.png);mask-image:url(../assets/i/social-tiktok.png)}
+.ai-whatsapp{-webkit-mask-image:url(../assets/i/social-whatsapp.png);mask-image:url(../assets/i/social-whatsapp.png)}
+.ai-youtube{-webkit-mask-image:url(../assets/i/social-youtube.png);mask-image:url(../assets/i/social-youtube.png)}
 .mph{background-image:url(../assets/b/05406dd96f9315d09c7fcd6465dd7470.webp);background-repeat:no-repeat;background-size:3100% 100%;display:block;flex:none;border-radius:50%}
 .mph-d1{background-position:0.0000% 0}
 .mph-d2{background-position:3.3333% 0}
@@ -142,3 +142,39 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .ai-sign-out{-webkit-mask-image:url(../assets/i/sign-out.svg);mask-image:url(../assets/i/sign-out.svg)}
 .ai-add-photo[style*="#8D93A1"],.ai-add-photo[style*="rgb(141, 147, 161)"],.ai-bio[style*="#8D93A1"],.ai-bio[style*="rgb(141, 147, 161)"],.ai-bulb[style*="#8D93A1"],.ai-bulb[style*="rgb(141, 147, 161)"],.ai-calendar[style*="#8D93A1"],.ai-calendar[style*="rgb(141, 147, 161)"],.ai-calibrate-compass[style*="#8D93A1"],.ai-calibrate-compass[style*="rgb(141, 147, 161)"],.ai-camera[style*="#8D93A1"],.ai-camera[style*="rgb(141, 147, 161)"],.ai-celestial-event[style*="#8D93A1"],.ai-celestial-event[style*="rgb(141, 147, 161)"],.ai-center[style*="#8D93A1"],.ai-center[style*="rgb(141, 147, 161)"],.ai-check-tonight[style*="#8D93A1"],.ai-check-tonight[style*="rgb(141, 147, 161)"],.ai-community[style*="#8D93A1"],.ai-community[style*="rgb(141, 147, 161)"],.ai-contest-winner[style*="#8D93A1"],.ai-contest-winner[style*="rgb(141, 147, 161)"],.ai-discover[style*="#8D93A1"],.ai-discover[style*="rgb(141, 147, 161)"],.ai-explore[style*="#8D93A1"],.ai-explore[style*="rgb(141, 147, 161)"],.ai-full-moon[style*="#8D93A1"],.ai-full-moon[style*="rgb(141, 147, 161)"],.ai-full-name[style*="#8D93A1"],.ai-full-name[style*="rgb(141, 147, 161)"],.ai-gyroscope[style*="#8D93A1"],.ai-gyroscope[style*="rgb(141, 147, 161)"],.ai-language[style*="#8D93A1"],.ai-language[style*="rgb(141, 147, 161)"],.ai-location[style*="#8D93A1"],.ai-location[style*="rgb(141, 147, 161)"],.ai-lunar-eclipse[style*="#8D93A1"],.ai-lunar-eclipse[style*="rgb(141, 147, 161)"],.ai-new-moon[style*="#8D93A1"],.ai-new-moon[style*="rgb(141, 147, 161)"],.ai-point-phone[style*="#8D93A1"],.ai-point-phone[style*="rgb(141, 147, 161)"],.ai-profile-picture[style*="#8D93A1"],.ai-profile-picture[style*="rgb(141, 147, 161)"],.ai-shooting[style*="#8D93A1"],.ai-shooting[style*="rgb(141, 147, 161)"],.ai-sky-map[style*="#8D93A1"],.ai-sky-map[style*="rgb(141, 147, 161)"],.ai-smartphone[style*="#8D93A1"],.ai-smartphone[style*="rgb(141, 147, 161)"],.ai-solar-eclipse[style*="#8D93A1"],.ai-solar-eclipse[style*="rgb(141, 147, 161)"],.ai-today[style*="#8D93A1"],.ai-today[style*="rgb(141, 147, 161)"],.ai-tonight[style*="#8D93A1"],.ai-tonight[style*="rgb(141, 147, 161)"],.ai-weather[style*="#8D93A1"],.ai-weather[style*="rgb(141, 147, 161)"],.ai-winner-featured[style*="#8D93A1"],.ai-winner-featured[style*="rgb(141, 147, 161)"]{filter:grayscale(1) brightness(.95);opacity:.62}
 .ici{display:inline-block;object-fit:contain;flex:none;vertical-align:middle}
+/* icon set v3 additions (23 Dec 2026) */
+.ai-blocked-members{background:url(../assets/i/blocked-members.svg) center/contain no-repeat!important}
+.ai-children{background:url(../assets/i/children.svg) center/contain no-repeat!important}
+.ai-company{background:url(../assets/i/company.svg) center/contain no-repeat!important}
+.ai-conjunction{background:url(../assets/i/conjunction.svg) center/contain no-repeat!important}
+.ai-credits{background:url(../assets/i/credits.svg) center/contain no-repeat!important}
+.ai-data-sources{background:url(../assets/i/data-sources.svg) center/contain no-repeat!important}
+.ai-delete-account{background:url(../assets/i/delete-account.svg) center/contain no-repeat!important}
+.ai-download-data{background:url(../assets/i/download-data.svg) center/contain no-repeat!important}
+.ai-edit-bio{background:url(../assets/i/edit-bio.svg) center/contain no-repeat!important}
+.ai-forum{background:url(../assets/i/forum.svg) center/contain no-repeat!important}
+.ai-ground{background:url(../assets/i/ground.svg) center/contain no-repeat!important}
+.ai-images{background:url(../assets/i/images.svg) center/contain no-repeat!important}
+.ai-info{background:url(../assets/i/info.svg) center/contain no-repeat!important}
+.ai-law{background:url(../assets/i/law.svg) center/contain no-repeat!important}
+.ai-lunar-partial{background:url(../assets/i/lunar-partial.svg) center/contain no-repeat!important}
+.ai-lunar-penumbral{background:url(../assets/i/lunar-penumbral.svg) center/contain no-repeat!important}
+.ai-open-source{background:url(../assets/i/open-source.svg) center/contain no-repeat!important}
+.ai-planet-jupiter{background:url(../assets/i/planet-jupiter.svg) center/contain no-repeat!important}
+.ai-planet-mars{background:url(../assets/i/planet-mars.svg) center/contain no-repeat!important}
+.ai-planet-mercury{background:url(../assets/i/planet-mercury.svg) center/contain no-repeat!important}
+.ai-planet-neptune{background:url(../assets/i/planet-neptune.svg) center/contain no-repeat!important}
+.ai-planet-saturn{background:url(../assets/i/planet-saturn.svg) center/contain no-repeat!important}
+.ai-planet-uranus{background:url(../assets/i/planet-uranus.svg) center/contain no-repeat!important}
+.ai-planet-venus{background:url(../assets/i/planet-venus.svg) center/contain no-repeat!important}
+.ai-privacy-shield{background:url(../assets/i/privacy-shield.svg) center/contain no-repeat!important}
+.ai-safety{background:url(../assets/i/safety.svg) center/contain no-repeat!important}
+.ai-secure-storage{background:url(../assets/i/secure-storage.svg) center/contain no-repeat!important}
+.ai-supermoon{background:url(../assets/i/supermoon.svg) center/contain no-repeat!important}
+.ai-terms{background:url(../assets/i/terms.svg) center/contain no-repeat!important}
+.ai-view-options{background:url(../assets/i/view-options.svg) center/contain no-repeat!important}
+.ai-delete-account[style*="#011124"],.ai-delete-account[style*="rgb(1, 17, 36)"],.ai-delete-account.mono{-webkit-mask-image:url(../assets/i/delete-account-mono.svg);mask-image:url(../assets/i/delete-account-mono.svg);background:#011124!important}
+.ai-info[style*="#011124"],.ai-info[style*="rgb(1, 17, 36)"],.ai-info.mono{-webkit-mask-image:url(../assets/i/info-mono.svg);mask-image:url(../assets/i/info-mono.svg);background:#011124!important}
+.ai-images[style*="#011124"],.ai-images[style*="rgb(1, 17, 36)"],.ai-images.mono{-webkit-mask-image:url(../assets/i/images-mono.svg);mask-image:url(../assets/i/images-mono.svg);background:#011124!important}
+.ai-calendar[style*="#011124"],.ai-calendar[style*="rgb(1, 17, 36)"],.ai-calendar.mono{-webkit-mask-image:url(../assets/i/calendar-mono.svg);mask-image:url(../assets/i/calendar-mono.svg);background:#011124!important}
+.ai-blocked-members[style*="#8D93A1"],.ai-blocked-members[style*="rgb(141, 147, 161)"],.ai-children[style*="#8D93A1"],.ai-children[style*="rgb(141, 147, 161)"],.ai-company[style*="#8D93A1"],.ai-company[style*="rgb(141, 147, 161)"],.ai-conjunction[style*="#8D93A1"],.ai-conjunction[style*="rgb(141, 147, 161)"],.ai-credits[style*="#8D93A1"],.ai-credits[style*="rgb(141, 147, 161)"],.ai-data-sources[style*="#8D93A1"],.ai-data-sources[style*="rgb(141, 147, 161)"],.ai-delete-account[style*="#8D93A1"],.ai-delete-account[style*="rgb(141, 147, 161)"],.ai-download-data[style*="#8D93A1"],.ai-download-data[style*="rgb(141, 147, 161)"],.ai-edit-bio[style*="#8D93A1"],.ai-edit-bio[style*="rgb(141, 147, 161)"],.ai-forum[style*="#8D93A1"],.ai-forum[style*="rgb(141, 147, 161)"],.ai-ground[style*="#8D93A1"],.ai-ground[style*="rgb(141, 147, 161)"],.ai-images[style*="#8D93A1"],.ai-images[style*="rgb(141, 147, 161)"],.ai-info[style*="#8D93A1"],.ai-info[style*="rgb(141, 147, 161)"],.ai-law[style*="#8D93A1"],.ai-law[style*="rgb(141, 147, 161)"],.ai-lunar-partial[style*="#8D93A1"],.ai-lunar-partial[style*="rgb(141, 147, 161)"],.ai-lunar-penumbral[style*="#8D93A1"],.ai-lunar-penumbral[style*="rgb(141, 147, 161)"],.ai-open-source[style*="#8D93A1"],.ai-open-source[style*="rgb(141, 147, 161)"],.ai-planet-jupiter[style*="#8D93A1"],.ai-planet-jupiter[style*="rgb(141, 147, 161)"],.ai-planet-mars[style*="#8D93A1"],.ai-planet-mars[style*="rgb(141, 147, 161)"],.ai-planet-mercury[style*="#8D93A1"],.ai-planet-mercury[style*="rgb(141, 147, 161)"],.ai-planet-neptune[style*="#8D93A1"],.ai-planet-neptune[style*="rgb(141, 147, 161)"],.ai-planet-saturn[style*="#8D93A1"],.ai-planet-saturn[style*="rgb(141, 147, 161)"],.ai-planet-uranus[style*="#8D93A1"],.ai-planet-uranus[style*="rgb(141, 147, 161)"],.ai-planet-venus[style*="#8D93A1"],.ai-planet-venus[style*="rgb(141, 147, 161)"],.ai-privacy-shield[style*="#8D93A1"],.ai-privacy-shield[style*="rgb(141, 147, 161)"],.ai-safety[style*="#8D93A1"],.ai-safety[style*="rgb(141, 147, 161)"],.ai-secure-storage[style*="#8D93A1"],.ai-secure-storage[style*="rgb(141, 147, 161)"],.ai-supermoon[style*="#8D93A1"],.ai-supermoon[style*="rgb(141, 147, 161)"],.ai-terms[style*="#8D93A1"],.ai-terms[style*="rgb(141, 147, 161)"],.ai-view-options[style*="#8D93A1"],.ai-view-options[style*="rgb(141, 147, 161)"]{filter:grayscale(1) brightness(.95);opacity:.62}

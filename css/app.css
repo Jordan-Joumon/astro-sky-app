@@ -57,3 +57,5 @@ article,.scr .empty-note,.scr .fin>.sh-btn{pointer-events:auto}
 .cmp-photo button{position:absolute;right:-14px;top:-14px;width:44px;height:44px;display:grid;place-items:center;color:#fff;font-size:13px}.cmp-photo button::before{content:'';position:absolute;inset:9px;border-radius:50%;background:#0F2747;border:1px solid rgba(240,157,81,.5);z-index:-1}
 .sh-row[data-cam] small,.sh-row[data-gal] small{display:block;margin:2px 0 0;white-space:normal}
 .ev-opposition-mars{--ev:url(../assets/ev/opposition-mars-b.webp)}.ev-opposition-jupiter{--ev:url(../assets/ev/opposition-jupiter-b.webp)}.ev-opposition-uranus{--ev:url(../assets/ev/opposition-uranus-b.webp)}.ev-opposition-neptune{--ev:url(../assets/ev/opposition-neptune-b.webp)}
+/* map credit button in the app style */
+.maplibregl-ctrl-attrib-button{background-image:url(../assets/i/info.svg)!important;background-size:20px!important;background-position:center!important;background-repeat:no-repeat!important;background-color:#011124!important}

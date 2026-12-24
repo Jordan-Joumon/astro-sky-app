@@ -366,12 +366,12 @@
     // list: one card per event, grouped by month, for the next 12 months
     const first = findText(root, 'New Moon'); const tpl = first && itemOf(first, root);
     if (tpl) {
-      const list = tpl.parentElement, T = S.fmtT, IC = { newmoon: 'new-moon', fullmoon: 'full-moon', meteor: 'shooting', lunar: 'lunar-eclipse', solar: 'solar-eclipse', planet: 'explore', conj: 'celestial-event' };
+      const list = tpl.parentElement, T = S.fmtT, IC = { newmoon: 'new-moon', fullmoon: 'full-moon', meteor: 'shooting', lunar: 'lunar-eclipse', solar: 'solar-eclipse', planet: 'explore', conj: 'conjunction' }, icOf = e => e.kind === 'planet' && e.body ? 'planet-' + e.body.toLowerCase() : e.kind === 'fullmoon' && e.name === 'Supermoon' ? 'supermoon' : e.kind === 'lunar' && e.type !== 'total' ? 'lunar-' + e.type : IC[e.kind];
       let mon = '', h = '';
       [...ev].sort((x, y) => x.from - y.from).forEach(e => {
         const ed = evDay(e), m = S.fmtDate(ed, { month: 'long', year: 'numeric' }); if (m !== mon) { mon = m; h += `<div class="ev-mon">${m}</div>`; }
         h += `<div class="ev-row ${bgOf(e)}" data-ev="${e.kind}" data-id="${e.id}" role="link" tabindex="0"><div class="ev-d"><small>${S.fmtDay(ed)}</small><b>${S.fmtDate(ed, { day: 'numeric' })}</b><small>${S.fmtDate(ed, { month: 'short' })}</small></div>
-          <div class="ev-t"><div class="ev-n"><span class="ai ai-${IC[e.kind]}" aria-hidden="true"></span><b>${e.name}</b></div><small>${T(e.from)} – ${T(e.to)}${e.kind === 'newmoon' ? '' : ` · best ${T(e.best)}`}</small>${late(e) ? `<small class="ev-s">${nightOf(e)}</small>` : ''}<small class="ev-s">${evSub(e)}</small><small class="ev-w" hidden></small></div>
+          <div class="ev-t"><div class="ev-n"><span class="ai ai-${icOf(e)}" aria-hidden="true"></span><b>${e.name}</b></div><small>${T(e.from)} – ${T(e.to)}${e.kind === 'newmoon' ? '' : ` · best ${T(e.best)}`}</small>${late(e) ? `<small class="ev-s">${nightOf(e)}</small>` : ''}<small class="ev-s">${evSub(e)}</small><small class="ev-w" hidden></small></div>
           <span class="ev-r"><span class="ev-sc" aria-label="Visibility score ${e.score} out of 100">${e.score}</span><button class="ev-b" aria-label="Remind me: ${e.name}"><span class="ai ai-notification" aria-hidden="true"></span></button></span></div>`;
       });
       list.innerHTML = h || '<p class="empty-note">No visible event in the next 12 months from here.</p>';

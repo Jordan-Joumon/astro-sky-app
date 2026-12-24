@@ -179,8 +179,7 @@
       if (day) day.textContent = S.fmtDay(d);
       if (val) { val.textContent = sc == null ? '–' : sc; val.style.color = sc == null ? '#8D93A1' : col(sc); }
       if (bar) bar.style.background = sc == null ? 'rgba(196,200,210,.2)' : col(sc);
-      const ic = b.querySelector('svg'); if (ic) { ic.setAttribute('stroke', sc == null ? '#8D93A1' : col(sc)); ic.querySelector('path').setAttribute('d', sc != null && sc >= 60 ? 'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z' : 'M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z'); }
-      b.setAttribute('aria-label', `${S.fmtDay(d)}: night score ${sc == null ? 'not available yet' : sc}`);
+      const ic = b.querySelector('img'); if (ic) { ic.src = 'assets/i/report-' + (sc == null || sc < 30 ? 'cloudy' : sc >= 60 ? 'clear' : 'partly') + '.svg'; ic.style.opacity = sc == null ? '.45' : ''; }      b.setAttribute('aria-label', `${S.fmtDay(d)}: night score ${sc == null ? 'not available yet' : sc}`);
     });
     if (!w) { const h = A.findText(root, 'Night score'); h && (h.textContent = 'Forecast offline · tap to retry'); h && (h.onclick = () => { localStorage.removeItem('astro.wx.' + loc.lat.toFixed(2) + loc.lon.toFixed(2)); A.route(); }); }
 
