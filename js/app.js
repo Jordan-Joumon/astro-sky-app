@@ -39,13 +39,13 @@
   // ---------- toast and sheets ----------
   let tt; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); }
   const sheetEl = $('#sheet');
-  function sheet(html, onMount) { const c = $('.sheet-card', sheetEl); c.innerHTML = '<div class="grab"></div>' + html; sheetEl.hidden = false; onMount && onMount(c); return c; }
+  function sheet(html, onMount) { sheetEl.classList.remove('tall'); const c = $('.sheet-card', sheetEl); c.innerHTML = '<div class="grab"></div>' + html; sheetEl.hidden = false; onMount && onMount(c); return c; }
   function closeSheet() { sheetEl.hidden = true; }
   sheetEl.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeSheet(); });
 
   // ---------- router ----------
   const EXTERNAL = { Planets: 'explore/#planets', PlanetsLoading: 'explore/#planets', SkyMap: 'skymap/', SkyFind: 'skymap/', SkyNotVisible: 'skymap/', TonightNight: '#/Tonight' };
-  const ALIAS = { Me: 'Settings', ModMail: 'Forum', PushDiscussion: 'Forum', WebLink: 'Contest', Planet: 'Planets' };
+  const ALIAS = { Me: 'Profile', ModMail: 'Forum', PushDiscussion: 'Forum', WebLink: 'Contest', Planet: 'Planets' };
   const C = {}; // controllers
   async function route() {
     let name = (location.hash.match(/^#\/(\w+)/) || [])[1];

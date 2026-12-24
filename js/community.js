@@ -176,14 +176,37 @@
     txt(root, '· 64 entries', n == null ? ' ' : '· ' + plural(n, 'entry', 'entries')); txt(root, '64 entries · one photo per member', (n == null ? '' : plural(n, 'entry', 'entries') + ' · ') + 'one photo per member');
     return c;
   }
+  // dim the + button while the feed moves
+  { let t = 0; addEventListener('scroll', () => { document.body.classList.add('scrolling'); clearTimeout(t); t = setTimeout(() => document.body.classList.remove('scrolling'), 280); }, { passive: true }); }
+
+  // ---------- search members and photos ----------
+  function findCommunity() {
+    sheet(`<h3>Search</h3><input class="sh-in" data-q type="search" autocomplete="off" autocapitalize="none" enterkeyhint="search" maxlength="60" placeholder="A member, a place, an object…" aria-label="Search members and photos"><div data-out></div>`, c => {
+      document.getElementById('sheet').classList.add('tall');
+      const q = $('[data-q]', c), out = $('[data-out]', c); let n = 0, timer = 0, hidden = null;
+      const idle = async () => { const k = ++n; out.innerHTML = '<p style="margin-top:8px">Find members by name or place, and photos by caption or #tag.</p>';
+        const { data } = await sb.from('post_stats').select('tags').order('created_at', { ascending: false }).limit(60); if (k !== n || !data) return;
+        const cnt = {}; data.forEach(p => (p.tags || []).forEach(t => cnt[t] = (cnt[t] || 0) + 1)); const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 10).map(x => x[0]);
+        if (top.length) { out.insertAdjacentHTML('beforeend', `<div class="fs-t">POPULAR TAGS</div><div class="fs-c">${top.map(t => `<button data-t="${esc(t)}">#${esc(t)}</button>`).join('')}</div>`); $$('[data-t]', out).forEach(b => b.onclick = () => { q.value = '#' + b.dataset.t; run(); }); } };
+      const run = async () => { const v = q.value.trim(); if (v.replace(/^[@#]+/, '').length < 2) return idle(); const k = ++n; hidden = hidden || await blockedIds();
+        const { data, error } = await sb.rpc('search_community', { q: v }); if (k !== n) return; if (error) { out.innerHTML = `<p style="margin-top:8px">${why(error)}</p>`; return; }
+        const people = v[0] === '#' ? [] : data.people.filter(p => !hidden.has(p.id)), posts = v[0] === '@' ? [] : data.posts.filter(p => !hidden.has(p.user_id));
+        out.innerHTML = (people.length ? `<div class="fs-t">MEMBERS</div>${people.map(p => `<a class="sh-row fs-p" href="#/Profile?u=${p.id}"><span class="av"></span><span style="min-width:0;overflow-wrap:anywhere"><b>${esc(p.full_name)}</b><small>${esc([p.username && '@' + p.username, region(p)].filter(Boolean).join(' · '))}</small></span></a>`).join('')}` : '')
+          + (posts.length ? `<div class="fs-t">PHOTOS</div><div class="fs-g">${posts.map(p => `<a href="#/Photo?id=${p.id}"><img loading="lazy" src="${esc(pub('posts', p.image_path))}" alt="${esc(p.caption || 'Night sky photo')}"></a>`).join('')}</div>` : '')
+          || `<p style="margin-top:8px">Nothing found for “${esc(v)}”. Try a shorter word.</p>`;
+        $$('.fs-p .av', out).forEach((a, i) => avatar(a, people[i])); };
+      q.oninput = () => { clearTimeout(timer); timer = setTimeout(run, 280); }; idle(); setTimeout(() => q.focus(), 300);
+    });
+  }
   C.Community = async root => {
     const feed = $('article', root) && $('article', root).parentElement; if (!feed) return;
     const tpl = $('article', root).cloneNode(true); feed.innerHTML = '';
     await session(); await contestBanner(root);
     const fab = $('[aria-label="Post a photo"]', root); fab && fab.addEventListener('click', e => { e.preventDefault(); newPost(); });
-    if (!me) return guestCard(root, feed);
+    if (!me) { const f0 = $('[data-find]', root); f0 && (f0.onclick = () => go('SignIn', { next: 'Community' })); return guestCard(root, feed); }
     const PAGE = 20, blocked = await blockedIds();
-    root.style.height = 'auto'; root.style.minHeight = '100dvh'; feed.style.position = 'relative'; feed.style.top = '0'; feed.style.paddingTop = '226px'; feed.style.paddingBottom = '110px'; feed.style.left = '0'; feed.style.right = '0'; feed.style.margin = '0 20px'; feed.style.pointerEvents = 'none'; // its top padding lies over the bell, tabs and contest card // the feed grows with its content
+    feed.style.paddingBottom = '64px'; stack(root, [feed], []); // the page grows with the feed (A.fit measures it)
+    const fs = $('[data-find]', root); fs && (fs.onclick = () => findCommunity());
     async function more(before) {
       let r = sb.from('post_stats').select('*').order('created_at', { ascending: false }).limit(PAGE); if (before) r = r.lt('created_at', before);
       const { data: posts, error } = await r;
@@ -401,6 +424,7 @@
       tabs.forEach((t, k) => { if (!t) return; if (k === 2 && !own) { t.style.display = 'none'; tabs[2] = null; return; } t.setAttribute('role', 'button'); t.onclick = () => show(k); }); await show(0);
       const st = $('[data-b="photos"]', root).closest('.fin'); stack(root, [h1 && h1.closest('.fin'), st, tabs[0] && tabs[0].closest('.fin'), grid], [16, 16, 10]);
     }
+    const set = $('[data-set]', root); if (set && !own) set.remove();
     const sh = $('[aria-label="Share profile"]', root); if (sh) { if (!own) { const m = sh.cloneNode(false); m.setAttribute('aria-label', 'More options'); m.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg>'; m.style.color = '#fff'; m.style.fontSize = '18px'; m.style.marginLeft = '8px'; m.onclick = () => profileMenu(uid, shortName(p.full_name)); const w = document.createElement('div'); w.style.display = 'flex'; sh.replaceWith(w); w.append(sh, m); } sh.addEventListener('click', e => { e.preventDefault(); shareLink(p.full_name + ' on Astro Sky App', 'See these night-sky photos on Astro Sky App', '#/Profile?u=' + uid); }); }
   };
   function profileMenu(uid, name) { sheet(`<h3>${esc(name)}</h3><button class="sh-row" data-rep>Report this member</button><button class="sh-row" data-blk>Block ${esc(name)}</button><button class="sh-btn ghost" data-close>Cancel</button>`, c => { $('[data-rep]', c).onclick = () => reportSheet({ type: 'profile', id: uid }); $('[data-blk]', c).onclick = async () => { const { error } = await sb.from('blocks').insert({ blocker_id: me.id, blocked_id: uid }); closeSheet(); if (error && error.code !== '23505') return toast(why(error)); toast(name.replace(/\.$/, '') + ' is blocked'); A.route(); }; }); }
@@ -512,6 +536,22 @@
       $('[data-ok]', c).onclick = () => { const u = val(); if (u) save(u, n + ' added to your profile'); };
       const off = $('[data-off]', c); off && (off.onclick = () => save(null, n + ' removed from your profile')); });
   }
+  function changePassword() {
+    const f = (k, ph, ac) => `<input class="sh-in" type="password" data-${k} placeholder="${ph}" aria-label="${ph}" autocomplete="${ac}" maxlength="72">`;
+    sheet(`<h3>Change password</h3><p>For ${esc(me.email)}.</p><input type="email" autocomplete="username" value="${esc(me.email)}" hidden>${f('old', 'Current password', 'current-password')}${f('new', 'New password (8+ characters)', 'new-password')}${f('rep', 'New password again', 'new-password')}
+      <label class="sh-row" style="border:0"><input type="checkbox" data-show style="accent-color:#F09D51;width:18px;height:18px"> Show passwords</label><button class="sh-btn" data-ok>Save new password</button><button class="sh-row" data-fg style="justify-content:center;border:0;color:#C4C8D2">I forgot my current password</button>`, c => {
+      const o = $('[data-old]', c), a = $('[data-new]', c), r = $('[data-rep]', c), ok = $('[data-ok]', c);
+      $('[data-show]', c).onchange = e => [o, a, r].forEach(i => i.type = e.target.checked ? 'text' : 'password');
+      ok.onclick = async () => {
+        if (!o.value) return toast('Type your current password'); if (a.value.length < 8) return toast('New password: 8 characters minimum'); if (a.value !== r.value) return toast('The two new passwords are different'); if (a.value === o.value) return toast('Choose a password different from the current one');
+        ok.disabled = true; ok.textContent = 'Saving…'; const back = m => { ok.disabled = false; ok.textContent = 'Save new password'; toast(m); };
+        const { error: e1 } = await sb.auth.signInWithPassword({ email: me.email, password: o.value }); if (e1) return back(e1.status === 400 || /credential/i.test(e1.message) ? 'Your current password is not right' : why(e1));
+        const { error: e2 } = await sb.auth.updateUser({ password: a.value }); if (e2) return back(/weak|pwned|leaked/i.test((e2.code || '') + e2.message) ? 'That password is too easy to guess. Choose another one.' : why(e2));
+        closeSheet(); toast('Password changed');
+      };
+      $('[data-fg]', c).onclick = async () => { const { error } = await sb.auth.resetPasswordForEmail(me.email, { redirectTo: location.origin + location.pathname }); if (error) return toast(why(error)); closeSheet(); toast('We sent you an email to choose a new password'); };
+    });
+  }
   C.Settings = async root => {
     if (!(await needAuth())) return;
     const p = await profile(true); if (!p) return missing(root, 'Could not load your account', why());
@@ -520,7 +560,7 @@
     avatar(findText(root, 'AR'), p); txt(root, 'Anaïs Rivière', p.full_name, 'all'); txt(root, '@anais.sky · Black River', (p.username ? '@' + p.username + ' · ' : '') + region(p));
     txt(root, 'Black River', p.region || 'Add');
     txt(root, 'anais.r@email.com · ', me.email + ' · ');
-    const vp = findText(root, 'View public profile'); vp && vp.closest('a') && (vp.closest('a').href = '#/Profile?u=' + me.id);
+    const pwr = findText(root, 'Password'), pwb = pwr && pwr.closest('div[style*="min-height"]'); if (pwb) { pwb.setAttribute('role', 'button'); pwb.tabIndex = 0; pwb.style.cursor = 'pointer'; pwb.onclick = () => changePassword(); }
     const pic = $('[aria-label="Change profile picture"]', root); pic && pic.addEventListener('click', e => { e.preventDefault(); pickFile(async f => { toast('Uploading…'); if (await uploadAvatar(f)) toast('Profile picture updated'); A.route(); }, 'image/*', { title: 'Profile picture', selfie: true }); });
     const edit = (label, field, opts = {}) => { const el = findText(root, label); const row = el && el.closest('a,button,div[style*="min-height"]'); if (!row) return; row.style.cursor = 'pointer';
       row.addEventListener('click', e => { if (e.target.closest('[data-sw]')) return; e.preventDefault();
@@ -726,7 +766,7 @@
   async function dot(root) { const b = $('[aria-label="Notifications"]', root), d = b && b.lastElementChild; if (!d || d.classList.contains('ai') || d.hasAttribute('data-badge')) return; d.style.display = 'none'; d.setAttribute('data-badge', ''); if (await Notifs.count()) d.style.display = ''; }
   ['Community', 'Forum', 'Thread', 'Contest', 'Photo', 'Profile', 'Settings'].forEach(n => { const f = C[n]; C[n] = async (root, q) => { root.classList.add('ld'); try { await f(root, q || {}); } catch (e) { console.error(n, e); missing(root, 'Something went wrong', why(e)); } finally { root.classList.remove('ld'); } dot(root); }; });
   // tap the tab you are on to refresh; refresh by itself when you come back after 2 minutes
-  document.addEventListener('click', e => { const a = e.target.closest('#view a[href^="#/"]'); if (a && a.getAttribute('href') === location.hash && /^#\/(Community|Forum|Contest|Settings)$/.test(location.hash)) { e.preventDefault(); A.route(); } });
+  document.addEventListener('click', e => { const a = e.target.closest('#view a[href^="#/"]'); if (a && a.getAttribute('href') === location.hash && /^#\/(Community|Forum|Contest|Profile)$/.test(location.hash)) { e.preventDefault(); A.route(); } });
   let left = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) left = Date.now(); else if (left && Date.now() - left > 12e4 && /^#\/(Community|Forum|Contest)$/.test(location.hash) && document.getElementById('sheet').hidden) A.route(); });
   window.Community = { sb, report, newPost, reportDetail, latest, onboard };
 })();

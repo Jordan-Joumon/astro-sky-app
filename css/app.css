@@ -65,3 +65,11 @@ article,.scr .empty-note,.scr .fin>.sh-btn{pointer-events:auto}
 .pl-d[aria-expanded=true] b{color:#F09D51}.pl-d[aria-expanded=true] .pl-a{transform:rotate(225deg) translate(-2px,-2px);border-color:#F09D51}.pl-in{padding-left:12px}.sh-row span+small{padding-left:10px}
 /* light pollution map: find a place */
 .lp-find{height:30px;padding:0 12px 0 9px;border-radius:15px;border:1px solid rgba(196,200,210,.2);background:none;color:#C4C8D2;font:600 11.5px Montserrat,sans-serif;display:flex;align-items:center;gap:6px;white-space:nowrap}.lp-find .ai{width:15px;height:15px}
+/* community feed: + button and bottom shade stay on screen; the button dims while scrolling */
+.fab{position:fixed;right:max(20px,calc(50% - 220px));bottom:calc(94px + env(safe-area-inset-bottom));z-index:29;transition:opacity .25s}.scrolling .fab{opacity:.35}
+.fadeb{position:fixed;left:0;right:0;bottom:0;z-index:28;pointer-events:none}
+/* search and password */
+.fs-t{font-size:11px;font-weight:600;letter-spacing:.1em;color:#F09D51;margin:14px 0 4px}.fs-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}.fs-g a{display:block;aspect-ratio:1;border-radius:14px;overflow:hidden;background:#071830}.fs-g img{width:100%;height:100%;object-fit:cover;display:block}
+.fs-p{text-decoration:none;min-height:56px;box-sizing:border-box}.fs-p span.av{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,rgba(240,157,81,.35),rgba(93,93,98,.35));border:1.5px solid #F09D51;font:600 14px 'League Spartan',Montserrat,sans-serif}.fs-p b{font-weight:600;display:block}.fs-p small{display:block;margin:2px 0 0;white-space:normal}
+.fs-c{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.fs-c button{height:36px;padding:0 14px;border-radius:18px;border:1px solid rgba(196,200,210,.2);background:none;color:#C4C8D2;font:500 12px Montserrat,sans-serif}
+.sheet.tall .sheet-card{min-height:82dvh}
