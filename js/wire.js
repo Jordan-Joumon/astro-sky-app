@@ -62,7 +62,7 @@
     window.Notifs && Notifs.markSeen(); $$('[aria-label="Notifications"] [data-badge]').forEach(b => b.style.display = 'none');
   }
   // notification settings for everyone (no account needed): master switch, topics, test
-  const swHtml = on => `<span class="nsw" style="width:46px;height:28px;border-radius:14px;position:relative;flex:none;background:${on ? '#F09D51' : 'rgba(196,200,210,.18)'}"><span style="position:absolute;top:3px;${on ? 'right' : 'left'}:3px;width:22px;height:22px;border-radius:50%;background:${on ? '#FFFFFF' : '#C4C8D2'}"></span></span>`;
+  const swHtml = on => `<span class="nsw" style="width:46px;height:28px;border-radius:999px;position:relative;flex:none;background:${on ? '#F09D51' : 'rgba(196,200,210,.18)'}"><span style="position:absolute;top:3px;${on ? 'right' : 'left'}:3px;width:22px;height:22px;border-radius:50%;background:${on ? '#FFFFFF' : '#C4C8D2'}"></span></span>`;
   function notifSettings() {
     const P = window.Push, st = P ? P.state() : 'unsupported', on = st === 'on';
     const why = { ios: 'On iPhone, add Astro Sky App to your Home Screen first (Share › Add to Home Screen), then open it from there.', denied: 'Notifications are blocked for this app. Allow them in your phone settings, then come back.', unsupported: 'This browser cannot receive notifications.' }[st] || '';
@@ -130,7 +130,7 @@
       const sc = sp.length ? S.score({ cloud: cc, moonIllum: nt.moon.illum, moonUpFrac: nt.moon.upFrac, darkH: nt.darkH, bortle: loc.b, rh }) : null;
       const vis = nt.planets.filter(p => p.visible).map(p => p.name).join(', ') || 'No bright planet';
       sheet(`<h3>${esc(S.fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long' }))}</h3>
-        <p style="font-size:30px;font-weight:700;color:#F09D51;margin:6px 0">${sc == null ? '–' : sc}<small style="font-size:13px;color:#C4C8D2;font-weight:500"> ${sc == null ? 'No forecast yet' : S.label(sc).toLowerCase()}</small></p>
+        <p style="font-size:32px;font-weight:700;color:#F09D51;margin:6px 0">${sc == null ? '–' : sc}<small style="font-size:13px;color:#C4C8D2;font-weight:500"> ${sc == null ? 'No forecast yet' : S.label(sc).toLowerCase()}</small></p>
         <div class="sh-row">Cloud<small>${cc == null ? 'No forecast yet' : cc + '% on average overnight'}</small></div>
         <div class="sh-row">Moon<small>${Math.round(nt.moon.illum * 100)}% lit · ${nt.moon.name}</small></div>
         <div class="sh-row">Full darkness<small>${nt.darkS ? S.fmtT(nt.darkS) + ' – ' + S.fmtT(nt.darkE) : 'None tonight'}</small></div>
@@ -214,7 +214,7 @@ const mw = root._mw;
       const ico = $('.ai-shooting', root); if (ico && hi.kind !== 'meteor') ico.className = 'ai ai-' + (hi.kind === 'planet' && hi.body ? 'planet-' + hi.body.toLowerCase() : hi.kind === 'fullmoon' && hi.name === 'Supermoon' ? 'supermoon' : hi.kind === 'lunar' && hi.type !== 'total' ? 'lunar-' + hi.type : { newmoon: 'new-moon', fullmoon: 'full-moon', lunar: 'lunar-eclipse', solar: 'solar-eclipse', conj: 'conjunction' }[hi.kind] || 'celestial-event');
     } catch (er) { console.error('hi', er); } }
     // score badges take the colour of their score (red poor, amber fair, green good)
-    const col = v => v >= 60 ? 'rgb(61,214,140)' : v >= 30 ? 'rgb(231,188,83)' : 'rgb(230,80,77)';
+    const col = v => v >= 60 ? 'rgb(61,214,140)' : v >= 30 ? 'rgb(242,181,68)' : 'rgb(230,80,77)';
     rows().forEach(r => { const bd = r.querySelector('.ev-sc'); if (bd) bd.style.background = col(+bd.textContent || 0); });
     { const hb = $$('span', root).find(s => /width:\s*38px/.test(s.getAttribute('style') || '') && /^\d+$/.test(s.textContent.trim())); if (hb) hb.style.background = col(+hb.textContent); }
     // the "tap the bell" hint follows the list, the screen grows with it
@@ -366,7 +366,7 @@ const mw = root._mw;
         <p><b>How to read the arc.</b> It is tonight, from sunset on the left to sunrise on the right. Hour marks run along it, the white dot is now, the light segment is full darkness and the orange segment is the best window to observe.</p>
         <p style="margin-bottom:4px"><b>What makes the score</b></p>
         ${parts.map(([n, w, v, s]) => `<div class="sh-row" style="display:block"><div style="display:flex;justify-content:space-between;font-size:13px"><span>${n} <small style="display:inline;color:#8D93A1">· ${w}%</small></span><b style="color:#F09D51">${Math.round(v * w)}/${w}</b></div><div style="height:4px;border-radius:2px;background:rgba(196,200,210,.15);margin:6px 0 4px"><i style="display:block;height:100%;width:${pct(v)}%;border-radius:2px;background:#F09D51"></i></div><small>${esc(s)}</small></div>`).join('')}
-        <p style="margin:14px 0 4px"><b>Tips for tonight</b></p>${tips.map(x => `<div class="sh-row" style="display:block;font-size:12.5px;line-height:1.45">${esc(x)}</div>`).join('')}
+        <p style="margin:14px 0 4px"><b>Tips for tonight</b></p>${tips.map(x => `<div class="sh-row" style="display:block;font-size:12px;line-height:1.45">${esc(x)}</div>`).join('')}
         <button class="sh-btn" data-close>Got it</button>`);
     });
   });

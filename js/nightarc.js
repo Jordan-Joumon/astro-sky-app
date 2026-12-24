@@ -17,7 +17,7 @@
       const t = h * 3600e3 - tzh * 3600e3, hh = ((h % 24) + 24) % 24; if (hh % 2) continue; const k = f(t); if (k < .06 || k > .94) continue;
       const [a, b] = pt(k, R + 3), [c, d] = pt(k, R + 8), [lx, ly] = pt(k, R + 18);
       s += `<line x1="${a.toFixed(1)}" y1="${b.toFixed(1)}" x2="${c.toFixed(1)}" y2="${d.toFixed(1)}" stroke="rgba(196,200,210,.45)" stroke-width="1"/>`;
-      s += `<text x="${lx.toFixed(1)}" y="${(ly + 3).toFixed(1)}" text-anchor="middle" fill="#8D93A1" font-size="9.5" font-family="Montserrat" font-weight="500">${String(hh).padStart(2, '0')}h</text>`;
+      s += `<text x="${lx.toFixed(1)}" y="${(ly + 3).toFixed(1)}" text-anchor="middle" fill="#8D93A1" font-size="11" font-family="Montserrat" font-weight="500">${String(hh).padStart(2, '0')}h</text>`;
     }
     // ends: sunset and sunrise
     s += `<circle cx="${C - R}" cy="${Y}" r="3" fill="#F09D51"/><circle cx="${C + R}" cy="${Y}" r="3" fill="#C4C8D2"/>`;
@@ -25,7 +25,7 @@
     if (now && +now > t0 && +now < t1) {
       const [x, y] = pt(f(now)), [lx, ly] = pt(f(now), R - 17);
       s += `<circle class="pulse" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7" fill="#F09D51" opacity=".5" style="transform-origin:${x.toFixed(1)}px ${y.toFixed(1)}px"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.5" fill="#FFFFFF" stroke="#F09D51" stroke-width="3"/>`;
-      s += `<text x="${lx.toFixed(1)}" y="${(ly + 3).toFixed(1)}" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-family="Montserrat" font-weight="700" letter-spacing=".08em">NOW</text>`;
+      s += `<text x="${lx.toFixed(1)}" y="${(ly + 3).toFixed(1)}" text-anchor="middle" fill="#FFFFFF" font-size="11" font-family="Montserrat" font-weight="700" letter-spacing=".08em">NOW</text>`;
     }
     return s + '</svg>';
   }

@@ -28,15 +28,15 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--or);outline-off
 <body>
 <style>
 .phone{position:relative;max-width:420px;margin:0 auto;min-height:100vh;background:radial-gradient(130% 60% at 50% 0%,#06264a 0%,var(--navy) 55%);overflow:hidden}
-@media(min-width:700px){body{padding:28px 0}.phone{min-height:860px;height:860px;border-radius:44px;border:1px solid var(--line);box-shadow:0 40px 120px rgba(0,0,0,.6)}.scroll{height:100%}}
+@media(min-width:700px){body{padding:28px 0}.phone{min-height:860px;height:860px;border-radius:24px;border:1px solid var(--line);box-shadow:0 40px 120px rgba(0,0,0,.6)}.scroll{height:100%}}
 .scroll{overflow-y:auto;height:100vh;padding-bottom:110px}
 @media(min-width:700px){.scroll{height:860px}}
 .top{display:flex;align-items:center;justify-content:space-between;padding:18px 18px 4px}
-.top h1{margin:0;font:600 28px/1 'League Spartan',sans-serif}
+.top h1{margin:0;font:600 32px/1 'League Spartan',sans-serif}
 .top small{display:block;font-size:11px;color:var(--sil2);margin-bottom:3px}
-.loc{height:34px;padding:0 12px 0 9px;border-radius:17px;border:1px solid var(--line);display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sil)}
-.seg{display:flex;margin:12px 16px 0;padding:3px;border-radius:20px;border:1px solid var(--line)}
-.seg button{flex:1;height:34px;border-radius:17px;font-size:12.5px;font-weight:600;color:var(--sil2)}
+.loc{height:34px;padding:0 12px 0 9px;border-radius:999px;border:1px solid var(--line);display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sil)}
+.seg{display:flex;margin:12px 16px 0;padding:3px;border-radius:24px;border:1px solid var(--line)}
+.seg button{flex:1;height:34px;border-radius:999px;font-size:12px;font-weight:600;color:var(--sil2)}
 .seg button[aria-pressed=true]{background:var(--or);color:var(--navy)}
 </style>
 <div class="phone" id="phone">
@@ -49,7 +49,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--or);outline-off
 
 <style>
 .rail{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:14px 16px 2px}
-.rail button{flex:none;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:5px;width:62px;padding:8px 0 7px;border-radius:18px;border:1px solid transparent;color:var(--sil2);font-size:10.5px;font-weight:600;transition:all .25s}
+.rail button{flex:none;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:5px;width:62px;padding:8px 0 7px;border-radius:16px;border:1px solid transparent;color:var(--sil2);font-size:11px;font-weight:600;transition:all .25s}
 .rail img{width:40px;height:40px;object-fit:contain;transition:transform .3s}
 .rail button[aria-pressed=true]{border-color:rgba(240,157,81,.5);background:rgba(240,157,81,.08);color:#fff}
 .rail button[aria-pressed=true] img{transform:scale(1.15)}
@@ -68,7 +68,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--or);outline-off
 .nav.l{left:10px}.nav.r{right:10px}
 .tools{position:absolute;right:12px;bottom:10px;display:flex;flex-direction:column;gap:8px}
 .tools button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:rgba(1,17,36,.6);display:grid;place-items:center;color:var(--sil);font:500 20px/1 Montserrat}
-.hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);height:30px;padding:0 12px;border-radius:15px;background:rgba(0,10,22,.75);border:1px solid var(--line);display:flex;align-items:center;gap:7px;font-size:11px;color:var(--sil);white-space:nowrap;transition:opacity .5s}
+.hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);height:30px;padding:0 12px;border-radius:999px;background:rgba(0,10,22,.75);border:1px solid var(--line);display:flex;align-items:center;gap:7px;font-size:11px;color:var(--sil);white-space:nowrap;transition:opacity .5s}
 .hint.hide,.ld.on~.hint{opacity:0;pointer-events:none}
 .ld{position:absolute;left:50%;top:calc(50% + 8.3%);width:calc(var(--pd) + 22px);height:calc(var(--pd) + 22px);transform:translate(-50%,-50%);pointer-events:none;opacity:0;transition:opacity .35s}
 .ld.on{opacity:1}
@@ -86,7 +86,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--or);outline-off
 .sunrow{display:flex;align-items:center;gap:12px;margin:2px 18px 0;height:44px}
 .sunrow .lbl{font-size:11px;color:var(--sil2);white-space:nowrap}
 .sunrow input{flex:1;height:32px;accent-color:var(--or)}.sunrow input:disabled{opacity:.3}
-.today{height:34px;padding:0 12px 0 9px;border-radius:17px;border:1px solid rgba(240,157,81,.5);color:var(--or);display:none;align-items:center;gap:6px;font-size:12px;font-weight:600;white-space:nowrap}
+.today{height:34px;padding:0 12px 0 9px;border-radius:999px;border:1px solid rgba(240,157,81,.5);color:var(--or);display:none;align-items:center;gap:6px;font-size:12px;font-weight:600;white-space:nowrap}
 </style>
 <div class="stage" id="stage">
 <div class="ghost" id="ghost">JUPITER</div>
@@ -107,19 +107,19 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--or);outline-off
 .fin{animation:fin .55s cubic-bezier(.2,.8,.2,1) both}
 @keyframes fin{from{opacity:0;transform:translateY(14px)}}
 .name{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:4px}
-.name h2{margin:0;font:600 36px/1 'League Spartan',sans-serif}
+.name h2{margin:0;font:600 32px/1 'League Spartan',sans-serif}
 .name .sub{font-size:12px;color:var(--sil2);margin-top:6px}
-.pill{height:28px;padding:0 12px;border-radius:14px;background:rgba(240,157,81,.12);color:var(--or);font-size:11.5px;font-weight:600;display:inline-flex;align-items:center;white-space:nowrap}
+.pill{height:28px;padding:0 12px;border-radius:999px;background:rgba(240,157,81,.12);color:var(--or);font-size:12px;font-weight:600;display:inline-flex;align-items:center;white-space:nowrap}
 .tn{margin-top:14px;border-radius:24px;background:var(--surf);border:1px solid var(--line);padding:14px;display:flex;flex-wrap:wrap;align-items:center;gap:12px}.tn .cta{flex:1 0 100%;justify-content:center}
 .dot{width:10px;height:10px;border-radius:50%;flex:none}
-.tn .t{flex:1;line-height:1.35}.tn b{display:block;font-size:13.5px;font-weight:600}.tn span{font-size:11.5px;color:var(--sil2)}
-.cta{height:44px;padding:0 14px 0 11px;border-radius:22px;background:var(--or);color:var(--navy);font-weight:600;font-size:12.5px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.tn .t{flex:1;line-height:1.35}.tn b{display:block;font-size:14px;font-weight:600}.tn span{font-size:12px;color:var(--sil2)}
+.cta{height:44px;padding:0 14px 0 11px;border-radius:999px;background:var(--or);color:var(--navy);font-weight:600;font-size:12px;display:flex;align-items:center;gap:6px;white-space:nowrap}
 .cta.ghostbtn{background:none;border:1px solid var(--line);color:#fff}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
-.st{border-radius:20px;background:var(--surf);border:1px solid var(--line);padding:12px 13px;position:relative}
-.st .k{font-size:10.5px;color:var(--sil2);display:flex;align-items:center;gap:5px}
-.st .v{font:600 22px/1.15 'League Spartan',sans-serif;margin-top:4px;white-space:nowrap}
-.st .v small{font:500 11px Montserrat;color:var(--sil);margin-left:3px}.st .sk{font-size:10px;color:var(--sil2);margin-top:2px}
+.st{border-radius:24px;background:var(--surf);border:1px solid var(--line);padding:12px 13px;position:relative}
+.st .k{font-size:11px;color:var(--sil2);display:flex;align-items:center;gap:5px}
+.st .v{font:600 20px/1.15 'League Spartan',sans-serif;margin-top:4px;white-space:nowrap}
+.st .v small{font:500 11px Montserrat;color:var(--sil);margin-left:3px}.st .sk{font-size:11px;color:var(--sil2);margin-top:2px}
 .st.wide{grid-column:1/-1}
 .info{width:20px;height:20px;border:0;background:none;padding:0;vertical-align:middle}.info img{width:18px;height:18px;display:block}.info[aria-expanded="true"] img{content:url(../assets/i/tooltip-active.svg)}
 .tip{position:absolute;left:10px;right:10px;top:calc(100% + 6px);z-index:5;border-radius:16px;background:#0b2142;border:1px solid rgba(240,157,81,.4);padding:12px;font-size:12px;color:var(--sil);line-height:1.5;box-shadow:0 16px 40px rgba(0,0,0,.5);display:none}
@@ -131,20 +131,20 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--or);outline-off
 .leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:var(--sil2)}
 .leg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:0}
 .cult{display:grid;gap:8px;margin-top:4px}
-.cult div{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;color:var(--sil);line-height:1.45}
-.cult b{flex:none;width:74px;color:#fff;font-weight:600;font-size:11.5px;padding-top:1px}
+.cult div{display:flex;gap:10px;align-items:flex-start;font-size:12px;color:var(--sil);line-height:1.45}
+.cult b{flex:none;width:74px;color:#fff;font-weight:600;font-size:12px;padding-top:1px}
 .facts{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:10px -16px 0;padding:0 16px}
-.facts div{flex:none;width:78%;scroll-snap-align:start;border-radius:22px;padding:14px;background:linear-gradient(140deg,rgba(240,157,81,.16),rgba(240,157,81,.03));border:1px solid rgba(240,157,81,.25);font-size:13px;line-height:1.5;color:#fff}
+.facts div{flex:none;width:78%;scroll-snap-align:start;border-radius:24px;padding:14px;background:linear-gradient(140deg,rgba(240,157,81,.16),rgba(240,157,81,.03));border:1px solid rgba(240,157,81,.25);font-size:13px;line-height:1.5;color:#fff}
 .facts div b{display:block;font:600 11px Montserrat;color:var(--or);margin-bottom:4px}
-.note{display:flex;gap:10px;align-items:center;margin-top:12px;padding:11px 13px;border-radius:18px;border:1px dashed rgba(196,200,210,.25);font-size:11.5px;color:var(--sil2);line-height:1.45}
-.src{margin:14px 0 0;font-size:10.5px;color:var(--sil2);line-height:1.5}
+.note{display:flex;gap:10px;align-items:center;margin-top:12px;padding:11px 13px;border-radius:16px;border:1px dashed rgba(196,200,210,.25);font-size:12px;color:var(--sil2);line-height:1.45}
+.src{margin:14px 0 0;font-size:11px;color:var(--sil2);line-height:1.5}
 </style>
 <div class="pane" id="pane" aria-live="polite"></div>
 </div>
 
 <style>
-.tab{position:absolute;left:12px;right:12px;bottom:12px;height:66px;border-radius:33px;background:rgba(9,26,48,.94);border:1px solid var(--line);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);display:flex;justify-content:space-around;align-items:center;z-index:10}
-.tab a{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:10px;color:var(--sil2);text-decoration:none;min-width:54px}
+.tab{position:absolute;left:12px;right:12px;bottom:12px;height:66px;border-radius:999px;background:rgba(9,26,48,.94);border:1px solid var(--line);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);display:flex;justify-content:space-around;align-items:center;z-index:10}
+.tab a{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;color:var(--sil2);text-decoration:none;min-width:54px}
 .tab a.on{color:#fff}.tab a.on .ic{color:var(--or)}
 .tab .sky{margin-top:-30px}.tab .sky span.b{width:60px;height:60px;border-radius:50%;background:var(--or);display:grid;place-items:center;box-shadow:0 10px 26px rgba(240,157,81,.32)}
 </style>
@@ -162,25 +162,25 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--or);outline-off
 .skymap canvas{position:absolute;inset:0;width:100%;height:100%}
 .skymap .hdr{position:absolute;left:16px;right:16px;top:16px;display:flex;align-items:center;gap:10px}
 .skymap .x{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:rgba(1,17,36,.6);display:grid;place-items:center}
-.chip{height:32px;padding:0 12px 0 9px;border-radius:16px;background:rgba(61,214,140,.14);color:#3DD68C;font-size:11.5px;font-weight:600;display:flex;align-items:center;gap:6px}
+.chip{height:32px;padding:0 12px 0 9px;border-radius:999px;background:rgba(61,214,140,.14);color:#3DD68C;font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px}
 .arrow{position:absolute;left:50%;top:44%;width:120px;height:120px;margin:-60px 0 0 -60px;display:grid;place-items:center}
 .arrow .ring{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(240,157,81,.6);background:rgba(240,157,81,.08);box-shadow:0 0 40px rgba(240,157,81,.3)}
 .arrow .pt{animation:nudge 1.3s ease-in-out infinite}
 @keyframes nudge{50%{transform:translateX(14px)}}
 .skymap .say{position:absolute;left:16px;right:16px;bottom:200px;text-align:center}
 .skymap .say b{display:block;font:600 24px/1.15 'League Spartan',sans-serif}
-.skymap .say span{font-size:12.5px;color:var(--sil)}
+.skymap .say span{font-size:12px;color:var(--sil)}
 .compass{position:absolute;left:50%;bottom:96px;width:220px;height:84px;margin-left:-110px;overflow:hidden}
 .compass .tape{position:absolute;top:22px;left:0;white-space:nowrap;font-size:11px;color:var(--sil2);transition:transform .6s}
 .compass .c{position:absolute;left:50%;top:0;width:2px;height:18px;margin-left:-1px;background:var(--or)}
-.compass .hd{position:absolute;left:0;right:0;bottom:4px;text-align:center;font:600 15px 'League Spartan',sans-serif}
-.toast{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);z-index:30;height:38px;padding:0 16px;border-radius:19px;background:#0b2142;border:1px solid var(--line);display:flex;align-items:center;font-size:12px;color:var(--sil);white-space:nowrap;opacity:0;transition:opacity .3s;pointer-events:none}
+.compass .hd{position:absolute;left:0;right:0;bottom:4px;text-align:center;font:600 14px 'League Spartan',sans-serif}
+.toast{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);z-index:30;height:38px;padding:0 16px;border-radius:999px;background:#0b2142;border:1px solid var(--line);display:flex;align-items:center;font-size:12px;color:var(--sil);white-space:nowrap;opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.on{opacity:1}
 </style>
 <div class="skymap" id="sky" role="dialog" aria-label="Sky Map, compass mode">
 <canvas id="skyc"></canvas>
 <div class="hdr"><button class="x" id="skyClose" aria-label="Close Sky Map"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-<div style="flex:1"><div style="font:600 18px 'League Spartan',sans-serif">Sky Map</div><div style="font-size:11px;color:var(--sil2)" id="skyFor">Finding Saturn</div></div>
+<div style="flex:1"><div style="font:600 20px 'League Spartan',sans-serif">Sky Map</div><div style="font-size:11px;color:var(--sil2)" id="skyFor">Finding Saturn</div></div>
 <span class="chip"><span class="ic col" style="--m:url(../assets/i/calibrate-compass.svg);width:15px;height:15px"></span>Compass on</span></div>
 <div class="arrow" id="arrow"><span class="ring"></span><span class="pt"><span class="ic" id="arrowIc" style="--m:url(../assets/i/pointing-on-object.svg);width:52px;height:52px;color:var(--or);display:block"></span></span></div>
 <div class="say"><b id="say1">Turn left 43°</b><span id="say2">then raise your phone to 62° above the horizon</span></div>
@@ -498,13 +498,13 @@ function moonPane(){
   MOON.forEach(x => cells.push(`<button class="mday${x.d === moonDay ? ' on' : ''}${x.d === TODAY ? ' td' : ''}" data-d="${x.d}" aria-label="${x.d} ${MONTH_NAME}, ${x.name}"><span class="spr" style="background-position:${(x.d - 1) / (MOON.length - 1) * 100}% 0"></span>${x.d}</button>`));
   return `<style>
    .mcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:8px}
-   .mcal .wd{text-align:center;font-size:10px;color:var(--sil2);padding:4px 0}
-   .mday{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0 5px;border-radius:12px;border:1px solid transparent;font-size:11px;color:var(--sil)}
+   .mcal .wd{text-align:center;font-size:11px;color:var(--sil2);padding:4px 0}
+   .mday{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0 5px;border-radius:16px;border:1px solid transparent;font-size:11px;color:var(--sil)}
    .mday.on{border-color:var(--or);background:rgba(240,157,81,.1);color:#fff}
    .mday.td{color:var(--or);font-weight:600}
    .spr{width:22px;height:22px;border-radius:50%;background-image:var(--msprite,url(moon-dec-sprite.webp));background-size:calc(var(--mdays,31) * 100%) 100%;background-repeat:no-repeat}
   </style>
-  <div class="fin"><div class="name"><div><h2 id="mName" style="font-size:30px">${m.name}</h2><div class="sub" id="mSub">${m.d} ${MONTH_NAME} · ${m.il}% lit · day ${m.age} of 29.5</div></div><span class="pill">${m.d === TODAY ? 'Tonight' : 'Preview'}</span></div></div>
+  <div class="fin"><div class="name"><div><h2 id="mName" style="font-size:32px">${m.name}</h2><div class="sub" id="mSub">${m.d} ${MONTH_NAME} · ${m.il}% lit · day ${m.age} of 29.5</div></div><span class="pill">${m.d === TODAY ? 'Tonight' : 'Preview'}</span></div></div>
   <div class="grid fin" style="animation-delay:.05s">${stat('Rise', m.rise || '—')}${stat('Set', m.set || '—')}${stat('Distance from Earth', fmt(m.km) + '<small>km</small>', '', 'wide')}</div>
   <div class="card fin" style="animation-delay:.1s"><h3><span class="ic col" style="--m:url(../assets/i/calendar.svg);width:16px;height:16px"></span>DECEMBER 2026</h3>
    <div class="mcal">${['M','T','W','T','F','S','S'].map(d => `<span class="wd">${d}</span>`).join('')}${cells.join('')}</div></div>

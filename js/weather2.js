@@ -1,7 +1,7 @@
 /* Astro Sky App V2 — Weather tab, live: best-hours ring, quality colours, tooltips, 7 nights, cloud layers */
 (function () {
   const A = window.App, C = A.C, S = window.Sky, $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const RED = '#E5534B', ORANGE = '#F09D51', GREEN = '#3DBE7A';
+  const RED = '#E6504D', ORANGE = '#F09D51', GREEN = '#3DD68C';
   // one rule everywhere: 80 % and above is good (green), 50–79 fair (orange), under 50 poor (red)
   const col = v => v == null ? 'rgba(196,200,210,.3)' : v >= 80 ? GREEN : v >= 50 ? ORANGE : RED;
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -161,9 +161,9 @@
     const rh = night.length ? S.avg(night, 'rh') : null, wind = night.length ? S.avg(night, 'wind') : null, cc = night.length ? S.avg(night, 'cc') : null;
     const cur = at(now);
     const seeing = S.seeing(wind ?? 10, rh ?? 70), clarity = cur ? S.clarity(cc ?? cur.cc, rh ?? cur.rh, cur.vis) : null, dew = cur ? S.dewRisk(cur.temp, cur.dew) : null;
-    const goods = { Seeing: goodSeeing(seeing), Clarity: clarity == null ? null : +clarity, Humidity: goodRh(rh), Wind: goodWind(wind), Dew: goodDew(dew) };
+    const goods = { Seeing: cur ? goodSeeing(seeing) : null, Clarity: clarity == null ? null : +clarity, Humidity: goodRh(rh), Wind: goodWind(wind), Dew: dew ? goodDew(dew) : null };
     Object.keys(goods).forEach(k => {
-      const lab = $$('div', root).find(d => (d.dataset.g === k) || (d.children.length === 0 && /9\.5px/.test(d.getAttribute('style') || '') && d.textContent.split(' ')[0] === k)); if (lab) lab.dataset.g = k;
+      const lab = $$('div', root).find(d => (d.dataset.g === k) || (d.children.length === 0 && /font-size:\s*11px/.test(d.getAttribute('style') || '') && d.textContent.split(' ')[0] === k)); if (lab) lab.dataset.g = k;
       if (!lab) return; const colm = lab.parentElement, arc = colm.querySelector('path.gfill'), v = goods[k];
       if (arc) { arc.setAttribute('stroke', col(v)); arc.setAttribute('stroke-dasharray', `${v == null ? 0 : Math.max(4, v)} 100`); arc.style.setProperty('--v', v ?? 0); }
       if (!colm.querySelector('button[aria-label^="About"]')) { colm.style.position = 'relative'; const ib = infoBtn(k); ib.style.position = 'absolute'; ib.style.top = '-6px'; ib.style.right = '2px'; ib.style.margin = '0'; colm.appendChild(ib); }

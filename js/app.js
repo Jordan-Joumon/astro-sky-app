@@ -297,7 +297,7 @@
   // ---------- Weather ----------
   C.Weather = async root => {
     const loc = S.getLoc(), now = new Date(), nt = S.night(loc, now), w = await wx(loc);
-    if (!w) { toast('Weather is offline. Showing the last sky data.'); return; }
+    if (w) {
     const cur = w.reduce((a, b) => Math.abs(b.t - now) < Math.abs(a.t - now) ? b : a);
     const cond = cur.cc < 20 ? 'Clear' : cur.cc < 50 ? 'Partly' : cur.cc < 80 ? 'Cloudy' : 'Overcast';
     { const wi = $('[data-wx]', root), hr = new Date(Date.now() + 4 * 3600e3).getUTCHours(); if (wi) wi.src = 'assets/i/' + (cur.cc >= 50 ? 'cloud' : hr >= 6 && hr < 18 ? 'sun' : 'moon') + '.svg'; }
@@ -314,9 +314,14 @@
       vals.push(S.fmtDay(d), s2);
     }
     txtSeq(root, sample, vals);
-    txt(root, '5', String(loc.b));
     // cloud layers
     txt(root, '30%', Math.round(S.avg(night, 'hi')) + '%'); txt(root, '5%', Math.round(S.avg(night, 'mid')) + '%'); txt(root, '6%', Math.round(S.avg(night, 'lo')) + '%');
+    } else { // no forecast: say so, never leave sample numbers
+      toast('No forecast right now. Sky times are still right.');
+      txt(root, 'Clear', 'No data'); txt(root, '18% cloud · 22°C', 'Forecast offline'); bind(root, 'seeing', '–'); ['77', '85%', '13', 'Med', '30%', '5%', '6%'].forEach(v => txt(root, v, '–'));
+      const wi = $('[data-wx]', root); if (wi) { wi.src = 'assets/i/cloud.svg'; wi.style.opacity = '.45'; }
+    }
+    txt(root, '5', String(loc.b));
     // twilight
     const T = S.fmtT, tw = nt.tw;
     txt(root, '7h 50', `${Math.floor(nt.darkH)}h ${String(Math.round(nt.darkH % 1 * 60)).padStart(2, '0')}`);

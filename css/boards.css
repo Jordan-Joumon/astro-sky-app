@@ -78,14 +78,14 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .shim{position:absolute;inset:11px;border-radius:50%;overflow:hidden}.shim::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(240,157,81,.22) 50%,transparent 65%);transform:translateX(-100%);animation:shim 1.3s linear infinite}@keyframes shim{to{transform:translateX(100%)}}
 @media (prefers-reduced-motion:reduce){.grise,.pin,.shim::after{animation:none}}
 .pl-rail{display:flex;gap:8px;overflow-x:auto;padding:14px 16px 2px}
-.pl-rail a{flex:none;display:flex;flex-direction:column;align-items:center;gap:5px;width:62px;padding:8px 0 7px;border-radius:18px;border:1px solid transparent;color:#8D93A1;font-size:10.5px;font-weight:600;text-decoration:none;box-sizing:border-box}
+.pl-rail a{flex:none;display:flex;flex-direction:column;align-items:center;gap:5px;width:62px;padding:8px 0 7px;border-radius:16px;border:1px solid transparent;color:#8D93A1;font-size:11px;font-weight:600;text-decoration:none;box-sizing:border-box}
 .pl-rail a.on{border-color:rgba(240,157,81,.5);background:rgba(240,157,81,.08);color:#fff}
 .pl-rail img{width:40px;height:40px;object-fit:contain;display:block}.pl-rail a.on img{transform:none}
 .pl-rail .up::after{content:'';width:5px;height:5px;border-radius:50%;background:#3DD68C;margin-top:-2px}
-.pl-st{border-radius:20px;background:rgba(196,200,210,.05);border:1px solid rgba(196,200,210,.14);padding:12px 13px;box-sizing:border-box}
-.pl-st .k{font-size:10.5px;color:#8D93A1;display:flex;align-items:center;gap:5px}
-.pl-st .v{font-family:'League Spartan',Montserrat,sans-serif;font-weight:600;font-size:22px;line-height:1.15;margin-top:4px;white-space:nowrap}
-.pl-st .v small{font:500 11px Montserrat,sans-serif;color:#C4C8D2;margin-left:3px}.pl-st .sk{font-size:10px;color:#8D93A1;margin-top:2px}
+.pl-st{border-radius:24px;background:rgba(196,200,210,.05);border:1px solid rgba(196,200,210,.14);padding:12px 13px;box-sizing:border-box}
+.pl-st .k{font-size:11px;color:#8D93A1;display:flex;align-items:center;gap:5px}
+.pl-st .v{font-family:'League Spartan',Montserrat,sans-serif;font-weight:600;font-size:20px;line-height:1.15;margin-top:4px;white-space:nowrap}
+.pl-st .v small{font:500 11px Montserrat,sans-serif;color:#C4C8D2;margin-left:3px}.pl-st .sk{font-size:11px;color:#8D93A1;margin-top:2px}
 .pl-card{margin-top:10px;border-radius:24px;background:rgba(196,200,210,.05);border:1px solid rgba(196,200,210,.14);padding:14px 15px}
 .pl-card h3{margin:0 0 6px;font-size:12px;font-weight:600;color:#F09D51;display:flex;align-items:center;gap:8px;letter-spacing:.02em}
 .pl-card p{margin:0;color:#C4C8D2;font-size:13px;line-height:1.55}

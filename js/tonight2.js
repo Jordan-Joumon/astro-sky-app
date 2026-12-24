@@ -30,11 +30,11 @@
   function detail(x) {
     if (x.kind !== 'dso') { location.href = 'explore/#planets/' + x.n.toLowerCase(); return; }
     const R = (CREDIT && CREDIT[x.code]) || {}, cr = R.credit || 'NSF NOIRLab, ESA/Hubble';
-    sheet(`<div style="border-radius:20px;overflow:hidden;margin:-4px 0 12px"><img src="${x.big || x.img}" alt="${esc(x.n)}" style="display:block;width:100%;aspect-ratio:1/1;object-fit:cover"></div>
+    sheet(`<div style="border-radius:24px;overflow:hidden;margin:-4px 0 12px"><img src="${x.big || x.img}" alt="${esc(x.n)}" style="display:block;width:100%;aspect-ratio:1/1;object-fit:cover"></div>
       <h3 style="margin-bottom:2px">${esc(x.n)}</h3><p style="margin-top:0;color:#C4C8D2">${esc(x.type)} · ${esc(R.description || NOTE[x.type] || '')}</p>
       <div class="sh-row" style="display:flex;justify-content:space-between"><span>Best tonight</span><b>${S.fmtT(x.t)} · ${S.dir(x.az)} · ${Math.round(x.alt)}° high</b></div>
       <div class="sh-row" style="display:flex;justify-content:space-between"><span>How to see it</span><b>${/Galaxy|Globular|Planetary/.test(x.type) ? 'Binoculars or a telescope' : 'Binoculars, or the naked eye from a dark site'}</b></div>
-      <p style="font-size:10px;color:#8D93A1;margin:10px 0 0">Photo: ${esc(cr)} · CC BY 4.0 · cropped and resized</p>
+      <p style="font-size:11px;color:#8D93A1;margin:10px 0 0">Photo: ${esc(cr)} · CC BY 4.0 · cropped and resized</p>
       <button class="sh-btn" data-go>Locate in Sky Map</button>`, c => { $('[data-go]', c).onclick = () => { closeSheet(); (window.openSkyMap || (u => location.href = u))('skymap/?q=' + encodeURIComponent(x.code)); }; });
   }
 
@@ -56,7 +56,7 @@
       const im = $('img', el); im.src = x.img; im.alt = x.n;
       const bs = $$('b', el); bs[0].textContent = x.n; $('small', el).textContent = x.sub;
       if (bs[1]) bs[1].textContent = T(x.rise); if (bs[2]) bs[2].textContent = T(x.high || x.t); if (bs[3]) bs[3].textContent = T(x.set);
-      const pos = [...el.children].find(c => c.tagName === 'SPAN' && /text-align:right/.test(c.getAttribute('style') || '')); if (pos) { const cl = x.score >= 60 ? '#3DD68C' : x.score >= 30 ? '#F2B544' : '#E6504D'; pos.innerHTML = `<i aria-label="Visibility score ${x.score}" style="display:inline-grid;place-items:center;min-width:32px;height:22px;border-radius:8px;font:700 12.5px 'League Spartan',Montserrat,sans-serif;background:${cl};color:#011124;margin-bottom:3px">${x.score}</i><br>${S.dir(x.az)} · ${Math.round(x.alt)}°`; }
+      const pos = [...el.children].find(c => c.tagName === 'SPAN' && /text-align:right/.test(c.getAttribute('style') || '')); if (pos) { const cl = x.score >= 60 ? '#3DD68C' : x.score >= 30 ? '#F2B544' : '#E6504D'; pos.innerHTML = `<i aria-label="Visibility score ${x.score}" style="display:inline-grid;place-items:center;min-width:32px;height:22px;border-radius:8px;font:700 12px 'League Spartan',Montserrat,sans-serif;background:${cl};color:#011124;margin-bottom:3px">${x.score}</i><br>${S.dir(x.az)} · ${Math.round(x.alt)}°`; }
       el.addEventListener('click', e => { e.preventDefault(); detail(x); });
       box.appendChild(el);
     });
@@ -73,7 +73,7 @@
       const im = $('img', post); im.src = p.img; im.alt = p.caption || 'Night sky photo';
       const act = im.parentElement.nextElementSibling; if (act) { const sp = act.children; if (sp[0]) sp[0].lastChild.nodeValue = p.likes || 0; if (sp[1]) sp[1].lastChild.nodeValue = p.comments || 0; }
       const cap = $('p', post); if (cap) cap.innerHTML = `<b style="color:#FFFFFF;font-weight:600">${esc(p.first)}</b> ${esc(p.caption || 'shared a new photo')}`;
-    } else if (post) { post.outerHTML = '<a href="#/Community" style="display:block;padding:20px 14px;border-radius:24px;background:rgba(196,200,210,.05);border:1px solid rgba(196,200,210,.14);color:#C4C8D2;text-decoration:none;font-size:12.5px;text-align:center">' + (guest ? 'Photos from local stargazers · <b style="color:#F09D51">sign in to see them</b>' : 'No photos shared yet · <b style="color:#F09D51">share the first one</b>') + '</a>'; }
+    } else if (post) { post.outerHTML = '<a href="#/Community" style="display:block;padding:20px 14px;border-radius:24px;background:rgba(196,200,210,.05);border:1px solid rgba(196,200,210,.14);color:#C4C8D2;text-decoration:none;font-size:12px;text-align:center">' + (guest ? 'Photos from local stargazers · <b style="color:#F09D51">sign in to see them</b>' : 'No photos shared yet · <b style="color:#F09D51">share the first one</b>') + '</a>'; }
     if (clear) { const sp = $$('span', clear)[1]; sp && (sp.textContent = reports ? `${reports} clear-sky report${reports > 1 ? 's' : ''} in the last 2 hours` : 'No sky reports yet tonight · add yours'); clear.setAttribute('href', '#/ClearSky'); }
   }
   async function badge(root) {
