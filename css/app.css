@@ -1,7 +1,6 @@
 html,body{margin:0;background:#011124;color:#fff;font-family:Montserrat,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
 #view{max-width:480px;margin:0 auto;position:relative;min-height:100dvh}
 #view>.scr{max-width:480px;margin:0 auto}
-nav[aria-label="Sections"]{position:fixed!important;left:max(12px,calc(50% - 228px))!important;right:max(12px,calc(50% - 228px))!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;z-index:30}
 a,button{cursor:pointer}
 .scr{padding-top:env(safe-area-inset-top)}
 html:has(body.night){background:#120000;filter:grayscale(1) sepia(1) saturate(6) hue-rotate(-42deg) brightness(.62) contrast(1.05)}
@@ -34,12 +33,6 @@ iframe.full{position:fixed;inset:0;width:100%;height:100%;border:0;background:#0
 #ntop .ntop-h{display:flex;justify-content:space-between;align-items:center}#ntop .ntop-h h3{margin:0;font:600 20px 'League Spartan',Montserrat,sans-serif;color:#fff}#ntop .ntop-h button{width:32px;height:32px;border-radius:50%;border:1px solid rgba(196,200,210,.2);background:transparent;color:#C4C8D2}
 #ntop .sh-row{display:flex;padding:11px 0;border-bottom:1px solid rgba(196,200,210,.1);color:#fff;font-size:13px}#ntop .sh-row small{display:block;color:#8D93A1;font-size:11px;margin-top:2px}#ntop p{color:#C4C8D2;font-size:12px}
 /* Events list. Backgrounds: one class per event type; replace the image in --ev when new artwork arrives */
-.ev-mon{padding:14px 6px 2px;font:600 11px Montserrat,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#F09D51}
-.ev-row{display:flex;align-items:center;gap:10px;padding:10px 8px;margin:8px 0;border-radius:16px;border:1px solid rgba(196,200,210,.14);cursor:pointer;background:linear-gradient(90deg,rgba(1,17,36,.94) 0%,rgba(1,17,36,.9) 48%,rgba(1,17,36,.66) 66%,rgba(1,17,36,.12) 86%),var(--ev) right center/cover #011124;content-visibility:auto;contain-intrinsic-size:auto 92px}.ev-r{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
-.ev-d{width:38px;flex:none;text-align:center;line-height:1.1}.ev-d small{display:block;font-size:11px;color:#8D93A1}.ev-d b{font:600 20px 'League Spartan',Montserrat,sans-serif}
-.ev-t{flex:1;min-width:0;line-height:1.35}.ev-n{display:flex;align-items:flex-start;gap:6px}.ev-n .ai{width:16px;height:16px;flex:none;margin-top:1px;background:#C4C8D2}.ev-n b{font-size:13px;font-weight:600;line-height:1.25}.ev-t small{display:block;font-size:11px;color:#C4C8D2;margin-top:2px}.ev-t .ev-s{color:#A9AFBC;font-size:11px}.ev-t .ev-w{color:#F09D51;font-size:11px}.ev-t small[hidden]{display:none}
-.ev-sc{min-width:34px;height:24px;border-radius:8px;display:grid;place-items:center;font:700 13px 'League Spartan',Montserrat,sans-serif;color:#011124;flex:none}
-.ev-b{width:36px;height:36px;border-radius:50%;flex:none;display:grid;place-items:center;background:rgba(1,17,36,.55);border:1px solid rgba(240,157,81,.45);padding:0}.ev-b .ai{width:16px;height:16px;background:#F09D51}
 .phv{background:linear-gradient(90deg,rgba(1,17,36,.92) 45%,rgba(1,17,36,.74) 72%,rgba(1,17,36,.35)),var(--ev) right center/cover #011124}
 .ev-wait{margin:12px 8px;padding:18px 0;text-align:center;font-size:12px;color:#C4C8D2}
 .scr.evl>.fin{visibility:hidden}
@@ -76,10 +69,7 @@ article,.scr .empty-note,.scr .fin>.sh-btn{pointer-events:auto}
 /* consistency v31 */
 .maplibregl-ctrl-attrib{background:rgba(1,17,36,.85)!important;color:#C4C8D2;font-size:11px;border-radius:16px}
 .maplibregl-ctrl-attrib a{color:#C4C8D2!important}
-/* bottom menu: equal columns, so the Sky Map button stays in the centre */
-nav[aria-label="Sections"]>a{flex:1 1 0;min-width:0!important}nav[aria-label="Sections"]>a>span{letter-spacing:-.02em;white-space:nowrap}
 
-/* dots under the planet list */
-.cdots{display:flex;justify-content:center;height:44px;margin:-8px 0;position:relative;cursor:pointer}.cdots button{padding:0 3px;height:44px;display:grid;place-items:center;background:none;border:0}.cdots i{display:block;width:5px;height:5px;border-radius:3px;background:rgba(196,200,210,.3)}
+
 .pw-eye{width:44px;height:44px;margin:0 -12px 0 0;flex:none;padding:0;background:none;border:0;display:grid;place-items:center;cursor:pointer}.pw-eye::before{content:'';width:22px;height:22px;background:#C4C8D2;-webkit-mask:url(../assets/i/show-password.svg) center/contain no-repeat;mask:url(../assets/i/show-password.svg) center/contain no-repeat}.pw-eye.on::before{background:#F09D51;-webkit-mask-image:url(../assets/i/hide-password.svg);mask-image:url(../assets/i/hide-password.svg)}
-.book-row{display:flex;align-items:center;gap:12px;min-height:56px;box-sizing:border-box;margin-top:8px;padding:8px 14px;border-radius:16px;background:rgba(196,200,210,.05);border:1px solid rgba(196,200,210,.14);text-decoration:none;color:#fff}.book-row img{width:24px;height:24px;flex:none}.book-row span{flex:1;min-width:0}.book-row b{display:block;font-size:13px;font-weight:600}.book-row small{display:block;margin-top:2px;font-size:11px;line-height:1.35;color:#C4C8D2}.book-row:active{background:rgba(240,157,81,.12)}.ev-row+.book-row{margin:8px 0}
+.book-row{display:flex;align-items:center;gap:12px;min-height:56px;box-sizing:border-box;margin-top:8px;padding:8px 14px;border-radius:16px;background:rgba(196,200,210,.05);border:1px solid rgba(196,200,210,.14);text-decoration:none;color:#fff}.book-row img{width:24px;height:24px;flex:none}.book-row span{flex:1;min-width:0}.book-row b{display:block;font-size:13px;font-weight:600}.book-row small{display:block;margin-top:2px;font-size:11px;line-height:1.35;color:#C4C8D2}.book-row:active{background:rgba(240,157,81,.12)}

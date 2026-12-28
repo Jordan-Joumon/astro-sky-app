@@ -169,7 +169,7 @@
 
   // ---------- feed ----------
   function guestCard(root, holder) {
-    holder.innerHTML = `<div style="border-radius:24px;background:rgba(196,200,210,.05);border:1px solid rgba(196,200,210,.14);padding:22px 18px;text-align:center"><div style="font:600 20px 'League Spartan',sans-serif">Join the <span style="color:#F09D51">Astro</span> <span style="color:#C4C8D2">Community</span></div><p style="color:#C4C8D2;font-size:13px;line-height:1.5;margin:8px 0 14px">Share your night-sky photos, report clear skies and talk astronomy with stargazers in Mauritius and Rodrigues.</p><a href="#/SignIn" class="sh-btn" style="text-decoration:none">Sign in</a><a href="#/SignUp" class="sh-btn ghost" style="text-decoration:none">Create an account</a></div>`;
+    holder.innerHTML = `<div><h2>Join the stargazers</h2><p class="sub">Share your night-sky photos, report clear skies and talk astronomy with people in Mauritius and Rodrigues.</p><a href="#/SignIn" class="pill" style="margin-top:18px">Sign in</a><a href="#/SignUp" style="display:flex;align-items:center;justify-content:center;min-height:48px;font-weight:600">Create an account</a></div>`;
   }
   let contest = null;
   async function contestBanner(root) {
@@ -208,7 +208,8 @@
   C.Community = async root => {
     const feed = $('article', root) && $('article', root).parentElement; if (!feed) return;
     const tpl = $('article', root).cloneNode(true); feed.innerHTML = '';
-    await session(); await contestBanner(root);
+    await session(); const ct = await contestBanner(root);
+    { const k = $('.k1 span', root); if (k) k.textContent = k.textContent[0] + k.textContent.slice(1).toLowerCase(); const im = $('.k-hero>img', root), t = ct ? ct.theme : ''; if (im && !/moon/i.test(t)) { im.src = 'assets/n/tree.webp'; im.className = 'ph'; } const l = $('[data-see]', root); if (l && !ct) { l.textContent = 'How it works'; $('.k3', root).textContent = ''; } const n = $('.k3>span:last-child', root); if (n) n.textContent = n.textContent.replace('· ', ', ').trimEnd(); }
     const fab = $('[aria-label="Post a photo"]', root); fab && fab.addEventListener('click', e => { e.preventDefault(); newPost(); });
     if (!me) { const f0 = $('[data-find]', root); f0 && (f0.onclick = () => go('SignIn', { next: 'Community' })); return guestCard(root, feed); }
     const PAGE = 20, blocked = await blockedIds();
@@ -717,10 +718,6 @@
         el.innerHTML = ico(k); im.marker(r.lat, r.lon, el, () => reportDetail(r, ppl[r.user_id])); });
     }
   };
-  // Weather card counts
-  const wxBase = C.Weather;
-  C.Weather = async root => { await wxBase(root); const { data } = await sb.from('sky_reports').select('status').eq('status', 'clear').gte('created_at', new Date(Date.now() - 2 * 3600e3).toISOString()); if (data) txt(root, '7 clear', data.length + ' clear'); };
-
   // pending region after email confirmation
   sb.auth.onAuthStateChange((ev, s) => { me = s ? s.user : null; setTimeout(async () => { // after the callback: a query inside it would wait for itself
     if (ev === 'PASSWORD_RECOVERY') setTimeout(() => sheet(`<h3>Choose a new password</h3><input type="password" data-pw placeholder="New password (8+ characters)" style="width:100%;padding:12px;border-radius:16px;border:1px solid rgba(196,200,210,.2);background:#071830;color:#fff;font:inherit;margin:8px 0"><button class="sh-btn" data-ok>Save password</button>`, c => {

@@ -38,46 +38,5 @@
       <button class="sh-btn" data-go>Locate in Sky Map</button>`, c => { $('[data-go]', c).onclick = () => { closeSheet(); (window.openSkyMap || (u => location.href = u))('skymap/?q=' + encodeURIComponent(x.code)); }; });
   }
 
-  const orig = C.Tonight;
-  C.Tonight = async (root, q) => {
-    if (orig) await orig(root, q);
-    setTimeout(() => S.eventsReady && S.eventsReady(S.getLoc()), 3500); // events ready before the user opens them
-    try { fillBest(root); } catch (e) { console.error('tonight best', e); }
-    try { await fillFeed(root); } catch (e) { console.error('tonight feed', e); }
-    try { badge(root); } catch (e) {}
-  };
-  function fillBest(root) {
-    const h = findText(root, 'Best tonight'); if (!h) return; const box = h.closest('div').parentElement;
-    const rows = $$(':scope > a', box); const proto = rows[0]; if (!proto) return; rows.forEach(r => r.remove());
-    const items = list(S.getLoc(), new Date()), T = d => d ? S.fmtT(d) : '—';
-    if (!items.length) { box.insertAdjacentHTML('beforeend', '<p style="font-size:12px;color:#C4C8D2;margin:10px 0">No bright deep-sky object is high tonight. Try the Sky Map search.</p>'); return; }
-    items.forEach((x, i) => {
-      const el = proto.cloneNode(true); el.removeAttribute('href'); el.setAttribute('role', 'button'); el.style.cursor = 'pointer'; el.style.borderTop = i ? '1px solid rgba(196,200,210,.1)' : '0';
-      const im = $('img', el); im.src = x.img; im.alt = x.n;
-      const bs = $$('b', el); bs[0].textContent = x.n; $('small', el).textContent = x.sub;
-      if (bs[1]) bs[1].textContent = T(x.rise); if (bs[2]) bs[2].textContent = T(x.high || x.t); if (bs[3]) bs[3].textContent = T(x.set);
-      const pos = [...el.children].find(c => c.tagName === 'SPAN' && /text-align:right/.test(c.getAttribute('style') || '')); if (pos) { const cl = x.score >= 60 ? '#3DD68C' : x.score >= 30 ? '#F2B544' : '#E6504D'; pos.innerHTML = `<i aria-label="Visibility score ${x.score}" style="display:inline-grid;place-items:center;min-width:32px;height:22px;border-radius:8px;font:700 12px 'League Spartan',Montserrat,sans-serif;background:${cl};color:#011124;margin-bottom:3px">${x.score}</i><br>${S.dir(x.az)} · ${Math.round(x.alt)}°`; }
-      el.addEventListener('click', e => { e.preventDefault(); detail(x); });
-      box.appendChild(el);
-    });
-  }
-  async function fillFeed(root) {
-    const h = findText(root, 'Astro') && [...root.querySelectorAll('span')].find(s => /^Astro\s+Community$/.test(s.textContent.trim())); if (!h) return; const box = h.closest('div').parentElement;
-    const post = $('a[href*="Photo"]', box) || $$(':scope > a', box)[0], clear = $$(':scope > a', box).find(a => /clear-sky|ClearSky/.test(a.textContent + a.getAttribute('href')));
-    if (!window.Community || !Community.latest) return;
-    const { posts, reports, guest } = await Community.latest(1); const p = posts[0];
-    if (post && p) {
-      post.setAttribute('href', '#/Photo?id=' + p.id);
-      const av = post.querySelector('span'); if (av) { if (p.av) { av.textContent = ''; av.style.backgroundImage = `url(${p.av})`; av.style.backgroundSize = 'cover'; } else av.textContent = p.ini; }
-      const nm = post.querySelector('b'); nm && (nm.textContent = p.who); const sm = post.querySelector('small'); sm && (sm.textContent = (p.region ? p.region + ' · ' : '') + p.ago.replace(' ago', ''));
-      const im = $('img', post); im.src = p.img; im.alt = p.caption || 'Night sky photo';
-      const act = im.parentElement.nextElementSibling; if (act) { const sp = act.children; if (sp[0]) sp[0].lastChild.nodeValue = p.likes || 0; if (sp[1]) sp[1].lastChild.nodeValue = p.comments || 0; }
-      const cap = $('p', post); if (cap) cap.innerHTML = `<b style="color:#FFFFFF;font-weight:600">${esc(p.first)}</b> ${esc(p.caption || 'shared a new photo')}`;
-    } else if (post) { post.outerHTML = '<a href="#/Community" style="display:block;padding:20px 14px;border-radius:24px;background:rgba(196,200,210,.05);border:1px solid rgba(196,200,210,.14);color:#C4C8D2;text-decoration:none;font-size:12px;text-align:center">' + (guest ? 'Photos from local stargazers · <b style="color:#F09D51">sign in to see them</b>' : 'No photos shared yet · <b style="color:#F09D51">share the first one</b>') + '</a>'; }
-    if (clear) { const sp = $$('span', clear)[1]; sp && (sp.textContent = reports ? `${reports} clear-sky report${reports > 1 ? 's' : ''} in the last 2 hours` : 'No sky reports yet tonight · add yours'); clear.setAttribute('href', '#/ClearSky'); }
-  }
-  async function badge(root) {
-    const b = $('[aria-label="Notifications"] [data-badge]', root); if (!b) return;
-    const n = window.Notifs ? await Notifs.count() : 0; b.textContent = n > 9 ? '9+' : n; b.style.display = n ? 'grid' : 'none';
-  }
+  A.bestList = list; A.bestDetail = detail;
 })();

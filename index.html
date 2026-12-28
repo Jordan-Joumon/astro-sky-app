@@ -56,6 +56,7 @@ body.night #boot{filter:grayscale(1) sepia(1) saturate(6) hue-rotate(-42deg) bri
 <div id="boot" role="progressbar" aria-label="Loading Astro Sky App" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="bt"><div class="row"><span id="btS">Sky data…</span><b id="btP">0%</b></div><div class="tr"><i id="btB"></i></div></div></div>
 <link rel="stylesheet" href="css/boards.css">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/clean.css">
 <link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@500;600;700&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script>
 /* Loading screen: stays until the app, sky data, weather, community feed and Sky Map are loaded (each step gives up after 12 s, offline-safe) */
@@ -106,6 +107,7 @@ body.night #boot{filter:grayscale(1) sepia(1) saturate(6) hue-rotate(-42deg) bri
 <script src="js/tap.js"></script>
 <script src="js/weather2.js"></script>
 <script src="js/tonight2.js"></script>
+<script src="js/clean.js"></script>
 <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 </body>
 </html>

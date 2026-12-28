@@ -30,12 +30,12 @@ function atmosphere(col, k) {
     blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
 }
 
-async function makeScene(id) {
+async function makeScene(id, full) { // full: the whole disc lit from the front (Tonight), else the Planet Lab light
   const o = P[id]; if (!o) return null;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .1, 100); cam.position.z = o.ring ? 9.4 : 4.9;
-  const sun = new THREE.DirectionalLight(0xfff4e8, 3.2); const a = THREE.MathUtils.degToRad(-62); sun.position.set(Math.sin(a) * 6, 2.2, Math.cos(a) * 6);
+  const sun = new THREE.DirectionalLight(0xfff4e8, 3.2); const a = THREE.MathUtils.degToRad(full ? -14 : -62); sun.position.set(Math.sin(a) * 6, full ? .9 : 2.2, Math.cos(a) * 6);
   sun.castShadow = !!o.ring; if (o.ring) { sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: .1, far: 20 }); sun.shadow.bias = -.0005; }
-  scene.add(sun, new THREE.HemisphereLight(0x223355, 0x000000, .06));
+  scene.add(sun, full ? new THREE.HemisphereLight(0xffffff, 0x999999, .4) : new THREE.HemisphereLight(0x223355, 0x000000, .06));
   const map = await T(id + '.jpg'); const mat = new THREE.MeshStandardMaterial({ map, roughness: 1, metalness: 0 }); if (o.limb) limbify(mat, o.limb);
   const group = new THREE.Group(), tilt = new THREE.Group(); tilt.rotation.z = THREE.MathUtils.degToRad(-o.tilt); group.add(tilt);
   const body = new THREE.Mesh(geo, mat); body.castShadow = body.receiveShadow = true; tilt.add(body);
@@ -56,8 +56,8 @@ async function makeScene(id) {
 const items = new Set();
 const io = new IntersectionObserver(es => es.forEach(e => { const it = [...items].find(x => x.canvas === e.target); if (it) it.vis = e.isIntersecting; }), { threshold: 0 });
 /* mount(canvas, 'jupiter', cssSize) — canvas is sized by CSS; we draw at device resolution */
-export async function mount(canvas, id, css) {
-  const s = await makeScene(id); if (!s) return false;
+export async function mount(canvas, id, css, full) {
+  const s = await makeScene(id, full); if (!s) return false;
   const px = Math.round(css * Math.min(devicePixelRatio || 1, 2.5)); canvas.width = canvas.height = px;
   const it = { canvas, ctx: canvas.getContext('2d'), px, ...s, vis: true }; items.add(it); io.observe(canvas);
   draw(it, 0); return true;
