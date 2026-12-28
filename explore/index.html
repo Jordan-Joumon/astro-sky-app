@@ -609,5 +609,6 @@ const raw = location.hash.slice(1), h = raw.replace(/^planets\/?/, '');
 if (raw === 'moon') { location.replace('../#/Moon'); } else { const i = PL.findIndex(p => p.id === h); cur = i >= 0 ? i : PL.findIndex(p => p.id === 'jupiter'); showPlanet(cur, 1); }
 }
 </script>
+<script src="../js/tap.js"></script>
 </body>
 </html>

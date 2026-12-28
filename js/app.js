@@ -142,7 +142,12 @@
       dots.forEach((d, i) => { const k = Math.max(0, 1 - Math.abs(i - pos)); d.style.width = (5 + 11 * k).toFixed(1) + 'px'; d.style.background = `rgba(${196 + 44 * k | 0},${200 - 43 * k | 0},${210 - 129 * k | 0},${(.3 + .7 * k).toFixed(2)})`; });
       old.dataset.at = Math.round(pos); };
     let raf = 0; list.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint(); }); }, { passive: true });
-    $$('button', old).forEach((b, i) => b.onclick = () => list.scrollTo({ left: mid(items[i]) - first(), behavior: 'smooth' })); paint();
+    $$('button', old).forEach((b, i) => b.onclick = () => list.scrollTo({ left: mid(items[i]) - first(), behavior: 'smooth' }));
+    // the whole strip under the planets reacts: a tap goes to the nearest dot, and beside the dots to the next or previous planet
+    old.addEventListener('click', e => { if (e.target.closest('button') || items.length < 2) return; const at = +old.dataset.at || 0, bs = $$('button', old), L = bs[0].getBoundingClientRect().left, R = bs[bs.length - 1].getBoundingClientRect().right;
+      const n = e.clientX > R ? at + 1 : e.clientX < L ? at - 1 : bs.reduce((b, x, i) => { const c = x.getBoundingClientRect(), d = Math.abs(c.left + c.width / 2 - e.clientX); return d < b[0] ? [d, i] : b; }, [1e9, at])[1];
+      list.scrollTo({ left: mid(items[Math.max(0, Math.min(items.length - 1, n))]) - first(), behavior: 'smooth' }); });
+    paint();
   }
   // island: 'mru' or 'rod' limits the list to that island
   function choosePlace({ title, text, current, gps, island, onPick }) {
