@@ -188,8 +188,10 @@ const mw = root._mw;
     const chips = $$('button', root).filter(b => ['All', 'Moon', 'Meteors', 'Eclipses', 'Comets', 'Planets'].includes(b.textContent.trim()));
     const rows = () => $$('[data-ev]', root), hi = A.pickHi(ev);
     const hiBtn = $$('button', root).find(b => /Notify me/.test(b.textContent) && !b.closest('[data-ev]')); if (hiBtn && hi) tap(hiBtn, () => remindEvent(hi));
+    // booking link: once, after the first month of the list, hidden when a filter is on
+    { const months = $$('.ev-mon', root); if (months.length && !$('.book-row', root)) months[1] ? months[1].insertAdjacentHTML('beforebegin', A.bookRow('events')) : months[0].parentElement.insertAdjacentHTML('beforeend', A.bookRow('events')); }
     chips.forEach(b => tap(b, () => {
-      const k = b.textContent.trim();
+      const k = b.textContent.trim(), bk = $('.book-row', root); if (bk) bk.style.display = k === 'All' ? '' : 'none';
       chips.forEach(x => { const on = x === b; x.style.background = on ? '#F09D51' : 'transparent'; x.style.color = on ? '#011124' : '#C4C8D2'; x.style.border = on ? '0' : '1px solid rgba(196,200,210,.14)'; });
       let n = 0; rows().forEach(r => { const show = k === 'All' || (KIND[k] || []).some(x => r.dataset.ev.includes(x)); r.style.display = show ? '' : 'none'; if (show) n++; });
       $$('.ev-mon', root).forEach(m => { let x = m.nextElementSibling, any = false; while (x && !x.classList.contains('ev-mon')) { if (x.style.display !== 'none' && x.dataset.ev) any = true; x = x.nextElementSibling; } m.style.display = any ? '' : 'none'; });
@@ -350,6 +352,7 @@ const mw = root._mw;
 
   // ---------- Tonight: Learn more about the score (changes with tonight's data) ----------
   wrap('Tonight', root => {
+    const cs = $('a[href="#/ClearSky"]', root); if (cs && !$('.book-row', root)) cs.insertAdjacentHTML('afterend', A.bookRow('tonight'));
     const b = $('[data-learn]', root); if (!b) return;
     tap(b, () => {
       const t = window.__tonight; if (!t) return toast('Loading tonight…');

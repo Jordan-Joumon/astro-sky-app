@@ -131,6 +131,8 @@
     for (let i = 0; i < n - 1; i++) { const h = (p[i + 1][0] - p[i][0]) / 3; s += ` C${f(p[i][0] + h)},${f(p[i][1] + m[i] * h)} ${f(p[i + 1][0] - h)},${f(p[i + 1][1] - m[i + 1] * h)} ${f(p[i + 1][0])},${f(p[i + 1][1])}`; }
     return s;
   }
+  // discreet booking link, same look as the other rows; opens the stargazing page of the website
+  const bookRow = from => `<a class="book-row" href="https://www.astromauritius.com/stargazing/?utm_source=astro_sky_app&utm_medium=app&utm_campaign=${from}" target="_blank" rel="noopener"><img class="ici" src="assets/i/calendar.svg" alt=""><span><b>Stargazing with a guide</b><small>Private sessions by Astro Mauritius</small></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8D93A1" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>`;
   // dots under a swipe list: one per item, the orange bar follows the swipe, tap a dot to go there
   function carDots(list) {
     const old = list.nextElementSibling, items = [...list.children].filter(x => x.tagName === 'A' || x.tagName === 'BUTTON'); if (!old || !old.querySelector('span')) return;
@@ -466,7 +468,7 @@
   // ---------- legal / about ----------
   C.Legal = C.Privacy = C.Credits = C.About = root => { $$('a[href="#"]', root).forEach(a => { const t = a.textContent; if (/full Privacy/i.test(t)) a.href = 'https://www.astromauritius.com/app/privacy/'; if (/full Terms/i.test(t)) a.href = 'https://www.astromauritius.com/app/terms/'; if (/delete-account/.test(t)) a.href = 'https://www.astromauritius.com/delete-account/'; if (a.href.includes('astromauritius')) a.target = '_blank'; }); };
 
-  window.App = { smooth, choosePlace, bgOf, evSub, fit, pickHi, $, $$, txt, findText, findIncl, itemOf, textNodes, bind, toast, sheet, closeSheet, go, route, store, C, countUp, setSwitch, isOn, share, short };
+  window.App = { bookRow, smooth, choosePlace, bgOf, evSub, fit, pickHi, $, $$, txt, findText, findIncl, itemOf, textNodes, bind, toast, sheet, closeSheet, go, route, store, C, countUp, setSwitch, isOn, share, short };
   const syncNight = () => document.body.classList.toggle('night', !!store.get('night', false)); syncNight();
   addEventListener('pageshow', syncNight); addEventListener('storage', e => { if (e.key === 'astro.night') syncNight(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNight(); });
   addEventListener('DOMContentLoaded', () => setTimeout(route, 0));
