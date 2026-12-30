@@ -95,7 +95,7 @@
       const soft = a => a > 25 ? a : a < -25 ? 0 : 4 * Math.log(1 + Math.exp(a / 4)); // eases into the horizon instead of a sharp corner
       const curve = A.smooth((fine.length > pts.length ? fine.map(p => [(p.d - t0) / 3600e3 * 25, +Y(soft(p.alt))]).filter(p => p[0] >= 0 && p[0] <= 300) : pts.map((p, k) => [+X(k), +Y(soft(p.alt))])));
       const pl = $('[data-line]', svg), ar = $('[data-area]', svg); pl && pl.setAttribute('d', curve); if (ar) { const x1 = curve.slice(1).split(',')[0], x2 = curve.split(' ').pop().split(',')[0]; ar.setAttribute('d', `M${x1},120 L${curve.slice(1)} L${x2},120 Z`); }
-      $$('text', svg).forEach(tx => { if (/^\d\dh$/.test(tx.textContent)) { const k = Math.round(+tx.getAttribute('x') / 25); tx.textContent = String((startH + k) % 24).padStart(2, '0') + 'h'; } });
+      $$('text', svg).forEach(tx => { if (/^\d\dh$|^\d+\s[ap]m$/.test(tx.textContent)) { const k = Math.round(+tx.getAttribute('x') / 25); tx.textContent = S.fmtH(startH + k); } });
       const rects = $$('rect', svg), lbl = $$('text', svg);
       const xOf = d => Math.max(0, Math.min(300, (d - t0) / 3600e3 * 25));
       // Moon up band (not for Moon events)

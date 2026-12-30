@@ -38,7 +38,7 @@
     Humidity: ['Humidity', 'Moisture in the air overnight. Below about 60% the sky stays crisp; above 85% expect haze and dew on lenses.'],
     Wind: ['Wind', 'Average wind speed overnight in km/h. Under 5 km/h is ideal for telescopes and long photo exposures; strong wind shakes tripods.'],
     Dew: ['Dew risk', 'Chance of dew forming on lenses and mirrors, from the gap between air temperature and dew point. Low is good; on High nights bring a cloth or a lens heater.'],
-    Best: ['Best hours', 'Each part of the ring is one hour, from 18h to 06h. Green is a good hour (80% or more), amber is fair, red is poor. The white dot is now.']
+    Best: ['Best hours', 'Each part of the ring is one hour, from 6 pm to 6 am. Green is a good hour (80% or more), amber is fair, red is poor. The white dot is now.']
   };
   A.wxInfo = INFO;
 })();

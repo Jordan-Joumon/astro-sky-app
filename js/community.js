@@ -502,7 +502,7 @@
     const rd = findText(root, 'RD'); avatar(rd, au); rd && (rd.style.cursor = 'pointer', rd.onclick = () => go('Profile', { u: t.user_id })); txt(root, 'Ravi D.', an); txt(root, '· Quatre Bornes · 2 h', `· ${region(au)} · ${ago(t.created_at)}`);
     const h2 = txt(root, 'Best dark spots in Rodrigues for the Milky Way?', t.title); if (h2) h2.style.overflowWrap = 'anywhere'; const bd = txt(root, 'Heading to Rodrigues in April with a tripod. Where would you go for the core, and when?', t.body || ''); if (bd) { bd.style.overflowWrap = 'anywhere'; bd.style.whiteSpace = 'pre-line'; }
     const mb = document.createElement('button'); mb.setAttribute('aria-label', 'Discussion options'); mb.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg>'; mb.style.cssText = 'width:40px;height:40px;flex:none;color:#8D93A1;font-size:20px'; mb.onclick = () => moreMenu({ type: 'thread', id: t.id, owner: t.user_id, name: an, title: t.title, path: t.image_path }); if (t.image_path && (bd || h2)) { const f = forumPhoto(t.image_path, 'Photo by ' + an); f.style.marginTop = '12px'; (bd || h2).after(f); if (bd && !t.body) bd.style.display = 'none'; } $('h1', root).parentElement.parentElement.appendChild(mb);
-    const first = findText(root, 'Graviers and Anse Bouteille are the darkest. Go after the Moon sets; the core is up by 01:00 in April.'), row = first && first.closest('div[style*="padding:14px 0"]'), box = row && row.parentElement; let inp = null;
+    const first = findText(root, 'Graviers and Anse Bouteille are the darkest. Go after the Moon sets; the core is up by 1:00 am in April.'), row = first && first.closest('div[style*="padding:14px 0"]'), box = row && row.parentElement; let inp = null;
     async function replies() {
       const [{ data: rs, error: re }, blocked] = await Promise.all([sb.from('forum_replies').select('*').eq('thread_id', t.id).order('created_at'), blockedIds()]);
       if (re) { box.innerHTML = `<div class="empty-note">${why(re)}</div>`; return; }
@@ -652,7 +652,7 @@
   // ---------- clear sky reports (status, optional comment and photo; shown on the real island map) ----------
   const ST = { clear: ['Clear', '#F09D51'], partly: ['Partly', '#C4C8D2'], cloudy: ['Cloudy', '#5D6B82'] };
   const ico = (k, sz = 16) => `<img src="assets/i/report-${k}.svg" width="${sz}" height="${sz}" alt="" aria-hidden="true" style="flex:none">`;
-  const hhmm = d => new Date(d).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Indian/Mauritius' });
+  const hhmm = d => S.fmtT(new Date(d));
   const agoR = d => { const m = Math.max(1, Math.round((Date.now() - new Date(d)) / 60e3)); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'); };
   async function report(status, withPhoto) {
     if (!(await needAuth())) return; const loc = S.getLoc(); let file = null, st = status || 'clear';

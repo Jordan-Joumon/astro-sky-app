@@ -802,7 +802,7 @@ var dirty=true, lastDraw=0, lastLive=0;
 var TXT={
 en:{below:'is below the horizon',search:'Search star, planet, nebula',lines:'Lines',names:'Names',grid:'Grid',camera:'Camera',live:'Live',skip:'Skip',go:'Point me to it',close:'Close',mag:'Magnitude',alt:'Altitude',az:'Azimuth',dist:'Distance',rise:'Rises',set:'Sets',
  star:'Star',planet:'Planet',moon:'Moon',sun:'Sun',cons:'Constellation',inc:'in',illum:'illuminated',loc:'Using your location',locErr:'Location unavailable, using Mauritius',
- day:'It is daytime. Fast-forwarding to tonight, 19:00.',tonight:'Showing tonight from 19:00',exit:'Exit VR',hint:'MOVE YOUR HEAD TO LOOK AROUND',rot:'Turn your phone to landscape and place it in your headset',
+ day:'It is daytime. Fast-forwarding to tonight, 7:00 pm.',tonight:'Showing tonight from 7:00 pm',exit:'Exit VR',hint:'MOVE YOUR HEAD TO LOOK AROUND',rot:'Turn your phone to landscape and place it in your headset',
  camErr:'Camera not available. Showing the sky only.',compass:'Compass mode needs a phone with motion sensors',km:'km',au:'AU',
  days:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],months:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
  col:['Blue-white','White','Yellow-white','Yellow','Orange','Red'],camOn:'Camera on',camOff:'Camera off',lCal:'Calendar',calT:'Pick a night',today:'Today',calClose:'Close',lSouth:'Face south',lGyro:'Compass',lLoc:'My location',lTonight:'Best tonight',lFilter:'Filter',lZin:'Zoom in',lZout:'Zoom out',lPhone:'Phone preview',
@@ -1485,7 +1485,8 @@ function selPos(o){
   if(o.kind==='evt'){ var eh=A.Horizon(A.MakeTime(new Date(st.tMs)),observer,EVT.ra,EVT.dec,'normal'), ea=eh.altitude*D2R, ez=eh.azimuth*D2R; return [Math.cos(ea)*Math.sin(ez),Math.cos(ea)*Math.cos(ez),Math.sin(ea)]; }
 }
 var EVT=null; /* event target (meteor radiant): RA hours, Dec degrees, name */
-function fmtTime(ms){var d=new Date(ms+obs.tz*3600000);return ('0'+d.getUTCHours()).slice(-2)+':'+('0'+d.getUTCMinutes()).slice(-2);}
+function clock12(h,m){ if(st.lang==='fr')return ('0'+h).slice(-2)+':'+('0'+m).slice(-2); return (h%12||12)+':'+('0'+m).slice(-2)+'\u00a0'+(h<12?'am':'pm'); }
+function fmtTime(ms){var d=new Date(ms+obs.tz*3600000);return clock12(d.getUTCHours(),d.getUTCMinutes());}
 function fmtDate(ms){var d=new Date(ms+obs.tz*3600000);return T('days')[d.getUTCDay()]+' '+d.getUTCDate()+' '+T('months')[d.getUTCMonth()];}
 function dirLetter(az){return ['N','NE','E','SE','S','SW','W','NW'][Math.round(az/45)%8];}
 var TIPIC=new Image(); TIPIC.src='../assets/i/tooltip-active.svg';
@@ -1942,7 +1943,7 @@ function frame(ts){
   if(look){ var p=clamp((ts-look.t0)/look.dur,0,1), e=p<0.5?2*p*p:1-Math.pow(-2*p+2,2)/2; st.yaw=((look.y0+look.dy*e)%360+360)%360; st.pitch=look.p0+look.dp*e; if(p>=1)look=null; dirty=true; dirtyBG=dirtyFG=true; }
   if(gyroTarget&&st.gyro){ var dyaw=((gyroTarget.yaw+off.yaw-st.yaw+540)%360)-180, dpt=gyroTarget.pitch+off.pitch-st.pitch; st.yaw=(st.yaw+dyaw*clamp(0.07+Math.abs(dyaw)*0.035,0.07,0.55)+360)%360; st.pitch+=dpt*clamp(0.07+Math.abs(dpt)*0.035,0.07,0.55); if(gyroTarget.roll!==undefined){ var drl=((gyroTarget.roll-st.roll+540)%360)-180; st.roll+=drl*clamp(0.06+Math.abs(drl)*0.03,0.06,0.5); } bump(); var pm=st.cam||st.vr?-80:-89; st.pitch=clamp(st.pitch,pm,90); dirty=true; dirtyBG=dirtyFG=true; }
   if(!drag&&(Math.abs(vel.y)>0.01||Math.abs(vel.p)>0.01)&&!st.gyro){ applyMove(vel.y,vel.p); vel.y*=0.92; vel.p*=0.92; }
-  if(st.anim){ var q=clamp((ts-st.anim.t0)/st.anim.dur,0,1), ee=q*q*q*(q*(q*6-15)+10); st.tMs=st.anim.from+(st.anim.to-st.anim.from)*ee; update(q>=1); dirtyBG=true; if($('ffw')){ var lt=new Date(st.tMs+obs.tz*3600000), hh=lt.getUTCHours(), mm=lt.getUTCMinutes(); $('ffwC').textContent=String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0'); $('ffwH').setAttribute('transform','rotate('+((hh%12)*30+mm/2)+' 24 24)'); $('ffwM').setAttribute('transform','rotate('+(mm*6)+' 24 24)'); }
+  if(st.anim){ var q=clamp((ts-st.anim.t0)/st.anim.dur,0,1), ee=q*q*q*(q*(q*6-15)+10); st.tMs=st.anim.from+(st.anim.to-st.anim.from)*ee; update(q>=1); dirtyBG=true; if($('ffw')){ var lt=new Date(st.tMs+obs.tz*3600000), hh=lt.getUTCHours(), mm=lt.getUTCMinutes(); $('ffwC').textContent=clock12(hh,mm); $('ffwH').setAttribute('transform','rotate('+((hh%12)*30+mm/2)+' 24 24)'); $('ffwM').setAttribute('transform','rotate('+(mm*6)+' 24 24)'); }
     if(q>=1){st.anim=null; $('ffw')&&$('ffw').classList.remove('open'); toast(T('tonight'));setTimeout(autoCompass,250);} if(typeof tvSync==='function')tvSync(); updateReadout(); }
   else if(st.play){ st.tMs+=dt*600; update(false); dirtyBG=true; updateReadout(); }
   else if(st.live&&ts-lastLive>(st.fov<5?400:5000)){ lastLive=ts; st.tMs=Date.now(); update(true); dirtyBG=true; updateReadout(); }
@@ -2303,7 +2304,7 @@ function renderCal(){
     var sp=document.createElement('span'); sp.textContent=d; var sm=document.createElement('small'); sm.textContent=Math.round((1-Math.cos(ph*D2R))/2*100)+'%';
     b.appendChild(sp); b.appendChild(cvm); b.appendChild(sm); b.setAttribute('aria-label',d+' '+sel.options[calM].textContent+' '+calY+' · '+T('ph')[Math.floor(((ph+22.5)%360)/45)]);
     b.onclick=function(){ pickDay(calY,calM,d); }; g.appendChild(b); })(d); }
-  var hb=$('calHours'); if(hb){ $('calNightT').textContent=T('calNight'); hb.innerHTML=''; [19,21,23,1,3,5].forEach(function(h){ var c=document.createElement('button'); c.type='button'; c.className='hchip'+(h===calH?' on':''); c.textContent=(h<10?'0':'')+h+':00'; c.onclick=function(){ calH=h; renderCal(); }; hb.appendChild(c); }); $('calGo').textContent=T('calGo'); }
+  var hb=$('calHours'); if(hb){ $('calNightT').textContent=T('calNight'); hb.innerHTML=''; [19,21,23,1,3,5].forEach(function(h){ var c=document.createElement('button'); c.type='button'; c.className='hchip'+(h===calH?' on':''); c.textContent=st.lang==='fr'?(h<10?'0':'')+h+':00':(h%12||12)+'\u00a0'+(h<12?'am':'pm'); c.onclick=function(){ calH=h; renderCal(); }; hb.appendChild(c); }); $('calGo').textContent=T('calGo'); }
 }
 function isFull(){ return !!(document.fullscreenElement||document.webkitFullscreenElement); }
 function toggleFull(){

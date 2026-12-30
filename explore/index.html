@@ -294,7 +294,7 @@ const LIVE = (function () {
   const obs = new A.Observer(loc.lat, loc.lon, 10), now = new Date(), TZ = 'Indian/Mauritius', AU = 149597870.7;
   const L = new Date(now.getTime() + 4 * 3600e3), y = L.getUTCFullYear(), m = L.getUTCMonth(), d = L.getUTCDate();
   const nd = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
-  const fmt = t => t ? new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: TZ }).format(t) : null;
+  const fmt = t => t ? new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: TZ }).format(t).replace(/\s*([AP])M/i, (_, x) => '\u00a0' + x.toLowerCase() + 'm') : null;
   const pn = p => p < 6 || p > 354 ? 'New Moon' : p < 84 ? 'Waxing Crescent' : p < 96 ? 'First Quarter' : p < 174 ? 'Waxing Gibbous' : p < 186 ? 'Full Moon' : p < 264 ? 'Waning Gibbous' : p < 276 ? 'Last Quarter' : 'Waning Crescent';
   const rs = (b, dir, from, days) => { try { const r = A.SearchRiseSet(b, obs, dir, from, days); return r ? r.date : null; } catch (e) { return null; } };
   const moon = [];
