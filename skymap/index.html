@@ -2425,7 +2425,7 @@ if(EVON){ openEvent(); }
 requestAnimationFrame(frame);
 window.__skyOpen=function(w){ try{ window.__noTips=true; $('tips').classList.remove('open'); if(w==='iss')openIss(); else openCalib(!st.gyro); }catch(e){} };
 window.__skyFind=function(q){ try{ sv3Open(); $('q3').value=q; sv3Render(); var r=document.querySelector('#sv3list .sv3r'); if(r)r.click(); }catch(e){} };
-(function(){ var ids=['menu','cal','tonight','issp','locp','dn','talk','perm','vrintro','fsask'], f=function(){ var on=ids.some(function(i){ var e=$(i); return e&&getComputedStyle(e).display!=='none'; }); document.body.classList.toggle('dim',on); }, mo=new MutationObserver(f); ids.forEach(function(i){ $(i)&&mo.observe($(i),{attributes:true,attributeFilter:['style','class']}); }); f();
+(function(){ document.body.appendChild($('dn')); var ids=['menu','cal','tonight','issp','locp','dn','talk','perm','vrintro','fsask'], f=function(){ var on=ids.some(function(i){ var e=$(i); return e&&getComputedStyle(e).display!=='none'; }); document.body.classList.toggle('dim',on); }, mo=new MutationObserver(f); ids.forEach(function(i){ $(i)&&mo.observe($(i),{attributes:true,attributeFilter:['style','class']}); }); f();
   $('mbg').onclick=function(){ closeTonight(); closeIss(); closeLoc(); if(menuOpen)closeMenu(); }; })();
 window.__sky={learnOpen:learnOpen,lkOpen:lkOpen,openTonight:openTonight,openMenu:openMenu,openCal:openCal,openLoc:openLoc,openIss:openIss,st:st,visOf:visOf,objTimes:objTimes,cat:function(){return CAT;},select:select,update:update,lookAt:lookAt,markDirty:function(){dirty=true;dirtyBG=dirtyFG=true;}};
 })();
