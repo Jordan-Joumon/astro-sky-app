@@ -39,8 +39,9 @@
   // ---------- toast and sheets ----------
   let tt; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); }
   const sheetEl = $('#sheet');
-  function sheet(html, onMount) { sheetEl.classList.remove('tall'); const c = $('.sheet-card', sheetEl); c.innerHTML = '<div class="grab"></div>' + html; sheetEl.hidden = false; onMount && onMount(c); return c; }
-  function closeSheet() { sheetEl.hidden = true; }
+  function sheet(html, onMount) { sheetEl.classList.remove('tall'); const c = $('.sheet-card', sheetEl); c.innerHTML = html + '<button class="sh-x" data-close aria-label="Close"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'; c.scrollTop = 0; sheetEl.hidden = false; document.body.classList.add('dim'); onMount && onMount(c); return c; }
+  function closeSheet() { sheetEl.hidden = true; document.body.classList.remove('dim'); }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sheetEl.hidden) closeSheet(); });
   sheetEl.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeSheet(); });
 
   // ---------- router ----------
@@ -152,7 +153,7 @@
     });
   }
   function placePicker() {
-    choosePlace({ title: 'Your observing place', text: 'Sky times, weather, light pollution and the Sky Map follow this place.', current: S.getLoc().n, gps: true, onPick: p => { S.setLoc({ ...p, src: 'pick' }); closeSheet(); route(); } });
+    choosePlace({ title: 'Choose a place', text: 'Every time and score follows this place.', current: S.getLoc().n, gps: true, onPick: p => { S.setLoc({ ...p, src: 'pick' }); closeSheet(); route(); } });
   }
 
   // ---------- onboarding ----------
@@ -231,7 +232,7 @@
   // ---------- legal / about ----------
   C.Legal = C.Privacy = C.Credits = C.About = root => { $$('a[href="#"]', root).forEach(a => { const t = a.textContent; if (/full Privacy/i.test(t)) a.href = 'https://www.astromauritius.com/app/privacy/'; if (/full Terms/i.test(t)) a.href = 'https://www.astromauritius.com/app/terms/'; if (/delete-account/.test(t)) a.href = 'https://www.astromauritius.com/delete-account/'; if (a.href.includes('astromauritius')) a.target = '_blank'; }); };
 
-  window.App = { late, evDay, nightOf, placePicker, wx, bookRow, smooth, choosePlace, bgOf, evSub, fit, pickHi, $, $$, txt, findText, findIncl, itemOf, textNodes, bind, toast, sheet, closeSheet, go, route, store, C, countUp, setSwitch, isOn, share, short };
+  window.App = { late, evDay, nightOf, placePicker, wx, bookRow, smooth, choosePlace, bgOf, evSub, fit, pickHi, $, $$, txt, findText, findIncl, itemOf, textNodes, bind, toast, sheet, closeSheet, go, route, store, C, countUp, setSwitch, isOn, share, short, eventIcs: ics, skyLink };
   const syncNight = () => document.body.classList.toggle('night', !!store.get('night', false)); syncNight();
   addEventListener('pageshow', syncNight); addEventListener('storage', e => { if (e.key === 'astro.night') syncNight(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNight(); });
   addEventListener('DOMContentLoaded', () => setTimeout(route, 0));

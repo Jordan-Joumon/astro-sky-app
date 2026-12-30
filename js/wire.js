@@ -44,22 +44,22 @@
     let ov = document.getElementById('ntop'); if (ov) ov.remove();
     ov = document.createElement('div'); ov.id = 'ntop';
     ov.innerHTML = `<div class="ntop-bg"></div><div class="ntop-box" role="dialog" aria-label="Notifications">${html}</div>`;
-    document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add('open'));
-    const close = () => { ov.classList.remove('open'); setTimeout(() => ov.remove(), 220); };
+    document.body.appendChild(ov); document.body.classList.add('dim'); requestAnimationFrame(() => ov.classList.add('open'));
+    const close = () => { document.body.classList.remove('dim'); ov.classList.remove('open'); setTimeout(() => ov.remove(), 220); };
     ov.querySelector('.ntop-bg').onclick = close; bind && bind(ov.querySelector('.ntop-box'), close); return close;
   }
-  async function bell() {
-    let close = topPanel('<div class="ntop-h"><h3>Notifications</h3></div><p style="color:#8D93A1;margin:6px 0 4px">Loading…</p>');
-    const items = window.Notifs ? await Notifs.items() : rem.all().filter(r => r.t > Date.now() - 864e5).map(r => ({ t: new Date(r.t), kind: 'reminder', title: r.name, sub: S.fmtT(new Date(r.t)) }));
-    const IC = { reminder: 'ai-notification', comment: 'ai-comment', like: 'ai-contest-winner', post: 'ai-add-photo', report: 'ai-comment' };
-    close = topPanel(`<div class="ntop-h"><h3>Notifications</h3><button data-cl aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>${items.length ? items.map((r, i) => `<div class="sh-row" data-i="${i}" style="display:flex;align-items:center;gap:10px;cursor:${r.href || r.fn ? 'pointer' : 'default'}"><span class="ai ${IC[r.kind] || 'ai-notification'}" style="width:20px;height:20px;flex:none;background:${r.new ? '#F09D51' : '#8D93A1'}"></span><span style="flex:1;min-width:0">${esc(r.title)}<small>${esc(r.sub || '')}</small></span>${r.kind === 'reminder' ? `<button data-x="${i}" aria-label="Remove reminder" style="color:#F09D51;font-size:12px;font-weight:600">Remove</button>` : ''}</div>`).join('') : '<p>Nothing new. Set reminders from Events, and community news will appear here.</p>'}
-      <button class="sh-btn" data-set>Notification settings</button>`, (c, cl) => {
-      $('[data-cl]', c).onclick = cl;
-      $$('[data-x]', c).forEach(b => b.onclick = e => { e.stopPropagation(); const r = items[+b.dataset.x]; rem.save(rem.all().filter(x => !(x.name === r.title && x.t === +r.t))); cl(); bell(); });
-      $$('[data-i]', c).forEach(el => el.onclick = () => { const r = items[+el.dataset.i]; if (r.fn) { cl(); r.fn(); } else if (r.href) { cl(); location.hash = r.href; } });
-      $('[data-set]', c).onclick = () => { cl(); notifSettings(); };
-    });
-    window.Notifs && Notifs.markSeen(); $$('[aria-label="Notifications"] [data-badge]').forEach(b => b.style.display = 'none');
+  const IC = { reminder: 'notification', comment: 'comment', like: 'like-active', post: 'add-photo', report: 'email' };
+  async function bell() { // opens at once with what the phone already knows, then refreshes
+    const N = window.Notifs, X = '<button data-cl aria-label="Close"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+    const local = rem.all().filter(r => r.t > Date.now() - 864e5).map(r => ({ t: new Date(r.t), kind: 'reminder', title: r.name, sub: S.fmtDate(new Date(r.t), { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + S.fmtT(new Date(r.t)) }));
+    let items = (N && N.last) || local, box, cl; const known = !N || !!N.last || !!local.length;
+    const draw = busy => { if (!box || !box.isConnected) return;
+      box.innerHTML = `<div class="ntop-h"><h3>Notifications</h3>${X}</div>${items.length ? items.slice(0, 12).map((r, i) => `<div class="nt-r" role="button" tabindex="0" data-i="${i}"><span class="ai ai-${IC[r.kind] || 'notification'}" style="background:#C4C8D2"></span><span><b${r.new ? ' class="or"' : ''}>${esc(r.title)}</b><small>${esc((r.sub || '').replace(/ · /g, ', ').replace(/^Reminder, /, ''))}</small></span>${r.kind === 'reminder' ? `<button data-x="${i}">Remove</button>` : ''}</div>`).join('') : `<p>${busy ? 'Looking for news…' : 'Nothing new. Set reminders from Events, and community news will appear here.'}</p>`}<div class="nt-f"><button data-ev>See events</button><button data-set>Settings</button></div>`;
+      $('[data-cl]', box).onclick = cl; $('[data-ev]', box).onclick = () => { cl(); go('Events'); }; $('[data-set]', box).onclick = () => { cl(); notifSettings(); };
+      $$('[data-x]', box).forEach(b => b.onclick = e => { e.stopPropagation(); const r = items[+b.dataset.x]; rem.save(rem.all().filter(x => !(x.name === r.title && x.t === +r.t))); items = items.filter(x => x !== r); if (N && N.last) N.last = items; window.Push && Push.sync(); draw(); });
+      $$('[data-i]', box).forEach(el => { el.onclick = () => { const r = items[+el.dataset.i]; if (r.fn) { cl(); r.fn(); } else if (r.href) { cl(); location.hash = r.href; } }; el.onkeydown = e => { if (e.key === 'Enter' && e.target === el) el.click(); }; }); };
+    cl = topPanel('', (b, close) => { box = b; }); draw(!known); $$('[data-badge]').forEach(b => b.style.display = 'none');
+    if (N) { const it = await N.items().catch(() => null); if (it) { items = it; draw(); } N.markSeen(items); }
   }
   // notification settings for everyone (no account needed): master switch, topics, test
   const swHtml = on => `<span class="nsw" style="width:46px;height:28px;border-radius:999px;position:relative;flex:none;background:${on ? '#F09D51' : 'rgba(196,200,210,.18)'}"><span style="position:absolute;top:3px;${on ? 'right' : 'left'}:3px;width:22px;height:22px;border-radius:50%;background:${on ? '#FFFFFF' : '#C4C8D2'}"></span></span>`;

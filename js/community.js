@@ -174,11 +174,12 @@
   let contest = null;
   async function contestBanner(root) {
     const now = new Date().toISOString();
-    const { data } = await sb.from('contests').select('*').lte('month', new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10)).gt('ends_at', now).order('month', { ascending: false }).limit(1);
+    const { data } = await sb.from('contests').select('*').eq('active', true).lte('month', new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10)).gt('ends_at', now).order('month', { ascending: false }).limit(1);
     const c = contest = (data && data[0]) || null; const card = $('a.fin[href="#/Contest"]', root);
     if (!c) { if (card) { txt(root, 'DECEMBER CONTEST', 'MONTHLY CONTEST'); txt(root, 'The Moon', 'Coming soon'); const e = findText(root, '· 64 entries'); if (e) e.style.display = 'none'; } return null; }
     txt(root, 'The Moon', c.theme, 'all'); const left = new Date(c.ends_at) - Date.now(), dd = Math.ceil(left / 864e5); A.bind(root, 'days', dd); if (dd === 1) txt(root, 'days', 'day');
     const mname = S.fmtDate(new Date(c.month + 'T12:00:00+04:00'), { month: 'long' }).toUpperCase(); txt(root, 'DECEMBER CONTEST', mname + ' CONTEST'); txt(root, 'DECEMBER CHALLENGE', mname + ' CHALLENGE');
+    if (c.cover_path && card && $('img', card)) { const i = $('img', card); i.src = pub('posts', c.cover_path); i.classList.add('ph'); }
     let n = null; if (me) n = (await sb.from('posts').select('id', { count: 'exact', head: true }).eq('contest_entry', true).gte('created_at', c.month + 'T00:00:00+04:00')).count;
     txt(root, '· 64 entries', n == null ? ' ' : '· ' + plural(n, 'entry', 'entries')); txt(root, '64 entries · one photo per member', (n == null ? '' : plural(n, 'entry', 'entries') + ' · ') + 'one photo per member');
     return c;
@@ -446,6 +447,9 @@
     const enter = findText(root, 'Enter with a photo'); enter && enter.closest('a,button').addEventListener('click', e => { e.preventDefault(); newPost(true); }); if (enter && !c) enter.closest('a,button').style.display = 'none';
     let data = []; if (me && c) { const [{ data: d }, blocked] = await Promise.all([sb.from('post_stats').select('*').eq('contest_entry', true).gte('created_at', c.month + 'T00:00:00+04:00').order('like_count', { ascending: false }).order('created_at').limit(20), blockedIds()]); data = (d || []).filter(x => !blocked.has(x.user_id)).slice(0, 3); }
     const people = await profilesOf((data || []).map(x => x.user_id));
+    if (me) sb.from('contests').select('*').eq('active', true).lt('ends_at', new Date().toISOString()).order('month', { ascending: false }).limit(1).then(async ({ data: old }) => { const w = old && old[0]; if (!w || !w.winner_post_id) return; const { data: x } = await sb.from('post_stats').select('*').eq('id', w.winner_post_id).maybeSingle(); if (!x || !root.isConnected) return; const pp = await profilesOf([x.user_id]), el = findText(root, 'Winner featured on astromauritius.com'); if (!el) return;
+      el.textContent = 'Winner of ' + w.theme; const nx = el.nextElementSibling; if (nx) nx.textContent = shortName(pp[x.user_id] && pp[x.user_id].full_name) + ', see the photo'; const bx = el.closest('.fin') || el.parentElement; bx.style.cursor = 'pointer'; bx.setAttribute('role', 'button'); bx.onclick = () => go('Photo', { id: x.id }); });
+    profile().then(p => { if (!p || !p.is_admin || !root.isConnected) return; const a = document.createElement('a'); a.href = '#/ContestAdmin'; a.className = 'adm'; a.textContent = 'Manage contests'; root.appendChild(a); });
     // podium order in the board: 2nd (Mélanie), 1st (Anaïs), 3rd (Kevin)
     const slots = [['Mélanie', '196', 1], ['Anaïs', null, 0], ['Kevin', '171', 2]];
     slots.map(sl => [...sl, findText(root, sl[0])]).forEach(([nm, likes, rank, el]) => { const e = data && data[rank]; if (!el) return;
@@ -456,32 +460,35 @@
   };
 
   // ---------- forum ----------
-  const CATS = ['Beginners', 'Astrophoto', 'Gear', 'Sightings', 'Events'];
+  const CATS = ['Beginners', 'Astrophoto', 'Gear', 'Sightings', 'Events'], OFF = 'Off topic', X2 = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  let fTop = 0, fCat = 'All', fSort = 0; const agoF = d => { const a = ago(d); return a === '1 min' ? 'just now' : a + ' ago'; };
+  const tools = () => '<div class="c-tools" style="margin-right:-8px"><button class="c-ib" aria-label="Search" data-q><img src="assets/i/search.svg" alt="" class="ic"></button><button class="c-ib" aria-label="Notifications"><span class="ai ai-notification" aria-hidden="true"></span><span class="nd"></span></button></div>';
   C.Forum = async root => {
-    if (!(await needAuth())) return;
-    const first = findText(root, 'Welcome to the Astro Forum: house rules'); const row0 = first && first.closest('a'); const list = row0 && row0.parentElement; if (!list) return;
-    const tpl = $$('a[href="#/Thread"]', list)[1].cloneNode(true), pinTpl = row0.cloneNode(true);
-    let cat = 'All', query = '';
-    const lab = findText(root, 'Search discussions'); if (lab) { const i = document.createElement('input'); i.placeholder = 'Search discussions'; Object.assign(i.style, { flex: '1', background: 'transparent', border: '0', outline: 'none', color: '#fff', font: 'inherit' }); const tn = textNodes(lab).find(n => n.nodeValue.includes('Search')); tn && tn.remove(); lab.appendChild(i); i.addEventListener('input', () => { query = i.value.toLowerCase(); draw(); }); }
-    $$('button', root).filter(b => ['All', ...CATS].includes(b.textContent.trim())).forEach(b => b.addEventListener('click', () => { cat = b.textContent.trim(); $$('button', root).filter(x => ['All', ...CATS].includes(x.textContent.trim())).forEach(x => { const on = x === b; x.style.background = on ? '#F09D51' : 'transparent'; x.style.color = on ? '#011124' : '#C4C8D2'; }); draw(); }));
-    const nd = $('[aria-label="New discussion"]', root); nd && nd.addEventListener('click', e => { e.preventDefault(); newThread(); });
-    const [{ data: th, error: te }, blocked] = await Promise.all([sb.from('thread_stats').select('*').order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(100), blockedIds()]);
-    const threads = (th || []).filter(t => !blocked.has(t.user_id)); const people = await profilesOf(threads.map(t => t.user_id));
+    if (!(await needAuth())) return; const cl = window.Clean;
+    root.innerHTML = `<main><header class="c-head"><div><h1 style="font-size:30px;white-space:nowrap"><span style="color:#F09D51">Astro</span> <span style="color:#C4C8D2">Community</span></h1><p style="margin-top:8px;font-size:13px;color:#C4C8D2">Every member can read every discussion</p></div>${tools()}</header>
+      ${cl.tabs([['Community', 'Feed'], ['Forum', 'Forum'], ['Contest', 'Contest'], ['Profile', 'Profile']], 'Forum')}
+      <div class="f-s" role="tablist" aria-label="Forum"><button role="tab">Astronomy</button><button role="tab">Off topic</button></div>
+      <div class="f-c" data-cats>${['All', ...CATS].map(c => `<button data-c0="${c}">${c}</button>`).join('')}</div>
+      <input class="f-q" data-find-in type="search" placeholder="Search discussions" aria-label="Search discussions" hidden>
+      <div class="f-h"><h2 data-h></h2><button class="lnk" data-sort></button></div><div class="f-l" data-l data-ld></div></main>
+      <button class="f-n" aria-label="New discussion">${X2}New discussion</button><nav aria-label="Sections"></nav>`;
+    cl.shell(root, 'Forum'); let query = ''; const list = $('[data-l]', root), inp = $('[data-find-in]', root);
+    const [{ data: th, error: te }, blocked] = await Promise.all([sb.from('thread_stats').select('*').order('created_at', { ascending: false }).limit(200), blockedIds()]);
+    const threads = (th || []).filter(t => !blocked.has(t.user_id)), people = await profilesOf(threads.map(t => t.user_id));
     function draw() {
-      list.innerHTML = ''; const shown = threads.filter(t => (cat === 'All' || t.category === cat) && (!query || (t.title + ' ' + (t.body || '')).toLowerCase().includes(query)));
-      shown.forEach(t => { const el = (t.pinned ? pinTpl : tpl).cloneNode(true); el.href = '#/Thread?id=' + t.id; const tn = textNodes(el); const vals = tn.map(n => n.nodeValue.trim());
-        const who = people[t.user_id], set = (sample, v) => { const k = vals.indexOf(sample); if (k >= 0) tn[k].nodeValue = v; };
-        if (t.pinned) { set('Guide', t.category || 'Guide'); set('2 d', ago(t.created_at)); set('Welcome to the Astro Forum: house rules', t.title); set('AM', initials(who && who.full_name)); set('Astro Mauritius', who ? who.full_name : 'Astro Mauritius'); set('12', t.reply_count); }
-        else { set('Sightings', t.category || 'General'); set('15 min', ago(t.created_at)); set('Best dark spots in Rodrigues for the Milky Way?', t.title); const avEl = (tn[vals.indexOf('KL')] || {}).parentElement; set('Kevin L.', shortName(who && who.full_name)); set('23', t.reply_count); avEl && avatar(avEl, who); }
-        if (t.image_path) { const ci = $('.ai-comment', el); if (ci) { const k = document.createElement('span'); k.className = 'ai ai-camera'; k.setAttribute('aria-label', 'With a photo'); k.style.cssText = 'width:16px;height:16px;background:#8D93A1;margin-right:6px;flex:none'; ci.before(k); } }
-        list.appendChild(el); });
-      if (!shown.length) list.innerHTML = `<div class="empty-note">${te ? why(te) : query || cat !== 'All' ? 'No discussion matches.' : 'No discussion yet. Start one with the pencil button.'}</div>`;
+      $$('[role=tab]', root).forEach((b, i) => b.setAttribute('aria-selected', i === fTop)); $('[data-cats]', root).hidden = !!fTop; $$('[data-c0]', root).forEach(b => b.setAttribute('aria-pressed', b.dataset.c0 === fCat));
+      $('[data-h]', root).textContent = fTop ? 'Off topic' : fCat === 'All' ? 'All discussions' : fCat; $('[data-sort]', root).innerHTML = (fSort ? 'Most replies' : 'Newest') + ' <svg width="10" height="12" viewBox="0 0 10 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 4L5 .9 8.5 4M1.5 8L5 11.1 8.5 8"/></svg>';
+      const shown = threads.filter(t => (query ? true : fTop ? t.category === OFF : t.category !== OFF && (fCat === 'All' || t.category === fCat)) && (!query || (t.title + ' ' + (t.body || '')).toLowerCase().includes(query)));
+      shown.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (fSort ? b.reply_count - a.reply_count : 0) || new Date(b.created_at) - new Date(a.created_at));
+      list.innerHTML = shown.map(t => { const w = people[t.user_id]; return `<a class="f-r" href="#/Thread?id=${t.id}"><span><b>${esc(t.title)}</b><small>${[t.pinned ? '<span class="or">Pinned</span>' : '', esc(t.category || ''), esc(shortName(w && w.full_name)), t.image_path ? 'with a photo' : '', agoF(t.created_at)].filter(Boolean).join(', ')}</small></span><span><b>${t.reply_count}</b><small>${t.reply_count === 1 ? 'reply' : 'replies'}</small></span></a>`; }).join('') || `<p class="f-0">${te ? why(te) : query ? 'No discussion matches.' : 'No discussion here yet. Start the first one.'}</p>`;
     }
-    draw(); A.fit && A.fit(root);
+    $$('[role=tab]', root).forEach((b, i) => b.onclick = () => { fTop = i; draw(); }); $$('[data-c0]', root).forEach(b => b.onclick = () => { fCat = b.dataset.c0; draw(); }); $('[data-sort]', root).onclick = () => { fSort = 1 - fSort; draw(); };
+    $('[data-q]', root).onclick = () => { inp.hidden = !inp.hidden; if (inp.hidden) { inp.value = query = ''; draw(); } else inp.focus(); }; inp.oninput = () => { query = inp.value.trim().toLowerCase(); draw(); };
+    $('[aria-label="New discussion"]', root).onclick = () => newThread(fTop ? OFF : fCat); draw();
   };
-  function newThread() {
+  function newThread(cur) {
     let file = null;
-    sheet(`<h3>New discussion</h3><input class="sh-in" data-t placeholder="Title" maxlength="140"><select class="sh-in" data-c>${CATS.map(c => `<option>${c}</option>`).join('')}</select><textarea class="sh-in" data-b placeholder="Your question or story" maxlength="3000"></textarea>
+    sheet(`<h3>New discussion</h3><input class="sh-in" data-t placeholder="Title" maxlength="140"><select class="sh-in" data-c aria-label="Topic">${[...CATS, OFF].map(c => `<option${c === cur ? ' selected' : ''}>${c}</option>`).join('')}</select><textarea class="sh-in" data-b placeholder="Your question or story" maxlength="3000"></textarea>
       <small style="display:block;color:#8D93A1;margin-top:8px">Photo (optional)</small><div data-pick style="display:flex;gap:8px;margin:6px 0"><button class="sh-btn ghost" data-cam style="flex:1;margin:0">Take a photo</button><button class="sh-btn ghost" data-gal style="flex:1;margin:0">Upload</button></div>
       <div data-prev style="margin:10px 0;border-radius:16px;overflow:hidden;display:none;position:relative"><img alt="Your photo" style="width:100%;max-height:240px;object-fit:cover;display:block"><button data-x aria-label="Remove the photo" style="position:absolute;right:8px;top:8px;width:44px;height:44px;border-radius:50%;background:rgba(1,17,36,.75);color:#fff;font-size:16px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <button class="sh-btn" data-go>Post discussion</button>`, c => {
@@ -494,39 +501,54 @@
   }
   const forumPhoto = (path, alt) => { const b = document.createElement('button'); b.setAttribute('aria-label', 'Open photo'); b.style.cssText = 'display:block;width:100%;margin-top:10px;border-radius:16px;overflow:hidden;background:#000A16'; const im = document.createElement('img'); im.src = pub('posts', path); im.alt = alt; im.loading = 'lazy'; im.style.cssText = 'display:block;width:100%;max-height:300px;object-fit:cover'; b.appendChild(im); b.onclick = () => viewer(im.src, alt); return b; };
   C.Thread = async (root, q) => {
-    if (!(await needAuth())) return;
+    if (!(await needAuth())) return; const cl = window.Clean;
+    const DOTS = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg>';
+    root.innerHTML = `<main class="th">${cl.bar('Discussion', `<button aria-label="Discussion options" hidden>${DOTS}</button>`)}<section class="sec" data-ld style="padding-top:8px"></section></main>`; $('[data-back]', root).onclick = cl.goBack('Forum'); const sec = $('section', root);
     const { data: t, error } = await sb.from('thread_stats').select('*').eq('id', q.id || NIL).maybeSingle();
-    if (!t) { txt(root, 'Sightings · 23 replies', ''); return missing(root, error && error.code !== '22P02' ? 'Could not load the discussion' : 'Discussion not found', error && error.code !== '22P02' ? why(error) : 'It may have been deleted by its author.'); }
-    const [ppl, mp] = await Promise.all([profilesOf([t.user_id]), profile()]); const au = ppl[t.user_id], an = shortName(au && au.full_name);
-    const count = n => { const e = $('h1', root).nextElementSibling; if (e) e.textContent = `${t.category || 'General'} · ${plural(n, 'reply', 'replies')}`; }; count(t.reply_count);
-    const rd = findText(root, 'RD'); avatar(rd, au); rd && (rd.style.cursor = 'pointer', rd.onclick = () => go('Profile', { u: t.user_id })); txt(root, 'Ravi D.', an); txt(root, '· Quatre Bornes · 2 h', `· ${region(au)} · ${ago(t.created_at)}`);
-    const h2 = txt(root, 'Best dark spots in Rodrigues for the Milky Way?', t.title); if (h2) h2.style.overflowWrap = 'anywhere'; const bd = txt(root, 'Heading to Rodrigues in April with a tripod. Where would you go for the core, and when?', t.body || ''); if (bd) { bd.style.overflowWrap = 'anywhere'; bd.style.whiteSpace = 'pre-line'; }
-    const mb = document.createElement('button'); mb.setAttribute('aria-label', 'Discussion options'); mb.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg>'; mb.style.cssText = 'width:40px;height:40px;flex:none;color:#8D93A1;font-size:20px'; mb.onclick = () => moreMenu({ type: 'thread', id: t.id, owner: t.user_id, name: an, title: t.title, path: t.image_path }); if (t.image_path && (bd || h2)) { const f = forumPhoto(t.image_path, 'Photo by ' + an); f.style.marginTop = '12px'; (bd || h2).after(f); if (bd && !t.body) bd.style.display = 'none'; } $('h1', root).parentElement.parentElement.appendChild(mb);
-    const first = findText(root, 'Graviers and Anse Bouteille are the darkest. Go after the Moon sets; the core is up by 1:00 am in April.'), row = first && first.closest('div[style*="padding:14px 0"]'), box = row && row.parentElement; let inp = null;
+    if (!t) { const bad = error && error.code !== '22P02'; sec.innerHTML = `<h2 style="margin-top:40px">${bad ? 'Could not load the discussion' : 'Discussion not found'}</h2><p class="sub">${bad ? why(error) : 'It may have been deleted by its author.'}</p><a class="lnk" href="#/Forum">Back to the forum</a>`; return; }
+    const ppl = await profilesOf([t.user_id]), au = ppl[t.user_id], an = shortName(au && au.full_name);
+    sec.innerHTML = `<span class="th-k">${esc(t.category || 'General')}</span><h2 class="th-t">${esc(t.title)}</h2><a class="th-a" href="#/Profile?u=${t.user_id}"><span data-av></span><span>${esc(an)}, ${agoF(t.created_at)}</span></a>${t.body ? `<p class="th-b">${esc(t.body)}</p>` : ''}<h3 class="th-n" data-n></h3><div data-r></div>`;
+    avatar($('[data-av]', sec), au); if (t.image_path) $('[data-n]', sec).before(forumPhoto(t.image_path, 'Photo by ' + an));
+    const mb = $('[aria-label="Discussion options"]', root); mb.hidden = false; mb.onclick = () => moreMenu({ type: 'thread', id: t.id, owner: t.user_id, name: an, title: t.title, path: t.image_path });
+    const box = $('[data-r]', sec), f = document.createElement('form'); f.className = 'th-c'; let rf = null, busy = false;
+    f.innerHTML = '<div class="cmp-photo" hidden><img alt="Photo to send"><button type="button" aria-label="Remove the photo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><button type="button" class="th-p" aria-label="Add a photo to your reply"><span class="ai ai-camera mono"></span></button><input placeholder="Share your thinking…" aria-label="Share your thinking" maxlength="1000" enterkeyhint="send" autocomplete="off"><button aria-label="Send"><span class="ai ai-send"></span></button>'; root.appendChild(f);
+    const inp = $('input', f), chip = $('.cmp-photo', f), send = $('[aria-label="Send"]', f), setRf = v => { rf = v; chip.hidden = !v; if (v) $('img', chip).src = URL.createObjectURL(v); }; $('button', chip).onclick = () => setRf(null); $('.th-p', f).onclick = () => pickFile(setRf);
     async function replies() {
       const [{ data: rs, error: re }, blocked] = await Promise.all([sb.from('forum_replies').select('*').eq('thread_id', t.id).order('created_at'), blockedIds()]);
-      if (re) { box.innerHTML = `<div class="empty-note">${why(re)}</div>`; return; }
+      if (re) { box.innerHTML = `<p class="f-0">${why(re)}</p>`; return; }
       const list = rs.filter(r => !blocked.has(r.user_id)); const [pp, { data: hv }] = await Promise.all([profilesOf(list.map(r => r.user_id)), sb.from('reply_helpful').select('reply_id,user_id').in('reply_id', list.map(r => r.id).concat([NIL]))]);
-      box.innerHTML = ''; count(list.length);
-      list.forEach((r, k) => { const el = row.cloneNode(true); if (k) el.style.borderTop = '1px solid rgba(196,200,210,.12)'; const w = pp[r.user_id], rn = shortName(w && w.full_name), av = $('span', el); avatar(av, w); av.style.cursor = 'pointer'; av.onclick = () => go('Profile', { u: r.user_id });
-        const nameDiv = $('div[style*="font-weight:600"]', el); nameDiv.firstChild.nodeValue = rn + ' '; $('span', nameDiv).textContent = `· ${region(w)} · ${ago(r.created_at)}`;
-        const best = [...nameDiv.parentElement.children].find(x => x.textContent.trim() === 'Best answer'); if (best) best.remove();
-        const pe = $('p', el); pe.textContent = r.body; pe.style.overflowWrap = 'anywhere'; if (r.image_path) { const f = forumPhoto(r.image_path, 'Photo by ' + rn); f.style.margin = '8px 0 0 38px'; f.style.width = 'calc(100% - 38px)'; pe.after(f); if (!r.body) pe.style.display = 'none'; } const cnt = (hv || []).filter(h => h.reply_id === r.id); let n = cnt.length, on = cnt.some(h => h.user_id === me.id), busy = false; const hb = $('b', el), hs = hb.parentElement, ic = $('svg', hs);
-        const paint = () => { hb.textContent = n; hs.style.color = on ? '#F09D51' : '#8D93A1'; if (ic) { ic.style.color = on ? '#F09D51' : '#8D93A1'; } hs.setAttribute('aria-pressed', on); }; paint(); hs.setAttribute('role', 'button'); hs.style.cursor = 'pointer'; hs.style.padding = '6px 0';
-        hs.onclick = async () => { if (busy) return; busy = true; on = !on; n += on ? 1 : -1; paint(); const { error: e } = on ? await sb.from('reply_helpful').insert({ reply_id: r.id, user_id: me.id }) : await sb.from('reply_helpful').delete().eq('reply_id', r.id).eq('user_id', me.id); if (e && e.code !== '23505') { on = !on; n += on ? 1 : -1; paint(); toast(why(e)); } busy = false; };
-        const rb = hs.nextElementSibling; if (rb) { rb.setAttribute('role', 'button'); rb.style.cursor = 'pointer'; rb.style.padding = '6px 0'; rb.onclick = () => { if (!inp) return; inp.value = '@' + rn.replace(/\.$/, '') + ' '; inp.focus(); }; }
-        $('[aria-label="More options"]', el).onclick = () => moreMenu({ type: 'reply', id: r.id, owner: r.user_id, name: rn, path: r.image_path });
-        box.appendChild(el); });
-      if (!list.length) box.innerHTML = '<div class="empty-note">No replies yet. Share your thinking below.</div>';
+      $('[data-n]', sec).textContent = list.length ? plural(list.length, 'reply', 'replies') : 'No replies yet'; box.innerHTML = '';
+      list.forEach(r => { const w = pp[r.user_id], rn = shortName(w && w.full_name), el = document.createElement('div'); el.className = 'th-r';
+        el.innerHTML = `<div class="th-w"><a href="#/Profile?u=${r.user_id}"><span data-av></span><b>${esc(rn)}</b></a><small>${agoF(r.created_at)}</small><button aria-label="More options">${DOTS}</button></div>${r.body ? `<p class="th-b">${esc(r.body)}</p>` : ''}<div class="th-x"><button data-h><img src="assets/i/likes.svg" alt=""><span></span></button><button data-re>Reply</button></div>`;
+        avatar($('[data-av]', el), w); if (r.image_path) $('.th-x', el).before(forumPhoto(r.image_path, 'Photo by ' + rn));
+        const cnt = (hv || []).filter(h => h.reply_id === r.id), hb = $('[data-h]', el); let n = cnt.length, on = cnt.some(h => h.user_id === me.id), hbusy = false; const paint = () => { $('span', hb).textContent = n ? 'Helpful, ' + n : 'Helpful'; hb.setAttribute('aria-pressed', on); }; paint();
+        hb.onclick = async () => { if (hbusy) return; hbusy = true; on = !on; n += on ? 1 : -1; paint(); const { error: e } = on ? await sb.from('reply_helpful').insert({ reply_id: r.id, user_id: me.id }) : await sb.from('reply_helpful').delete().eq('reply_id', r.id).eq('user_id', me.id); if (e && e.code !== '23505') { on = !on; n += on ? 1 : -1; paint(); toast(why(e)); } hbusy = false; };
+        $('[data-re]', el).onclick = () => { inp.value = '@' + rn.replace(/\.$/, '') + ' '; inp.focus(); }; $('[aria-label="More options"]', el).onclick = () => moreMenu({ type: 'reply', id: r.id, owner: r.user_id, name: rn, path: r.image_path }); box.appendChild(el); });
     }
-    if (box) await replies();
-    let rf = null;
-    inp = composer(root, 'Share your thinking…', async body => { let path = null, e = null; try { if (rf) path = await putPhoto('posts', rf, 1600, 'forum'); ({ error: e } = await sb.from('forum_replies').insert({ thread_id: t.id, user_id: me.id, body, image_path: path })); } catch (er) { e = er; } if (e && path) sb.storage.from('posts').remove([path]); if (!e) { setRf(null); await replies(); box.lastElementChild.scrollIntoView({ block: 'center', behavior: 'smooth' }); } return e; }, () => !!rf);
-    const chip = document.createElement('div'); chip.className = 'cmp-photo'; chip.hidden = true; chip.innerHTML = '<img alt="Photo to send"><button aria-label="Remove the photo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'; root.appendChild(chip);
-    const setRf = f => { rf = f; chip.hidden = !f; if (f) $('img', chip).src = URL.createObjectURL(f); }; $('button', chip).onclick = () => setRf(null);
-    if (inp) { const pb = document.createElement('button'); pb.setAttribute('aria-label', 'Add a photo to your reply'); pb.style.cssText = 'width:44px;height:44px;flex:none;display:grid;place-items:center;margin-right:-4px'; pb.innerHTML = '<span class="ai ai-camera" style="width:22px;height:22px;background:#C4C8D2"></span>'; pb.onclick = () => pickFile(setRf); inp.after(pb); }
-    avatar(findText(root, 'JJ'), mp);
-    stack(root, [h2 && h2.closest('.fin'), box], [18]);
+    f.onsubmit = async e => { e.preventDefault(); const body = inp.value.trim(); if ((!body && !rf) || busy) return; busy = true; send.style.opacity = '.5'; let path = null, er = null;
+      try { if (rf) path = await putPhoto('posts', rf, 1600, 'forum'); ({ error: er } = await sb.from('forum_replies').insert({ thread_id: t.id, user_id: me.id, body, image_path: path })); } catch (x) { er = x; }
+      if (er) { if (path) sb.storage.from('posts').remove([path]); toast(photoErr(er)); } else { inp.value = ''; setRf(null); await replies(); box.lastElementChild && box.lastElementChild.scrollIntoView({ block: 'center', behavior: 'smooth' }); } busy = false; send.style.opacity = ''; };
+    await replies();
+  };
+
+  // ---------- contests, the organiser's page (admin account only) ----------
+  C.ContestAdmin = async root => {
+    if (!(await needAuth())) return; const p = await profile(), cl = window.Clean; if (!p || !p.is_admin) return go('Contest');
+    const { data, error } = await sb.from('contests').select('month,theme,ends_at,active,details,cover_path,winner_post_id').order('month', { ascending: false }).limit(12);
+    const off = error && /42703|PGRST204/.test(error.code || '') || (error && /column/.test(error.message || '')), today = new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10), D = v => S.fmtDate(v, { day: 'numeric', month: 'short', year: 'numeric' }), day = m => new Date(m + 'T12:00:00+04:00');
+    const all = data || [], ended = c => new Date(c.ends_at) < Date.now(), state = c => ended(c) ? 'Ended ' + D(new Date(c.ends_at)) : !c.active ? 'Closed to members, ends ' + D(new Date(c.ends_at)) : c.month > today ? 'Opens ' + D(day(c.month)) : 'Open, ends ' + D(new Date(c.ends_at));
+    const n0 = new Date(Date.now() + 4 * 3600e3), nx = Date.UTC(n0.getUTCFullYear(), n0.getUTCMonth() + 1, 1), iso = x => new Date(x).toISOString().slice(0, 10), st = iso(nx), en = iso(Date.UTC(n0.getUTCFullYear(), n0.getUTCMonth() + 2, 0));
+    root.innerHTML = `<main>${cl.bar('Contests')}<p class="sub" style="margin:0 20px">Only your account sees this page. Members see a contest from its start date.</p>
+      ${off ? '<section class="sec"><h2>Not switched on yet</h2><p class="sub">The contest tools need one database update first. Nothing is open to members.</p></section>' : `<section class="sec" style="padding-top:28px"><h2>Your contests</h2>${error ? `<p class="sub">${why(error)}</p>` : all.length ? all.map((c, i) => `<div class="k-a"><div class="k-t"><div><b>${esc(c.theme)}</b><small>${state(c)}</small></div>${ended(c) ? '' : `<button role="switch" aria-checked="${!!c.active}" aria-label="Open to members" data-sw2="${i}"><i></i></button>`}</div><div><button class="lnk" data-w="${i}">${c.winner_post_id ? 'Change the winner' : 'Pick the winner'}</button><button class="lnk" data-del="${i}">Delete</button></div></div>`).join('') : '<p class="sub">No contest yet. Members read “Coming soon”.</p>'}</section>
+      <section class="sec"><h2>New contest</h2><form data-f><label class="k-l">Theme<input name="t" maxlength="60" placeholder="The Milky Way" required minlength="3"></label><div class="k-2"><label class="k-l">Starts<input name="a" type="date" value="${st}" min="${today}" required></label><label class="k-l">Ends<input name="b" type="date" value="${en}" min="${today}" required></label></div><label class="k-l">What to photograph<textarea name="d" maxlength="300" rows="3" placeholder="One photo taken this month, with your phone or camera"></textarea></label><button type="button" class="k-v" data-cv>${'<span class="ai ai-images"></span>'}<span>Add a cover photo</span></button><button class="pill" style="margin-top:24px">Schedule the contest</button><p class="sub">It opens by itself on the start date and closes at the end of the last day.</p></form></section>`}</main><nav aria-label="Sections"></nav>`;
+    cl.shell(root, 'ContestAdmin'); $('[data-back]', root).onclick = cl.goBack('Contest'); const again = m => { toast(m); A.route(); };
+    $$('[data-sw2]', root).forEach(b => b.onclick = async () => { const c = all[+b.dataset.sw2]; b.disabled = true; const { data: d, error: e } = await sb.from('contests').update({ active: !c.active }).eq('month', c.month).select('month'); if (e || !d.length) { b.disabled = false; return toast(why(e)); } again(c.active ? 'Hidden from members' : 'Open to members'); });
+    $$('[data-del]', root).forEach(b => b.onclick = () => { const c = all[+b.dataset.del]; sheet(`<h3>Delete this contest?</h3><p>${esc(c.theme)} will disappear. The photos of the members stay in the feed.</p><button class="sh-btn" data-ok>Delete the contest</button>`, s => { $('[data-ok]', s).onclick = async () => { const { error: e } = await sb.from('contests').delete().eq('month', c.month); closeSheet(); if (e) return toast(why(e)); again('Contest deleted'); }; }); });
+    $$('[data-w]', root).forEach(b => b.onclick = async () => { const c = all[+b.dataset.w]; const { data: es } = await sb.from('post_stats').select('*').eq('contest_entry', true).gte('created_at', c.month + 'T00:00:00+04:00').lte('created_at', c.ends_at).order('like_count', { ascending: false }).order('created_at').limit(30); const pp = await profilesOf((es || []).map(x => x.user_id));
+      sheet(`<h3>Pick the winner</h3>${es && es.length ? `<div class="k-g">${es.map((x, i) => `<button data-e="${i}" aria-pressed="${x.id === c.winner_post_id}"><img src="${pub('posts', x.image_path)}" alt=""><b>${esc(shortName(pp[x.user_id] && pp[x.user_id].full_name))}</b><small>${plural(x.like_count, 'like')}</small></button>`).join('')}</div>` : '<p>No photo has entered this contest yet.</p>'}`, s => { $$('[data-e]', s).forEach(z => z.onclick = async () => { const { data: d, error: e } = await sb.from('contests').update({ winner_post_id: es[+z.dataset.e].id }).eq('month', c.month).select('month'); closeSheet(); if (e || !d.length) return toast(why(e)); again('Winner saved'); }); }); });
+    const fm = $('[data-f]', root); if (!fm) return; let cover = null, busy = false; $('[data-cv]', root).onclick = () => pickFile(x => { cover = x; $('[data-cv]', root).innerHTML = `<img src="${URL.createObjectURL(x)}" alt=""><span>Change the cover photo</span>`; });
+    fm.onsubmit = async e => { e.preventDefault(); if (busy) return; const v = new FormData(fm), a = v.get('a'), z = v.get('b'); if (z < a) return toast('The end date must be after the start date'); if (all.some(c => c.month <= z && iso(+new Date(c.ends_at) + 4 * 3600e3) >= a)) return toast('Another contest already uses these dates'); busy = true; let path = null;
+      try { if (cover) path = await putPhoto('posts', cover, 1600, 'contest'); const { error: er } = await sb.from('contests').insert({ month: a, theme: v.get('t').trim(), ends_at: z + 'T23:59:59+04:00', active: true, details: v.get('d').trim() || null, cover_path: path }); if (er) throw er; again('Contest scheduled'); } catch (x) { if (path) sb.storage.from('posts').remove([path]); toast(photoErr(x)); } busy = false; };
   };
   C.Report = root => go('Forum');
 
@@ -563,7 +585,8 @@
   C.Settings = async root => {
     if (!(await needAuth())) return;
     const p = await profile(true); if (!p) return missing(root, 'Could not load your account', why());
-    txt(root, 'Sent to inquiry@astromauritius.com', 'Sent directly to Astro Mauritius');
+    root.classList.add('set'); $$('div[style*="letter-spacing:.1em"]', root).forEach(d => { const x = d.textContent.trim(); d.textContent = x[0] + x.slice(1).toLowerCase().replace('astro mauritius', 'Astro Mauritius'); });
+    txt(root, 'Sent to inquiry@astromauritius.com', 'Goes to hello@astromauritius.com');
     ['facebook_url', 'instagram_url', 'tiktok_url'].forEach((f, i) => { const el = findText(root, ['Facebook', 'Instagram', 'TikTok'][i]), r = el && el.closest('a,button,div[style*="min-height"]'), v = r && textNodes(r).filter(n => n.nodeValue.trim() && n.nodeValue.trim() !== ['Facebook', 'Instagram', 'TikTok'][i]).pop(); if (!v) return; const u = p[f]; v.nodeValue = u ? '@' + decodeURIComponent(u.replace(/^https?:\/\/[^/]+\//, '').replace(/^@/, '').replace(/[/?].*$/, '')).slice(0, 18) : 'Connect'; v.parentElement.style.color = u ? '#C4C8D2' : '#F09D51'; });
     avatar(findText(root, 'AR'), p); txt(root, 'Anaïs Rivière', p.full_name, 'all'); txt(root, '@anais.sky · Black River', (p.username ? '@' + p.username + ' · ' : '') + region(p));
     txt(root, 'Black River', p.region || 'Add');
@@ -736,33 +759,30 @@
   }
   // one inbox for everything: your reminders, comments and likes on your photos, new community photos
   const Notifs = {
+    last: null, at: 0, run: null, keyOf: x => x.kind + '|' + x.title + '|' + (x.kind === 'report' ? '' : +x.t),
     seen: () => store.get('notifSeen', Date.now() - 3 * 864e5),
-    async items() {
-      if (!me) await session(); const since = new Date(this.seen()).toISOString(), out = [];
-      (store.get('reminders', []) || []).filter(r => r.t > Date.now() - 864e5).forEach(r => out.push({ t: new Date(r.t), kind: 'reminder', title: r.name, sub: 'Reminder · ' + S.fmtDate(new Date(r.t), { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + S.fmtT(new Date(r.t)), new: r.t > Date.now() && r.t < Date.now() + 864e5 }));
-      try {
-        const { data: np } = await sb.from('posts').select('id,user_id,caption,created_at').gt('created_at', since).order('created_at', { ascending: false }).limit(10);
-        const blk = await blockedIds(), ids0 = me ? ((await sb.from('forum_threads').select('id').eq('user_id', me.id).limit(100)).data || []).map(t => t.id) : [];
-        const others = (np || []).filter(p => (!me || p.user_id !== me.id) && !blk.has(p.user_id));
-        if (me) {
-          const { data: mine } = await sb.from('posts').select('id,caption').eq('user_id', me.id).limit(200); const ids = (mine || []).map(p => p.id);
-          if (ids.length) {
-            const [{ data: cs }, { data: lk }] = await Promise.all([sb.from('comments').select('post_id,user_id,body,created_at').in('post_id', ids).neq('user_id', me.id).gt('created_at', since).order('created_at', { ascending: false }).limit(20),
-              sb.from('likes').select('post_id,user_id,created_at').in('post_id', ids).neq('user_id', me.id).gt('created_at', since).limit(50)]);
-            const ppl = await profilesOf([...(cs || []).map(c => c.user_id), ...(lk || []).map(l => l.user_id)]);
-            (cs || []).filter(c => !blk.has(c.user_id)).forEach(c => out.push({ t: new Date(c.created_at), kind: 'comment', title: shortName(ppl[c.user_id] && ppl[c.user_id].full_name) + ' commented on your photo', sub: '“' + c.body.slice(0, 80) + '”', href: '#/Photo?id=' + c.post_id, new: true }));
-            if (lk && lk.length) out.push({ t: new Date(Math.max(...lk.map(l => +new Date(l.created_at)))), kind: 'like', title: `${lk.length} new like${lk.length > 1 ? 's' : ''} on your photos`, sub: 'Community', href: '#/Profile', new: true });
-          }
-        }
-        const mp = me && await profile(); if (mp && mp.is_admin) { const { count } = await sb.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'open'); if (count) out.push({ t: new Date(Date.now() + 1e9), kind: 'report', title: plural(count, 'report') + ' to review', sub: 'Community moderation', fn: moderation, new: true }); const { count: fc } = await sb.from('feedback').select('id', { count: 'exact', head: true }).eq('status', 'new'); if (fc) out.push({ t: new Date(Date.now() + 9e8), kind: 'report', title: plural(fc, 'new feedback message'), sub: 'From the app', fn: feedbackInbox, new: true }); }
-        if (me && ids0.length) { const { data: rp } = await sb.from('forum_replies').select('thread_id,user_id,body,created_at').in('thread_id', ids0).neq('user_id', me.id).gt('created_at', since).order('created_at', { ascending: false }).limit(20); const p3 = await profilesOf((rp || []).map(r => r.user_id)); (rp || []).filter(r => !blk.has(r.user_id)).forEach(r => out.push({ t: new Date(r.created_at), kind: 'comment', title: shortName(p3[r.user_id] && p3[r.user_id].full_name) + ' replied to your discussion', sub: '“' + r.body.slice(0, 80) + '”', href: '#/Thread?id=' + r.thread_id, new: true })); }
-        const ppl2 = await profilesOf(others.map(p => p.user_id));
-        others.slice(0, 5).forEach(p => out.push({ t: new Date(p.created_at), kind: 'post', title: shortName(ppl2[p.user_id] && ppl2[p.user_id].full_name) + ' shared a new photo', sub: p.caption || 'Night sky photo', href: '#/Photo?id=' + p.id, new: true }));
-      } catch (e) {}
-      return out.sort((a, b) => b.t - a.t);
+    isNew(x) { return !(store.get('notifIds', []) || []).includes(this.keyOf(x)) && (x.kind === 'reminder' || x.kind === 'report' || +x.t > this.seen()); },
+    items(fresh = true) { if (!fresh && this.last && Date.now() - this.at < 6e4) return Promise.resolve(this.last); return this.run || (this.run = this.load().finally(() => { this.run = null; })); },
+    async load() {
+      if (!me) await session(); const since = new Date(Date.now() - 7 * 864e5).toISOString(), out = [], q = async f => { try { await f(); } catch (e) {} };
+      (store.get('reminders', []) || []).filter(r => r.t > Date.now() - 864e5).forEach(r => out.push({ t: new Date(r.t), kind: 'reminder', title: r.name, sub: S.fmtDate(new Date(r.t), { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + S.fmtT(new Date(r.t)), soon: r.t > Date.now() && r.t < Date.now() + 864e5 }));
+      const blkP = blockedIds().catch(() => new Set()), nm = (pp, id) => shortName(pp[id] && pp[id].full_name);
+      await Promise.all([
+        q(async () => { const [{ data: np }, blk] = await Promise.all([sb.from('posts').select('id,user_id,caption,created_at').gt('created_at', since).order('created_at', { ascending: false }).limit(10), blkP]); const o = (np || []).filter(p => (!me || p.user_id !== me.id) && !blk.has(p.user_id)).slice(0, 5), pp = await profilesOf(o.map(p => p.user_id)); o.forEach(p => out.push({ t: new Date(p.created_at), kind: 'post', title: nm(pp, p.user_id) + ' shared a new photo', sub: p.caption || 'Night sky photo', href: '#/Photo?id=' + p.id })); }),
+        me && q(async () => { const [{ data: mine }, blk] = await Promise.all([sb.from('posts').select('id').eq('user_id', me.id).limit(200), blkP]), ids = (mine || []).map(p => p.id); if (!ids.length) return;
+          const [{ data: cs }, { data: lk }] = await Promise.all([sb.from('comments').select('post_id,user_id,body,created_at').in('post_id', ids).neq('user_id', me.id).gt('created_at', since).order('created_at', { ascending: false }).limit(20), sb.from('likes').select('post_id,user_id,created_at').in('post_id', ids).neq('user_id', me.id).gt('created_at', since).limit(50)]), pp = await profilesOf((cs || []).map(c => c.user_id));
+          (cs || []).filter(c => !blk.has(c.user_id)).forEach(c => out.push({ t: new Date(c.created_at), kind: 'comment', title: nm(pp, c.user_id) + ' commented on your photo', sub: '“' + c.body.slice(0, 80) + '”', href: '#/Photo?id=' + c.post_id }));
+          if (lk && lk.length) out.push({ t: new Date(Math.max(...lk.map(l => +new Date(l.created_at)))), kind: 'like', title: `${lk.length} like${lk.length > 1 ? 's' : ''} on your photos this week`, sub: 'Community', href: '#/Profile' }); }),
+        me && q(async () => { const [{ data: th }, blk] = await Promise.all([sb.from('forum_threads').select('id').eq('user_id', me.id).limit(100), blkP]), ids = (th || []).map(t => t.id); if (!ids.length) return;
+          const { data: rp } = await sb.from('forum_replies').select('thread_id,user_id,body,created_at').in('thread_id', ids).neq('user_id', me.id).gt('created_at', since).order('created_at', { ascending: false }).limit(20), pp = await profilesOf((rp || []).map(r => r.user_id));
+          (rp || []).filter(r => !blk.has(r.user_id)).forEach(r => out.push({ t: new Date(r.created_at), kind: 'comment', title: nm(pp, r.user_id) + ' replied to your discussion', sub: '“' + (r.body || 'Photo').slice(0, 80) + '”', href: '#/Thread?id=' + r.thread_id })); }),
+        me && q(async () => { const mp = await profile(); if (!mp || !mp.is_admin) return; const [{ count }, { count: fc }] = await Promise.all([sb.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'open'), sb.from('feedback').select('id', { count: 'exact', head: true }).eq('status', 'new')]);
+          if (count) out.push({ t: new Date(Date.now() + 1e9), kind: 'report', title: plural(count, 'report') + ' to review', sub: 'Community moderation', fn: moderation }); if (fc) out.push({ t: new Date(Date.now() + 9e8), kind: 'report', title: plural(fc, 'new feedback message'), sub: 'From the app', fn: feedbackInbox }); })]);
+      out.forEach(x => { x.new = (x.kind !== 'reminder' || !!x.soon) && this.isNew(x); }); this.at = Date.now(); return this.last = out.sort((a, b) => b.t - a.t);
     },
-    async count() { const it = await this.items(); return it.filter(x => x.new).length; },
-    markSeen() { store.set('notifSeen', Date.now()); }
+    async count() { const it = await this.items(false); return it.filter(x => x.new && this.isNew(x)).length; },
+    // opened once = seen: the dot goes and stays away until something new arrives
+    markSeen(items) { store.set('notifSeen', Date.now()); store.set('notifIds', (items || this.last || []).filter(x => x.kind === 'reminder' || x.kind === 'report').map(this.keyOf)); (this.last || []).forEach(x => { x.new = false; }); $$('.nd,[data-badge]').forEach(d => { d.style.display = 'none'; }); }
   };
   window.Notifs = Notifs;
 
@@ -799,8 +819,8 @@
     step1();
   }
   // bell dot on the community screens: only when there is something new
-  async function dot(root) { const b = $('[aria-label="Notifications"]', root), d = b && b.lastElementChild; if (!d || d.classList.contains('ai') || d.hasAttribute('data-badge')) return; d.style.display = 'none'; d.setAttribute('data-badge', ''); if (await Notifs.count()) d.style.display = ''; }
-  ['Community', 'Forum', 'Thread', 'Contest', 'Photo', 'Profile', 'Settings'].forEach(n => { const f = C[n]; C[n] = async (root, q) => { root.classList.add('ld'); try { await f(root, q || {}); } catch (e) { console.error(n, e); missing(root, 'Something went wrong', why(e)); } finally { root.classList.remove('ld'); } dot(root); }; });
+  async function dot(root) { const b = $('[aria-label="Notifications"]', root), d = b && b.lastElementChild; if (!d || d.classList.contains('ai') || d.hasAttribute('data-badge')) return; d.style.display = 'none'; d.classList.add('nd'); if (await Notifs.count()) d.style.display = ''; }
+  ['Community', 'Forum', 'Thread', 'Contest', 'ContestAdmin', 'Photo', 'Profile', 'Settings'].forEach(n => { const f = C[n]; C[n] = async (root, q) => { root.classList.add('ld'); try { await f(root, q || {}); } catch (e) { console.error(n, e); missing(root, 'Something went wrong', why(e)); } finally { root.classList.remove('ld'); } dot(root); }; });
   // tap the tab you are on to refresh; refresh by itself when you come back after 2 minutes
   document.addEventListener('click', e => { const a = e.target.closest('#view a[href^="#/"]'); if (a && a.getAttribute('href') === location.hash && /^#\/(Community|Forum|Contest|Profile)$/.test(location.hash)) { e.preventDefault(); A.route(); } });
   let left = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) left = Date.now(); else if (left && Date.now() - left > 12e4 && /^#\/(Community|Forum|Contest)$/.test(location.hash) && document.getElementById('sheet').hidden) A.route(); });
