@@ -2,7 +2,7 @@
    using the phrases of js/fr.js. The code keeps reading the English words, so nothing else changes. English loads none of it. */
 (function () {
   let L = null; try { L = JSON.parse(localStorage.getItem('astro.lang')); } catch (e) {}
-  if (L !== 'fr' && L !== 'en') L = /^fr/i.test(navigator.language || '') ? 'fr' : 'en';
+  if (L !== 'fr') L = 'en'; // French is shown to those who choose it; once approved, French phones can start in French
   window.Lang = { now: L, fr: L === 'fr', set(l) { try { localStorage.setItem('astro.lang', JSON.stringify(l)); } catch (e) {} if (l !== L) location.reload(); }, t: s => s, clean: s => s };
   if (L !== 'fr') return;
   document.documentElement.lang = 'fr';
