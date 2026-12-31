@@ -578,7 +578,7 @@ function starfield(){
   g.lineTo(r.width, r.height); g.lineTo(0, r.height); g.fill();
 }
 function openSky(p){
-  { const u = '../skymap/?q=' + encodeURIComponent(p.name), D = window.DeviceOrientationEvent; let d = false; const go = () => { if (!d) { d = true; location.href = u; } }; if (D && typeof D.requestPermission === 'function') { try { D.requestPermission().then(go, go); } catch (e) { go(); } setTimeout(go, 2500); } else go(); } return;
+  openSkyMap('skymap/?q=' + encodeURIComponent(p.name)); return;
   const heading = 0, pitch = 25;
   let dAz = ((p.vis.az - heading + 540) % 360) - 180, dAlt = p.vis.alt - pitch;
   const ang = Math.atan2(-dAlt, dAz) * 180 / Math.PI;
@@ -592,7 +592,7 @@ function openSky(p){
   $('sky').classList.add('on'); starfield();
 }
 $('skyClose').onclick = () => $('sky').classList.remove('on');
-$('tabSky').onclick = e => { e.preventDefault(); location.href = '../skymap/'; };
+$('tabSky').onclick = e => { e.preventDefault(); openSkyMap(''); };
 
 // live calendar sprite: one small lit disc per day, south-up as seen from Mauritius
 (function () {
@@ -613,6 +613,7 @@ const raw = location.hash.slice(1), h = raw.replace(/^planets\/?/, '');
 if (raw === 'moon') { location.replace('../#/Moon'); } else { const i = PL.findIndex(p => p.id === h); cur = i >= 0 ? i : PL.findIndex(p => p.id === 'jupiter'); showPlanet(cur, 1); }
 }
 </script>
+<script src="../js/skyopen.js"></script>
 <script src="../js/tap.js"></script>
 </body>
 </html>

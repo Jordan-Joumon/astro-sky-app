@@ -18,12 +18,12 @@
 
   // ---------- shared parts ----------
   const NAV = [['Tonight', 'Tonight', 'tonight'], ['Weather', 'Weather', 'weather'], ['SkyMap', 'Sky Map', ''], ['Moon', 'Explore', 'explore'], ['Community', 'Community', 'community']];
-  const TAB = { Tonight: 0, Weather: 1, LightMap: 1, ClearSky: 1, Moon: 3, MilkyWay: 3, Events: 3, EventDetail: 3, Community: 4, Forum: 4, Contest: 4, Profile: 4, Thread: 4, Photo: 4, Settings: 4, PhotoGuide: 3, ContestAdmin: 4 };
+  const TAB = { Tonight: 0, Weather: 1, LightMap: 1, ClearSky: 1, Moon: 3, MilkyWay: 3, Events: 3, EventDetail: 3, Community: 4, Forum: 4, Contest: 4, Profile: 4, Thread: 4, Photo: 4, Settings: 4, MyTonight: 0, PhotoGuide: 3, ContestAdmin: 4 };
   const navHtml = name => NAV.map(([h, n, i], k) => i ? `<a href="#/${h}"${TAB[name] === k ? ' aria-current="page"' : ''}><img src="assets/i/${i}.svg" alt="">${n}</a>` : `<a class="map" href="#/SkyMap"><span><i class="ai ai-sky-map mono" aria-hidden="true"></i></span>${n}</a>`).join('');
   const EXP = [['Moon', 'Moon'], ['MilkyWay', 'Milky Way'], ['Planets', 'Planets'], ['Events', 'Events']], COM = [['Community', 'Feed'], ['Forum', 'Forum'], ['Contest', 'Contest'], ['Profile', 'Profile']];
   const tabs = (list, on) => `<nav class="c-tabs" aria-label="Pages">${list.map(([h, n]) => `<a href="#/${h}"${h === on ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>`;
   const head = t => `<header class="c-head"><div><h1>${t}</h1><div class="c-where"><button class="c-loc" data-loc aria-label="Change place, now ${esc(short(S.getLoc().n))}"><span><img src="assets/i/location.svg" alt=""><b>${esc(short(S.getLoc().n))}</b><svg width="10" height="6" viewBox="0 0 10 6" fill="none" stroke="#F09D51" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg></span></button><i data-clock></i></div></div>
-    <div class="c-tools"><button class="c-ib" aria-label="Notifications">${ai('notification')}<span data-badge style="display:none"></span></button><div aria-label="Display mode"></div></div></header>`;
+    <div class="c-tools">${t === 'Tonight' ? `<a class="c-ib" href="#/MyTonight" aria-label="Customise this page">${im('view-options')}</a>` : ''}<button class="c-ib" aria-label="Notifications">${ai('notification')}<span data-badge style="display:none"></span></button><div aria-label="Display mode"></div></div></header>`;
   const h2 = (t, sub) => `<h2>${t}</h2>${sub ? `<p class="sub">${sub}</p>` : ''}`;
   const row = (icon, t, s, href, attr = '') => `<a class="row" href="${href}" ${attr}>${icon}<span><b>${t}</b><small>${s}</small></span></a>`;
   // every screen: same flat bottom bar and the same underlined tabs
@@ -97,37 +97,150 @@
     if (+now > t0 && +now < t1) { const [x, y] = P(f(+now), 150); s += `<circle cx="${x}" cy="${y}" r="7" fill="#fff" stroke="${ORANGE}" stroke-width="3"/>`; }
     return `<svg viewBox="0 0 360 230" role="img" aria-label="Night from sunset ${T(nt.sunset)} to sunrise ${T(nt.sunrise)}${best[0] ? `, best from ${T(best[0])} to ${T(best[1])}` : ''}">${s}</svg>`;
   }
+  // ---------- widgets of the Tonight page: each one exists in Large (L) and Small (S); the choice stays on the phone ----------
+  const CHEV = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8D93A1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+  const wh = (t, href, sub) => `<a class="wg-h" href="${href}"><h2>${t}</h2>${CHEV}</a>${sub ? `<p class="sub">${sub}</p>` : ''}`;
+  const tile = (name, href, body, pic = '') => `<a class="wg-t" href="${href}">${pic}<small>${name}</small>${body}</a>`;
+  const rbs = (a, b, c) => `<span class="wg-3"><i>Rises</i><b>${T(a)}</b><i>Best</i><b class="or">${T(b)}</b><i>Sets</i><b>${T(c)}</b></span>`;
+  const daysTo = d => { const key = x => Date.parse(new Date(+x + MU).toISOString().slice(0, 10)); return Math.round((key(d) - key(new Date())) / 864e5); }, inDays = d => { const n = daysTo(d); return n <= 0 ? 'Tonight' : n === 1 ? 'Tomorrow' : `In ${n} days`; };
+  const dm = d => S.fmtDate(d, { day: 'numeric', month: 'short' }), wdm = d => S.fmtDate(d, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
+  const darker = loc => { const rod = /Rodrigues/.test(loc.n), b = Math.max(1, Math.min(9, Math.round(loc.b))), km = p => Math.hypot((p.lat - loc.lat) * 111, (p.lon - loc.lon) * 111 * Math.cos(loc.lat * Math.PI / 180)); const l = S.PLACES.filter(p => p.m && /Rodrigues/.test(p.n) === rod && p.b < b).map(p => ({ p, km: km(p) })).sort((x, y) => x.km - y.km), c = l.find(x => x.p.b <= b - 2 && x.km < 45) || l[0]; return { b, c, min: c && Math.max(5, Math.round(c.km * 1.6)) }; };
+  const bort = b => `<span class="wg-b" style="background:${IslandMap.colorAt(b)};color:${b <= 2 ? '#fff' : '#011124'}">${b}</span>`;
+  const VIEW = { mru: [57.27319, -20.55296, 57.82681, -19.94699, 720, 840], rod: [63.31526, -19.77936, 63.50474, -19.64063, 720, 560] };
+  // the light map around the user's place
+  function mapView(loc) { const k = /Rodrigues/.test(loc.n) ? 'rod' : 'mru', [w, s, e, n, W0, H0] = VIEW[k], my = a => Math.log(Math.tan(Math.PI / 4 + a * Math.PI / 360)), x = (loc.lon - w) / (e - w), y = (my(n) - my(loc.lat)) / (my(n) - my(s)), z = 1.45, h = z * H0 / W0, box = 170 / 320, cl = (v, m) => Math.max(m, Math.min(0, v)), l = cl(.5 - x * z, 1 - z), t = cl(box / 2 - y * h, box - h);
+    return `<a class="wg-m" href="#/LightMap" aria-label="Light pollution map around ${esc(short(loc.n))}"><img src="assets/lp/view_${k}.webp" alt="" style="width:${z * 100}%;left:${l * 100}%;top:${t / box * 100}%"><i style="left:${(l + x * z) * 100}%;top:${(t + y * h) / box * 100}%"></i><small>© OpenStreetMap</small></a>`; }
+  const night6 = (nt, now) => { const b = new Date(+nt.ns + MU), base = Date.UTC(b.getUTCFullYear(), b.getUTCMonth(), b.getUTCDate(), 18) - MU; return Array.from({ length: 6 }, (_, i) => new Date(base + i * 2 * H)); };
+  const hourOf = d => S.fmtH(new Date(+d + MU).getUTCHours());
+  function curve(c) { // clouds from 6 pm to 4 am, the best hours in orange
+    const hs = night6(c.nt), v = hs.map(h => c.at(h)).map(x => x && Math.abs(x.t) ? Math.round(x.cc) : null); if (v.some(x => x == null)) return '';
+    const X = i => 26.7 + i * 53.33, Y = p => 92 - p * .62, d = A.smooth(v.map((p, i) => [X(i), Y(p)])), top = Math.max(0, Math.min(...v.map(Y)) - 24), xt = t => X(Math.max(0, Math.min(5, (t - hs[0]) / (2 * H))));
+    return `<svg class="wg-c" viewBox="0 ${top.toFixed(0)} 320 ${(120 - top).toFixed(0)}" role="img" aria-label="Clouds tonight: ${v.map((p, i) => `${hourOf(hs[i])} ${p}%`).join(', ')}"><path d="${d} L${X(5)},96 L${X(0)},96Z" fill="#13294A"/><path d="${d}" fill="none" stroke="#C4C8D2" stroke-width="2" stroke-linecap="round"/>${c.best[0] ? `<clipPath id="wgc"><rect x="${xt(c.best[0])}" y="0" width="${Math.max(0, xt(c.best[1]) - xt(c.best[0]))}" height="120"/></clipPath><path d="${d}" fill="none" stroke="${ORANGE}" stroke-width="4" clip-path="url(#wgc)"/>` : ''}<g font-family="Montserrat" font-size="12" text-anchor="middle">${v.map((p, i) => `<text x="${X(i)}" y="${Y(p) - 10}" fill="#fff" font-weight="600">${p}%</text><text x="${X(i)}" y="115" fill="#C4C8D2">${hourOf(hs[i])}</text>`).join('')}</g></svg>`; }
+  function sky(c) { const hs = night6(c.nt), v = hs.map(h => c.at(h)).map(x => x ? x.cc : null); if (v.some(x => x == null)) return ''; const lo = Math.min(...v), hi = Math.max(...v), up = v[5] - v[0]; let k = 0, m = 0; for (let i = 1; i < 6; i++) { const s = (v[i] - v[i - 1]) * Math.sign(up); if (s > m) { m = s; k = i; } }
+    return hi < 25 ? 'clear all night' : lo > 75 ? 'cloudy all night' : up > 15 ? `more cloud after ${hourOf(hs[k - 1])}` : up < -15 ? `clearer after ${hourOf(hs[k])}` : lo > 50 ? 'mostly cloudy tonight' : hi < 50 ? 'mostly clear tonight' : 'some cloud during the night'; }
+  let coreMemo = null; // next night with a good photo score: tonight, else the next new Moons
+  function nextCore(loc) { const k = new Date(Date.now() + MU).toISOString().slice(0, 10), id = k + loc.n; if (coreMemo && coreMemo.id === id) return coreMemo; const key = d => new Date(+d + MU).toISOString().slice(0, 10); let r = { k, ...photoNight(loc, k) }, d = new Date(); const first = r;
+    for (let i = 0; i < 4 && r.sc < 60; i++) { const q = S.A.SearchMoonPhase(0, d, 40); if (!q) break; const kk = key(q.date); r = { k: kk, ...photoNight(loc, kk) }; d = new Date(+q.date + 5 * 864e5); } if (r.sc < 60) r = first; return coreMemo = { id, ...r, d: new Date(r.k + 'T18:00:00+04:00') }; }
+  const issArc = '<svg viewBox="0 0 320 96" aria-hidden="true"><path d="M10 88H310" stroke="#33445E" stroke-width="2" stroke-linecap="round"/><path d="M24 86Q160 -46 296 86" fill="none" stroke="#F09D51" stroke-width="3" stroke-dasharray="1 9" stroke-linecap="round"/></svg>';
+  const WAIT = '<p class="sub" style="padding:18px 0">One moment…</p>';
+  const W = {
+    score: { n: 'Night score', i: 'tonight', d: 'Is tonight a good night, and when',
+      L: c => `<a class="t-hero" href="#/Weather" aria-label="Night score${c.wait ? '' : ' ' + c.sc}, open Weather">${c.nt.sunset && c.nt.sunrise ? arc(c.nt, c.best, c.now) : ''}
+          <div class="t-mid"><div class="ls" data-sc>${c.wait ? '…' : c.sc}</div><div class="lb" style="color:${colNight(c.wait ? null : c.sc)}">${c.wait ? 'Checking the weather' : cap(S.label(c.sc).toLowerCase()) + (c.w ? '' : ', no forecast')}</div><p>${c.best[0] ? `Best from <b>${T(c.best[0])}</b> to <b>${T(c.best[1])}</b>` : 'No full darkness tonight'}</p></div>
+          <div class="t-ends ends"><span>${im('sunset')}<span>Sunset <b>${T(c.nt.sunset)}</b></span></span><span><span>Sunrise <b>${T(c.nt.sunrise)}</b></span>${im('sunrise')}</span></div></a>
+        <div class="sec" style="padding-top:20px"><div class="t-four go">${c.four.map(([i, v, l, h, t]) => `<a href="${h}" aria-label="${l} ${v}, ${t}">${im(i)}<b class="n">${v}</b><small>${l}</small></a>`).join('')}</div>
+          <button class="t-how" data-learn2><img src="assets/i/tooltip-closed.svg" alt="">How this score is made</button></div>`,
+      S: c => tile('Night score', '#/Weather', `<span><b class="n" style="font-size:54px">${c.wait ? '…' : c.sc}</b><span class="tx"><b style="color:${colNight(c.wait ? null : c.sc)}">${c.wait ? 'Checking' : cap(S.label(c.sc).toLowerCase())}</b><br>${c.best[0] ? 'Best from ' + T(c.best[0]) : 'No full darkness'}</span></span>`),
+      init: (c, el, z) => { if (z !== 'L') return; $('[data-learn2]', el).onclick = A.learn; if (!c.wait && !c.root.dataset.counted) { c.root.dataset.counted = 1; A.countUp($('[data-sc]', el), c.sc); } } },
+    weather: { n: 'Weather', i: 'weather', d: 'Clouds by hour, next 7 nights',
+      L: c => { const cur = c.at(c.now), s = cur ? sky(c) : ''; return `<div class="sec">${wh('Weather', '#/Weather', cur ? `${Math.round(cur.temp)}° now${s ? ', ' + s : ''}` : c.wait ? 'Checking the forecast' : 'No forecast, you may be offline')}${cur ? `<p class="wg-l"><b>Cloud cover</b>${c.best[0] ? `<b class="or">Best ${T(c.best[0])} to ${T(c.best[1])}</b>` : ''}</p>${curve(c)}` : ''}<p class="wg-l" style="margin-top:20px"><b>Next 7 nights, score out of 100</b></p><div class="wg-7">${c.week().map(x => `<span><b class="n" style="color:${colNight(x.sc)}">${x.sc == null ? '–' : x.sc}</b>${S.fmtDay(x.d)}</span>`).join('')}</div></div>`; },
+      S: c => { const cur = c.at(c.now); return tile('Weather', '#/Weather', `<span class="wg-r"><img src="assets/i/weather.svg" alt="" style="width:38px;height:38px"><b class="n" style="font-size:38px">${cur ? Math.round(cur.temp) + '°' : '–'}</b></span><span class="tx">${c.n.cc == null ? (c.wait ? 'Checking' : 'No forecast') : Math.round(c.n.cc) + '% cloud tonight'}<br>${c.n.wind == null ? '' : 'Wind ' + Math.round(c.n.wind) + ' km/h'}</span>`); } },
+    moon: { n: 'Moon', i: 'moon', d: 'Phase, rise and set, next nights',
+      L: c => { const m = c.moon(); return `<div class="sec">${wh('Moon', '#/Moon')}<a class="wg-mo" href="#/Moon"><canvas data-mc role="img" aria-label="The Moon tonight"></canvas><span><b class="n">${cap(c.nt.moon.name.toLowerCase())}</b><i>${m.lit}% lit</i><i>${m.next[0]} <b>${dm(m.next[1])}</b></i></span></a><div class="t-3"><span>Rises<b>${TB(m.rise)}</b></span><span>Best time<b class="or">${TB(m.best)}</b></span><span>Sets<b>${TB(m.set)}</b></span></div><div class="wg-6">${m.six.map(x => `<span><canvas></canvas>${S.fmtDay(x.d)}<b>${x.p}%</b></span>`).join('')}</div></div>`; },
+      S: c => { const m = c.moon(); return tile('Moon', '#/Moon', `<span><b class="n" style="font-size:22px">${m.lit}% lit</b>${rbs(m.rise, m.best, m.set)}</span>`, '<canvas data-mc class="pc" style="width:54px;height:54px"></canvas>'); },
+      init: (c, el, z) => { const m = c.moon(); MoonPhase.draw($('[data-mc]', el), m.el, z === 'L' ? 420 : 200); if (z === 'L') $$('.wg-6 canvas', el).forEach((v, i) => MoonPhase.draw(v, m.six[i].el, 96)); } },
+    planets: { n: 'Planets', i: 'planet-saturn', d: 'Which planets are up, in order',
+      L: () => `<div style="padding:0 20px">${wh('Planets Visible tonight', '#/Planets', 'In order of appearance after sunset')}</div><div data-pl></div><div class="t-pick"></div>`,
+      S: c => { const b = c.bodies.find(x => x.n !== 'Moon'); return tile('Planets', '#/Planets', b ? `<span><b class="n" style="font-size:22px">${b.n}</b>${rbs(b.rise, b.best.t, b.set)}</span>` : '<span class="tx">No bright planet is up tonight</span>', b ? `<img class="pc" src="assets/n/p-${b.n.toLowerCase()}.webp" alt="" style="width:58px;height:58px">` : ''); },
+      init: (c, el, z) => { if (z === 'L') planets(el, c.bodies); } },
+    milky: { n: 'Milky Way', i: 'camera', d: 'The next good night to photograph it',
+      L: () => `<a class="wg-y" href="#/MilkyWay"><img src="assets/n/tree.webp" alt=""><span class="wg-h"><h2>Milky Way</h2>${CHEV}</span><span data-my></span></a>`, S: () => tile('Milky Way', '#/MilkyWay', '<span data-my class="tx">One moment…</span>', '<img class="bg" src="assets/n/tree.webp" alt=""><i class="sh"></i>'),
+      init: (c, el, z) => setTimeout(() => { const o = $('[data-my]', el); if (!o || !o.isConnected) return; const k = nextCore(c.loc), w = k.sc >= 80 ? 'Great night' : k.sc >= 60 ? 'Good night' : 'Core season is over', n = `<b class="n" style="color:${colScore(k.sc)};font-size:${z === 'L' ? 60 : 44}px">${k.sc}</b>`; el.querySelector('a').href = '#/MilkyWay?d=' + k.k;
+        o.innerHTML = z === 'S' ? `${n}<br>${k.sc >= 60 ? 'Next ' + w.toLowerCase() : 'Tonight'}<br>${wdm(k.d)}` : `<span class="wg-r">${n}<span class="tx"><b style="font-size:16px">${w}, ${wdm(k.d)}</b><br>${k.why}</span></span><span class="t-3"><span>Best time<b class="or">${k.b ? TB(k.b.t) : '–'}</b></span><span>Height<b>${k.b ? Math.round(k.b.alt) + '°' : '–'}</b></span><span>Moon<b>${Math.round(k.il * 100)}% lit</b></span></span>`; }, 60) },
+    events: { n: 'Events', i: 'celestial-event', d: 'What is coming in the sky',
+      L: () => `<div class="sec">${wh('Next events', '#/Events')}<div data-ev>${WAIT}</div></div>`, S: () => tile('Next event', '#/Events', '<span data-ev class="tx">One moment…</span>'),
+      init: async (c, el, z) => { const o = $('[data-ev]', el); try { await S.eventsReady(c.loc, c.now); } catch (e) {} if (!o.isConnected) return; const ev = S.events(c.loc, c.now), hi = A.pickHi(ev, c.now); if (!hi) { o.textContent = 'No event in the next months'; return; }
+        const d = A.evDay(hi), to = e => '#/EventDetail?e=' + encodeURIComponent(e.id); if (z === 'S') { el.querySelector('a').href = to(hi); o.innerHTML = `<b class="n" style="font-size:34px;color:#fff">${dm(d)}</b><br>${esc(hi.name)}<br><b class="or">${inDays(d)}</b>`; return; }
+        const rest = [...ev].filter(e => e !== hi && e.date > c.now).sort((a, b) => a.from - b.from).slice(0, 2), bt = e => e.kind === 'newmoon' ? 'Darkest sky of the month' : 'Best at ' + T(e.best);
+        o.innerHTML = `<a class="wg-e" href="${to(hi)}"><img src="assets/ev/${A.bgOf(hi).slice(3)}-b.webp" alt=""><i class="sh"></i><span><b class="or">${inDays(d)}</b><b class="n">${esc(hi.name)}</b>${wdm(d)}, ${bt(hi)[0].toLowerCase() + bt(hi).slice(1)}</span><b class="n" style="font-size:30px;color:${colScore(hi.score)}">${hi.score}</b></a>${rest.map(e => { const x = A.evDay(e); return `<a class="wg-er" href="${to(e)}"><span><b class="n">${S.fmtDate(x, { day: 'numeric' })}</b><small>${S.fmtDate(x, { month: 'short' })}</small></span><span><b>${esc(e.name)}</b><small>${bt(e)}</small></span><b class="n" style="color:${colScore(e.score)}">${e.score}</b></a>`; }).join('')}`; } },
+    best: { n: 'Best tonight', i: 'best-tonight-star', d: 'Nebulae and clusters worth finding',
+      L: () => `<div class="sec">${h2('Best tonight', 'Scored on height in the sky, not on weather')}<div data-best></div></div>`,
+      S: c => { const x = [...c.stars()].sort((a, b) => b.score - a.score)[0]; return x ? `<button class="wg-t" data-bs><img class="pc" src="${x.img}" alt="" style="width:58px;height:58px;border-radius:12px;object-fit:cover"><small style="max-width:60px">Best tonight</small><span><b class="n" style="font-size:22px">${esc(x.n.split(' · ')[0])}</b><span class="tx">Best at ${T(x.high || x.t)}</span></span></button>` : tile('Best tonight', '#/SkyMap', '<span class="tx">Nothing high enough tonight</span>'); },
+      init: (c, el, z) => { if (z === 'L') return bestRows(el, c.stars()); const b = $('[data-bs]', el); if (b) b.onclick = () => A.bestDetail([...c.stars()].sort((a, d) => d.score - a.score)[0]); } },
+    iss: { n: 'Space Station', i: 'iss-satellite', d: 'When the ISS flies over you',
+      L: () => `<div class="sec">${wh('Space Station', 'skymap/?iss=1')}<div data-is>${WAIT}</div></div>`, S: () => tile('Space Station', 'skymap/?iss=1', `<span class="wg-ia">${issArc}<img src="assets/i/iss-satellite.svg" alt=""></span><span data-is class="tx">One moment…</span>`),
+      init: async (c, el, z) => { const o = $('[data-is]', el); let p; try { p = await ISS.next(c.loc); } catch (e) { p = undefined; } if (!o.isConnected) return;
+        if (!p) { o.innerHTML = `<span class="tx">${p === null ? 'No visible pass in the next 10 days' : 'Could not work out the next pass'}</span>`; return; } const f = new Date(p.from), min = Math.max(1, Math.round((p.to - p.from) / 6e4));
+        if (z === 'S') { o.innerHTML = `<b class="n or" style="font-size:28px">${T(f)}</b><br>${wdm(f)}, ${min} min`; return; }
+        o.innerHTML = `<span class="wg-ia">${issArc}<img src="assets/i/iss-satellite.svg" alt=""></span><p class="wg-l" style="margin:6px 0 0;color:#C4C8D2;font-weight:400"><span>${cap(way(p.rise.az))}</span><span>Up to ${Math.round(p.max.el)}° high</span><span>${cap(way(p.set.az))}</span></p><div class="wg-l" style="align-items:center;margin-top:12px"><span class="tx"><b class="n or" style="font-size:30px">${T(f)}</b><br>${wdm(f)}, visible for ${min} minute${min > 1 ? 's' : ''}</span>${p.rise.t > Date.now() ? '<button class="lnk" data-ir></button>' : ''}</div>`;
+        const b = $('[data-ir]', o), paint = () => { b.textContent = ISS.mine(p) ? 'Reminder set' : 'Remind me'; }; if (b) { paint(); b.onclick = async () => { await ISS.toggle(p); paint(); }; } } },
+    dark: { n: 'Darkness', i: 'sunset', d: 'Sunset, full darkness and first light',
+      L: ({ nt }) => `<div class="sec">${wh('When will it be dark?', '#/Weather', nt.darkS ? span(nt.darkH * H) + ' of full darkness tonight' : 'The sky keeps a little light all night')}<div class="wg-bar"></div><div class="wg-l" style="margin-top:12px;font-weight:400;color:#C4C8D2">${[['Sun sets', nt.sunset], ['Fully dark', nt.darkS, 1], ['First light', nt.darkE, 1], ['Sun rises', nt.sunrise]].map(([l, t, o], i) => `<span style="text-align:${i < 2 ? 'left' : 'right'}">${l}<b class="${o ? 'or' : ''}">${T(t)}</b></span>`).join('')}</div></div>`,
+      S: ({ nt }) => tile(nt.darkS ? 'Fully dark at' : 'Darkness', '#/Weather', `<span class="wg-bar" style="margin:0"></span><span><b class="n or" style="font-size:30px">${nt.darkS ? T(nt.darkS) : 'Not tonight'}</b><span class="tx">Sun sets ${T(nt.sunset)}</span></span>`) },
+    place: { n: 'Dark places', i: 'night-vision-eye', d: 'How dark your place is, and where to go',
+      L: c => { const k = darker(c.loc), r = (b, t, s) => `<a class="wg-p" href="#/LightMap">${bort(b)}<span><b>${t}</b><small>${s}</small></span></a>`; return `<div class="sec">${wh('Dark places near you', '#/LightMap')}${mapView(c.loc)}${r(k.b, esc(short(c.loc.n)), `Sky darkness ${k.b} out of 9, 1 is the darkest`)}${k.c ? r(k.c.p.b, esc(short(k.c.p.n)) + ' is darker', `About ${k.min} minutes away`) : ''}</div>`; },
+      S: c => { const k = darker(c.loc); return tile('Sky darkness', '#/LightMap', `<span class="wg-r">${bort(k.b)}<span class="tx">out of 9</span></span><span class="tx">${k.c ? `Darker at ${esc(short(k.c.p.n))},<br>${k.min} min away` : 'One of the darkest skies'}</span>`); } },
+    comm: { n: 'Community', i: 'community', d: 'Latest photos and clear sky reports',
+      L: () => `<div style="padding:0 20px"><a class="wg-h" href="#/Community"><h2 style="color:#C4C8D2"><span class="or">Astro</span> Community</h2>${CHEV}</a></div><div data-photo style="min-height:61cqw"></div><div style="padding:0 20px">${row(im('report-clear'), 'Is your sky clear?', '<span data-rep>No reports yet tonight, add yours</span>', '#/ClearSky')}</div>`,
+      S: () => tile('<span class="or">Astro</span> Community', '#/Community', '<span class="tx" data-ph><b>Latest photo</b><br>See what members share</span>', '<img class="bg" src="assets/n/tree.webp" alt=""><i class="sh"></i>'),
+      init: async (c, el, z) => { if (z === 'L') return feed(el); let d = null; try { d = window.Community && await Community.latest(1); } catch (e) {} const p = d && d.posts[0]; if (p && el.isConnected) { $('.bg', el).src = p.img; el.querySelector('a').href = '#/Photo?id=' + p.id; $('[data-ph]', el).innerHTML = `<b>${esc(p.who)}</b><br>${esc((p.caption || 'Shared a new photo').slice(0, 38))}`; } } }
+  };
+  const PRE = { std: ['Standard', 'tonight', [['score', 'L'], ['planets', 'L'], ['best', 'L'], ['comm', 'L']]], moon: ['Moon lover', 'moon', [['moon', 'L'], ['score', 'S'], ['dark', 'S'], ['planets', 'L'], ['events', 'L']]],
+    wx: ['Weather first', 'weather', [['weather', 'L'], ['score', 'S'], ['moon', 'S'], ['place', 'L'], ['events', 'S'], ['iss', 'S']]], photo: ['Photographer', 'camera', [['milky', 'L'], ['weather', 'S'], ['dark', 'S'], ['best', 'L'], ['place', 'L']]] };
+  const copy = l => l.map(x => [...x]);
+  function myList() { const l = A.store.get('widgets', null), seen = {}; return Array.isArray(l) ? l.filter(x => Array.isArray(x) && W[x[0]] && !seen[x[0]] && (seen[x[0]] = 1)).map(x => [x[0], x[1] === 'S' ? 'S' : 'L']) : copy(PRE.std[2]); }
+
   screen('Tonight', async root => {
-    const loc = S.getLoc(), nt = theNight(loc);
-    setTimeout(() => S.eventsReady && S.eventsReady(S.getLoc()), 3500); // events ready before the user opens them
-    // planets above 10° tonight, then the Moon
-    const bodies = nt.planets.filter(p => p.visible).map(p => ({ n: p.name, best: p.best, ...riseSet(p.name, nt.obs, p.best.t) }));
-    if (nt.moon.illum > .03 && nt.sunset && nt.sunrise) { let b = { alt: -90 }; for (let t = +nt.sunset; t <= +nt.sunrise; t += 9e5) { const h = S.horiz('Moon', new Date(t), nt.obs); if (h.alt > b.alt) b = { ...h, t: new Date(t) }; } if (b.alt > 3) bodies.push({ n: 'Moon', best: b, ...riseSet('Moon', nt.obs, b.t) }); }
+    const loc = S.getLoc(), nt = theNight(loc), list = myList(), has = k => list.some(x => x[0] === k), memo = {}, once = (k, f) => () => k in memo ? memo[k] : (memo[k] = f());
+    setTimeout(() => S.eventsReady && S.eventsReady(S.getLoc()), has('events') ? 0 : 3500); // events ready before the user opens them
+    // the Moon at its highest tonight, then the planets above 10°
+    const moonTop = once('mt', () => { let b = { alt: -90 }; if (nt.sunset && nt.sunrise) for (let t = +nt.sunset; t <= +nt.sunrise; t += 9e5) { const h = S.horiz('Moon', new Date(t), nt.obs); if (h.alt > b.alt) b = { ...h, t: new Date(t) }; } return b; });
+    const bodies = has('planets') ? nt.planets.filter(p => p.visible).map(p => ({ n: p.name, best: p.best, ...riseSet(p.name, nt.obs, p.best.t) })) : [];
+    if (has('planets') && nt.moon.illum > .03 && moonTop().alt > 3) bodies.push({ n: 'Moon', best: moonTop(), ...riseSet('Moon', nt.obs, moonTop().t) });
     // first the ones already up at sunset, the next to set first; then the others as they rise
     const first = b => b.rise && b.rise > nt.sunset ? +b.rise : +nt.sunset; if (nt.sunset) bodies.sort((p, q) => first(p) - first(q) || (p.set || 0) - (q.set || 0));
-    const stars = A.bestList(loc, nt.sunset ? new Date(+nt.sunset + H) : new Date());
+    const stars = once('st', () => A.bestList(loc, nt.sunset ? new Date(+nt.sunset + H) : new Date()));
+    const moon = once('mo', () => { const mid = new Date(+(nt.sunset || Date.now()) + 5 * H), t = moonTop(), up = t.alt > 3, rs = riseSet('Moon', nt.obs, up ? t.t : mid), E = S.A; let q = E.SearchMoonQuarter(new Date()); while (q.quarter % 2) q = E.NextMoonQuarter(q);
+      return { lit: Math.round(nt.moon.illum * 100), el: E.MoonPhase(mid), best: up ? t.t : null, ...rs, next: [q.quarter ? 'Full Moon' : 'New Moon', q.time.date], six: Array.from({ length: 6 }, (_, i) => { const d = new Date(+mid + (i + 1) * 864e5); return { d: new Date(+d - 3 * H), el: E.MoonPhase(d), p: Math.round(E.Illumination('Moon', d).phase_fraction * 100) }; }) }; });
     await withWeather(root, (w, wait) => {
       const n = nightAvg(w, nt), sc = nightScore(loc, nt, n), now = new Date();
       let best = [nt.darkS, nt.darkE]; // clearest stretch of the dark hours
       if (n.s.length && nt.darkS) { const dk = S.between(w, nt.darkS, nt.darkE); if (dk.length > 3) { let bi = 0, bv = 1e9; for (let i = 0; i + 3 < dk.length; i++) { const v = dk.slice(i, i + 4).reduce((s, x) => s + x.cc, 0); if (v < bv) { bv = v; bi = i; } } best = [dk[bi].t, new Date(dk[Math.min(dk.length - 1, bi + 5)].t)]; } }
       window.__tonight = { sc, cloud: n.cc, rh: n.rh, wind: n.wind, nt, best, loc, now };
       const four = [['cloud', pc(n.cc), 'Cloud', '#/Weather?s=week', 'open the next 7 nights'], ['moon', Math.round(nt.moon.illum * 100) + '%', 'Moonlight', '#/Moon?s=cal', 'open the Moon calendar'], ['wind', n.wind == null ? '–' : Math.round(n.wind), 'Wind km/h', '#/Weather?s=now', 'open tonight\u2019s conditions'], ['clarity-eye', n.cc == null ? '–' : S.clarity(n.cc, n.rh || 70, 20000), 'Clarity', '#/Weather?s=now', 'open tonight\u2019s conditions']];
-      page(root, 'Tonight', 'Tonight', `
-        <a class="t-hero" href="#/Weather" aria-label="Night score${wait ? '' : ' ' + sc}, open Weather">${nt.sunset && nt.sunrise ? arc(nt, best, now) : ''}
-          <div class="t-mid"><div class="ls" data-sc>${wait ? '…' : sc}</div><div class="lb" style="color:${colNight(wait ? null : sc)}">${wait ? 'Checking the weather' : cap(S.label(sc).toLowerCase()) + (w ? '' : ', no forecast')}</div><p>${best[0] ? `Best from <b>${T(best[0])}</b> to <b>${T(best[1])}</b>` : 'No full darkness tonight'}</p></div>
-          <div class="t-ends ends"><span>${im('sunset')}<span>Sunset <b>${T(nt.sunset)}</b></span></span><span><span>Sunrise <b>${T(nt.sunrise)}</b></span>${im('sunrise')}</span></div></a>
-        <section class="sec" style="padding-top:20px"><div class="t-four go">${four.map(([i, v, l, h, t]) => `<a href="${h}" aria-label="${l} ${v}, ${t}">${im(i)}<b class="n">${v}</b><small>${l}</small></a>`).join('')}</div>
-          <button class="t-how" data-learn2><img src="assets/i/tooltip-closed.svg" alt="">How this score is made</button></section>
-        <section style="padding-top:28px"><div style="padding:0 20px">${h2('Planets Visible tonight', 'In order of appearance after sunset')}</div><div data-pl></div><div class="t-pick"></div></section>
-        <section class="sec">${h2('Best tonight', 'Scored on height in the sky, not on weather')}<div data-best></div></section>
-        <section style="padding-top:36px"><div style="display:flex;justify-content:space-between;align-items:center;padding:0 20px"><h2 style="color:#C4C8D2"><span class="or">Astro</span> Community</h2><a class="lnk" href="#/Community">See all</a></div><div data-photo style="min-height:61cqw"></div>
-          <div style="padding:0 20px">${row(im('report-clear'), 'Is your sky clear?', '<span data-rep>No reports yet tonight, add yours</span>', '#/ClearSky')}${A.bookRow('tonight')}</div></section>`);
-      $('[data-learn2]', root).onclick = A.learn;
-      if (!wait && !root.dataset.counted) { root.dataset.counted = 1; A.countUp($('[data-sc]', root), sc); }
-      planets(root, bodies); bestRows(root, stars); feed(root);
+      const at = t => { const x = w && w.length ? w.reduce((a, c) => Math.abs(c.t - t) < Math.abs(a.t - t) ? c : a) : null; return x && Math.abs(x.t - t) < 2 * H ? x : null; };
+      let wk = null; const week = () => wk || (wk = Array.from({ length: 7 }, (_, i) => { const d = new Date((nt.sunset ? +nt.sunset - 2 * H : +now) + i * 864e5), n2 = w && i ? S.night(loc, d) : nt, a = nightAvg(w, n2); return { d, sc: a.s.length ? nightScore(loc, n2, a) : null }; }));
+      const c = { root, loc, nt, w, wait, n, sc, best, now, four, at, week, bodies, stars, moon };
+      let col = 0; const html = list.map(([k, z], i) => { let cls = 'wg-L'; if (z === 'S') { const nx = list[i + 1]; if (!col && !(nx && nx[1] === 'S')) cls = 'wg-S one'; else { cls = 'wg-S ' + (col ? 'r' : 'l'); col = 1 - col; } if (list[i - (cls.endsWith(' r') ? 2 : 1)] && list[i - (cls.endsWith(' r') ? 2 : 1)][1] === 'S') cls += ' up'; } let h = ''; try { h = W[k][z](c); } catch (e) { console.error('widget', k, e); } return h ? `<section class="${cls}" data-wg="${k}" data-z="${z}" aria-label="${W[k].n}">${h}</section>` : ''; }).join('');
+      page(root, 'Tonight', 'Tonight', `<div class="wg">${html || '<p class="sub wg-L" style="padding:60px 40px;text-align:center">Your page is empty. Add the widgets you like.</p>'}</div>
+        <section style="padding:24px 20px 0">${A.bookRow('tonight')}<a class="wg-go" href="#/MyTonight">${im('view-options')}Customise this page</a></section>`);
+      $$('[data-wg]', root).forEach(el => { const f = W[el.dataset.wg].init; if (f) try { Promise.resolve(f(c, el, el.dataset.z)).catch(e => console.error('widget', el.dataset.wg, e)); } catch (e) { console.error('widget', el.dataset.wg, e); } });
       tick();
     });
+    setTimeout(() => ask(root), 1400);
   });
+  // once, on the first visit: what should come first?
+  function ask(root) {
+    if (!root.isConnected || A.store.get('widgetsAsked', false) || A.store.get('widgets', null) || !document.getElementById('sheet').hidden || document.getElementById('ntop') || (window.SkyFull && SkyFull.open)) return; A.store.set('widgetsAsked', true);
+    const O = [['std', 'tonight', 'A bit of everything', 'Night score, planets, best objects'], ['moon', 'moon', 'The Moon', 'Phase, rise and set, next nights'], ['wx', 'weather', 'The weather', 'Clouds, wind, next 7 nights'], ['photo', 'camera', 'Night photography', 'Milky Way, darkness, dark places']];
+    sheet(`<h3>What do you want to see first?</h3><p>We put it at the top of your Tonight page. You can change it at any time with the ${im('view-options', 'wg-in')} button.</p>${O.map(([k, i, t, s]) => `<button class="wg-o" data-o="${k}">${im(i)}<span><b>${t}</b><small>${s}</small></span>${CHEV}</button>`).join('')}<button class="wg-sk" data-close>Skip</button>`, c => $$('[data-o]', c).forEach(b => b.onclick = () => { A.store.set('widgets', copy(PRE[b.dataset.o][2])); closeSheet(); A.route(); }));
+  }
+
+  // ---------- My Tonight page ----------
+  screen('MyTonight', root => {
+    let list = myList(); const save = () => A.store.set('widgets', list), same = k => JSON.stringify(PRE[k][2]) === JSON.stringify(list), sv = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg>`; A.store.set('widgetsAsked', true);
+    page(root, 'MyTonight', '', `<header class="wg-top"><h1>My Tonight page</h1><button data-ok>Done</button></header><section class="sec" style="padding-top:20px"><h2>Quick start</h2><div class="wg-q"></div></section><section class="sec" style="padding-top:28px"><h2>On my page</h2><p class="sub">Drag the lines on the right to change the order</p><div class="wg-ls"></div></section><section class="sec" style="padding-top:28px" data-add><h2>Add a widget</h2><div class="wg-ad"></div></section><p class="sub" style="padding:20px 20px 0">Saved on this phone.</p>`);
+    $('[data-ok]', root).onclick = () => go('Tonight'); const box = $('.wg-ls', root);
+    function draw(focus) {
+      $('.wg-q', root).innerHTML = Object.keys(PRE).map(k => `<button data-q="${k}" aria-pressed="${same(k)}">${im(PRE[k][1])}${PRE[k][0]}</button>`).join('');
+      box.innerHTML = list.map(([k, z]) => `<div class="wg-w" data-k="${k}"><button data-rm aria-label="Remove ${W[k].n}"><i>${sv('M6 12h12')}</i></button>${im(W[k].i)}<b>${W[k].n}</b><button data-z aria-label="${W[k].n} is ${z === 'L' ? 'large' : 'small'}, change size"><span class="${z === 'S' ? 'on' : ''}">Small</span><span class="${z === 'L' ? 'on' : ''}">Large</span></button><button data-dr aria-label="Move ${W[k].n}, use the up and down arrows">${sv('M5 8h14M5 12h14M5 16h14')}</button></div>`).join('') || '<p class="sub" style="padding:16px 0">Nothing yet. Add a widget below.</p>';
+      const off = Object.keys(W).filter(k => !list.some(x => x[0] === k)); $('[data-add]', root).hidden = !off.length; $('.wg-ad', root).innerHTML = off.map(k => `<button data-a="${k}" aria-label="Add ${W[k].n}">${im(W[k].i)}<span><b>${W[k].n}</b><small>${W[k].d}</small></span><i class="or">${sv('M12 5v14M5 12h14')}</i></button>`).join('');
+      $$('[data-q]', root).forEach(b => b.onclick = () => { list = copy(PRE[b.dataset.q][2]); save(); draw(); }); $$('[data-a]', root).forEach(b => b.onclick = () => { list.push([b.dataset.a, 'L']); save(); draw(); toast(W[b.dataset.a].n + ' added'); });
+      $$('.wg-w', box).forEach(r => { const k = r.dataset.k; $('[data-rm]', r).onclick = () => { list = list.filter(x => x[0] !== k); save(); draw(); }; $('[data-z]', r).onclick = () => { list = list.map(x => x[0] === k ? [k, x[1] === 'L' ? 'S' : 'L'] : x); save(); draw(k + ' [data-z]'); };
+        const h = $('[data-dr]', r); h.onkeydown = e => { const d = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (!d) return; e.preventDefault(); const i = list.findIndex(x => x[0] === k), j = i + d; if (j < 0 || j >= list.length) return; [list[i], list[j]] = [list[j], list[i]]; save(); draw(k + ' [data-dr]'); }; h.onpointerdown = e => drag(e, r); });
+      if (focus) { const [k, s] = focus.split(' '), el = $(`[data-k="${k}"] ${s}`, box); el && el.focus({ preventScroll: true }); }
+    }
+    // the row follows the finger, the others make room
+    function drag(e, r) {
+      if (e.button) return; e.preventDefault(); let y0 = e.clientY + scrollY, y = e.clientY, on = true; r.classList.add('dg'); navigator.vibrate && navigator.vibrate(8);
+      const place = () => { let d = y + scrollY - y0; const h = r.offsetHeight, nx = r.nextElementSibling, pv = r.previousElementSibling; if (nx && d > h / 2) { box.insertBefore(nx, r); y0 += h; d -= h; } else if (pv && d < -h / 2) { box.insertBefore(pv, r.nextElementSibling); y0 -= h; d += h; } r.style.transform = `translateY(${d}px)`; };
+      const mv = x => { if (x.pointerId !== e.pointerId) return; y = x.clientY; place(); }, near = () => { if (!on) return; const s = y > innerHeight - 130 ? 7 : y < 70 ? -7 : 0; if (s) { scrollBy(0, s); place(); } requestAnimationFrame(near); };
+      const up = x => { if (x.pointerId !== e.pointerId) return; on = false; removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); const o = $$('.wg-w', box).map(q => q.dataset.k); list.sort((a, b) => o.indexOf(a[0]) - o.indexOf(b[0])); save(); draw(); };
+      addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up); requestAnimationFrame(near);
+    }
+    draw();
+  });
+
   function planets(root, list) {
     const box = $('[data-pl]', root), bar = $('.t-pick', root);
     if (!list.length) { box.innerHTML = '<p class="sub" style="padding:8px 20px">No bright planet is up tonight.</p>'; return; }
@@ -135,8 +248,8 @@
     bar.innerHTML = list.map(b => `<button data-n="${b.n}"><img src="${b.n === 'Moon' ? 'data:,' : src(b.n)}" alt="">${b.n}</button>`).join('');
     const mi = $('[data-n="Moon"] img', bar); if (mi) { const c = document.createElement('canvas'); MoonPhase.draw(c, moonEl, 96, 1).then(() => mi.src = c.toDataURL()); }
     const show = n => { const b = list.find(x => x.n === n) || list[0]; picked = b.n; $$('button', bar).forEach(x => x.setAttribute('aria-pressed', x.dataset.n === b.n));
-      box.innerHTML = `<div class="t-pl"><a class="t-pic" href="explore/#planets/${b.n.toLowerCase()}" aria-label="Open ${b.n} in 3D">${b.n === 'Moon' ? '<canvas></canvas>' : `<img src="${src(b.n)}" alt="${b.n}">`}</a><div><h3>${b.n}</h3><p class="sub">${Math.round(b.best.alt)}° up in the ${way(b.best.az)}</p>
-        <div class="t-3"><span>Rises<b>${TB(b.rise)}</b></span><span>Best time<b class="or">${TB(b.best.t)}</b></span><span>Sets<b>${TB(b.set)}</b></span></div><button class="lnk" data-find3>Find it in the sky</button></div></div>`;
+      box.innerHTML = `<div class="t-pl"><a class="t-pic" href="explore/#planets/${b.n.toLowerCase()}" aria-label="Open ${b.n} in 3D">${b.n === 'Moon' ? '<canvas></canvas>' : `<img src="${src(b.n)}" alt="${b.n}">`}</a><div><h3>${b.n}</h3><p class="sub">${Math.round(b.best.alt)}° up in the ${way(b.best.az)}</p><button class="lnk" data-find3>Find it in the sky</button></div></div>
+        <div class="t-3" style="padding:0 20px 12px"><span>Rises<b>${TB(b.rise)}</b></span><span>Best time<b class="or">${TB(b.best.t)}</b></span><span>Sets<b>${TB(b.set)}</b></span></div>`;
       if (b.n === 'Moon') { const a = $('.t-pic', box); a.href = '#/Moon'; a.setAttribute('aria-label', 'Open the Moon page'); MoonPhase.draw($('canvas', box), moonEl, 420, 1); } else live(box, b.n);
       $('[data-find3]', box).onclick = () => openMap('skymap/?q=' + encodeURIComponent(b.n)); };
     $$('button', bar).forEach(b => b.onclick = () => show(b.dataset.n)); { const k = list.map(b => b.n).join() + new Date().toDateString(); if (pickedOn !== k) { pickedOn = k; picked = null; } } show(picked);
@@ -250,6 +363,10 @@
   });
 
   // ---------- Milky Way ----------
+  // photo score of any night: how high the core gets in full darkness, and how much Moonlight there is at that moment
+  function photoNight(loc, k) { const cn = S.coreNight(loc, new Date(k + 'T18:00:00+04:00')), il = cn.nt.moon.illum; let b = null;
+    for (const s of cn.samples) { if (!cn.nt.darkS || s.t < cn.nt.darkS || s.t > cn.nt.darkE || s.alt < 10) continue; const ma = S.horiz('Moon', s.t, cn.nt.obs).alt, sc = Math.round(100 * Math.min(1, (s.alt - 10) / 40) * (ma > -1 ? 1 - il * .95 : 1)), r = sc + s.alt / 1000; if (!b || r > b.r) b = { r, sc, t: s.t, alt: s.alt, ma }; }
+    return { sc: b ? b.sc : 0, b, il, why: !b ? 'The core of the Milky Way is too low' : b.ma > 0 && il > .3 ? 'The Moon is bright and in the sky' : b.alt < 30 ? 'The core stays low' : b.ma > 0 ? 'High up, with a thin Moon' : 'High up, with no Moon in the sky' }; }
   const arw = p => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg>`;
   const SEASON = [[18, '#EE7A4B'], [42, '#EDBD52'], [58, '#E3CC52'], [76, '#A6D264'], [90, '#86D06F'], [100, '#6FCF7C'], [100, '#6FCF7C'], [88, '#86D06F'], [72, '#BFCD5A'], [54, '#E6C552'], [28, '#EE8A4C'], [10, RED]];
   screen('MilkyWay', (root, q) => {
@@ -266,14 +383,11 @@
       <section style="padding:36px 20px 0">${h2('Photograph it', 'Start with these settings on your camera')}
         <div class="cam" role="img" aria-label="Camera screen: manual mode, 25 seconds, f/2.8, ISO 3200, 20 mm lens on manual focus"><div><div class="cam-t"><span><b>M</b>RAW</span><span>2 s timer<i></i></span></div><div class="cam-v"><i></i><i></i><i></i><i></i><u></u><span>Lens on manual focus, MF</span></div><div class="cam-b">${[['25 s', 'Shutter'], ['f/2.8', 'Aperture'], ['3200', 'ISO'], ['20 mm', 'Lens']].map(([v, l]) => `<span><b>${v}</b>${l}</span>`).join('')}</div></div></div>
         <a class="y-guide" href="#/PhotoGuide">${im('camera')}<span><b>Open the photo guide</b><small>Find the right exposure for your camera</small></span>${arw('M9 6l6 6-6 6')}</a></section>`, EXP);
-    // photo score of any night: how high the core gets in full darkness, and how much Moonlight there is at that moment
     const key = d => new Date(+d + MU).toISOString().slice(0, 10); let nd = q.d || key(n.best.t && !up ? new Date(+n.best.t - 12 * H) : base);
     const put = (k, v) => $(`[data-${k}]`, root).textContent = v;
-    function night(k) { nd = k; const cn = S.coreNight(loc, new Date(k + 'T18:00:00+04:00')), il = cn.nt.moon.illum; let b = null;
-      for (const s of cn.samples) { if (!cn.nt.darkS || s.t < cn.nt.darkS || s.t > cn.nt.darkE || s.alt < 10) continue; const ma = S.horiz('Moon', s.t, cn.nt.obs).alt, sc = Math.round(100 * Math.min(1, (s.alt - 10) / 40) * (ma > -1 ? 1 - il * .95 : 1)), r = sc + s.alt / 1000; if (!b || r > b.r) b = { r, sc, t: s.t, alt: s.alt, ma }; }
-      const sc = b ? b.sc : 0; put('nd', S.fmtDate(new Date(k + 'T18:00:00+04:00'), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).replace(',', '')); put('ns', sc); $('[data-ns]', root).style.color = colScore(sc);
+    function night(k) { nd = k; const { sc, b, il, why } = photoNight(loc, k); put('nd', S.fmtDate(new Date(k + 'T18:00:00+04:00'), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).replace(',', '')); put('ns', sc); $('[data-ns]', root).style.color = colScore(sc);
       put('nw', sc >= 80 ? 'Great night' : sc >= 60 ? 'Good night' : sc >= 30 ? 'Fair night' : 'Choose another night');
-      put('ny', !b ? 'The core of the Milky Way is too low' : b.ma > 0 && il > .3 ? 'The Moon is bright and in the sky' : b.alt < 30 ? 'The core stays low' : b.ma > 0 ? 'High up, with a thin Moon' : 'High up, with no Moon in the sky');
+      put('ny', why);
       put('nt', b ? T(b.t) : 'Not up'); put('nh', b ? Math.round(b.alt) + '°' : 'Low'); put('nm2', Math.round(il * 100) + '% lit'); }
     night(nd);
     // no date chosen and a poor night: open on the next new Moon with a good score

@@ -25,21 +25,22 @@
     return (bases[n] = { n, alb, nx, ny, nz, gx, gy, gz, edge });
   }
   // elong: Moon–Sun elongation in degrees, 0 = new, 90 = first quarter, 180 = full (Astronomy.MoonPhase)
-  async function draw(canvas, elong, px, grey) { // grey: night side in neutral grey instead of the background navy
+  async function draw(canvas, elong, px) {
     const ims = await ready; const n = px <= 96 ? 96 : px <= 200 ? 200 : px <= 420 ? 420 : 768, B = base(n, ims);
     canvas.width = canvas.height = n; const g = canvas.getContext('2d'), out = g.createImageData(n, n), d = out.data;
     const e = elong * Math.PI / 180, sx = -Math.sin(e), sy = 0, sz = -Math.cos(e); // south up: mirror x
-    const newMoon = elong < 8 || elong > 352;
+    const newMoon = elong < 8 || elong > 352, glow = .10 + .17 * (1 + Math.cos(e)) / 2; // full Earth in the Moon's sky at new Moon
     for (let i = 0; i < n * n; i++) {
       const ed = B.edge[i]; if (!ed) continue;
       const mu0 = Math.max(0, B.nx[i] * sx + B.ny[i] * sy + B.nz[i] * sz), mu = Math.max(1e-3, B.gz[i]);
       const g0 = Math.max(0, B.gx[i] * sx + B.gy[i] * sy + B.gz[i] * sz);
       let L = 2 * mu0 / (mu0 + mu) * Math.min(1, g0 * 40);
       let I = Math.pow(Math.min(1, B.alb[i] * 1.18 * L), .92); I = Math.min(1, Math.max(0, (I - .04) * 1.12));
-      // night side: a very dark blue-black disc with a faint earthshine, never see-through
-      const a = Math.min(1, L * 6), j = i * 4, es = B.alb[i] * .055;
-      if (grey) { const k = .15 + B.alb[i] * .13; d[j] = (I * a + k * (1 - a)) * 255; d[j + 1] = (I * .984 * a + k * (1 - a)) * 255; d[j + 2] = (I * .96 * a + k * 1.02 * (1 - a)) * 255; d[j + 3] = ed * 255; continue; }
-      d[j] = (I * a + (4 / 255 + es * .7) * (1 - a)) * 255; d[j + 1] = (I * .984 * a + (9 / 255 + es * .8) * (1 - a)) * 255; d[j + 2] = (I * .96 * a + (20 / 255 + es) * (1 - a)) * 255; d[j + 3] = ed * 255;
+      // night side: the background navy with a faint earthshine, light reflected by the Earth. The seas stay darker than the
+      // highlands, the glow is strongest on a thin crescent, fades towards the edge and is drowned next to the bright side.
+      const a = Math.min(1, L * 6), j = i * 4, lit = B.gx[i] * sx + B.gz[i] * sz, far = Math.min(1, Math.max(0, .25 - lit * .95));
+      const hi = Math.pow(B.alb[i], 1.7), es = hi * glow * (.45 + .55 * Math.sqrt(mu)) * (.35 + .65 * far), k = 1 - a;
+      d[j] = Math.min(255, (I * a + (2 / 255 + es * .74) * k) * 255); d[j + 1] = Math.min(255, (I * .984 * a + (13 / 255 + es * .88) * k) * 255); d[j + 2] = Math.min(255, (I * .96 * a + (28 / 255 + es * 1.12) * k) * 255); d[j + 3] = ed * 255;
     }
     g.putImageData(out, 0, 0);
     if (newMoon) { g.globalAlpha = .6; g.strokeStyle = 'rgba(196,200,210,.28)'; g.lineWidth = Math.max(1, n / 90); g.beginPath(); g.arc(n / 2, n / 2, n / 2 - g.lineWidth, 0, 7); g.stroke(); }
