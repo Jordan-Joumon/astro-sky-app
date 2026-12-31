@@ -2194,7 +2194,7 @@ function issRemBtn(o){ var b=$('lkRem'), nx=nextVisible(), nv=o&&o.kind==='iss'?
 /* send the list to the alert service straight away (the app does it again when it opens) */
 function remSend(){ try{ var c=JSON.parse(localStorage.getItem('astro.push.cfg')||'null'); if(!c||!window.Notification||Notification.permission!=='granted')return;
   var h={'Content-Type':'application/json',apikey:c.key}, a=JSON.parse(localStorage.getItem('astro.auth')||'null'); if(c.user){ if(!a||a.expires_at*1000<Date.now()+5000)return; h.Authorization='Bearer '+a.access_token; }
-  var b=c.body; b.p_reminders=remGet().filter(function(r){ return r.t>Date.now()-864e5; }).slice(-50).map(function(r){ return {name:r.name,t:r.t}; });
+  var b=c.body; b.p_reminders=remGet().filter(function(r){ return r.t>Date.now()-864e5; }).slice(-50).map(function(r){ var m=st.lang==='fr'&&/^ISS pass, up to (\d+)/.exec(r.name); return {name:m?'Passage de l’ISS, jusqu’à '+m[1]+'° de hauteur':r.name,t:r.t}; }); b.p_lang=st.lang;
   fetch(c.url,{method:'POST',headers:h,body:JSON.stringify(b),keepalive:true}).catch(function(){}); }catch(e){} }
 setTimeout(function(){ try{ issAutoRun(); }catch(e){} },6000);
 function openIss(){ closeTonight(); closeLoc(); select(null); ispOpen=true; $('issp').style.display='flex'; $('ispL').innerHTML='<div class="tempty">…</div>'; setTimeout(renderIss,30); }

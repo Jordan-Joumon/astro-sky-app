@@ -112,7 +112,7 @@
       if (b.dataset.busy) return; b.dataset.busy = 1; b.style.opacity = '.6';
       store.set('keep', keepCb ? keepCb.on : true);
       const { data, error } = await sb.auth.signUp({ email: f.email.value.trim(), password: f.pw.value, options: { emailRedirectTo: location.origin + location.pathname,
-        data: { full_name: f.name.value.trim(), phone: f.phone.value.trim(), newsletter: !!(nl && nl.on), terms_accepted: true, age_confirmed: true } } });
+        data: { full_name: f.name.value.trim(), phone: f.phone.value.trim(), newsletter: !!(nl && nl.on), terms_accepted: true, age_confirmed: true, lang: Lang.now } } });
       b.dataset.busy = ''; b.style.opacity = '';
       if (error) return toast(/not authorized|sending|rate limit/i.test(error.message) ? 'We could not send the email right now. Please try again later.' : error.message);
       if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) { // email already registered: Supabase sends no new email
@@ -742,6 +742,8 @@
     }
   };
   // pending region after email confirmation
+  // account emails are sent in the language chosen in the app
+  setTimeout(async () => { try { const u = await session(); if (u && (((u.user_metadata || {}).lang) || 'en') !== Lang.now) await sb.auth.updateUser({ data: { lang: Lang.now } }); } catch (e) {} }, 6000);
   sb.auth.onAuthStateChange((ev, s) => { me = s ? s.user : null; setTimeout(async () => { // after the callback: a query inside it would wait for itself
     if (ev === 'PASSWORD_RECOVERY') setTimeout(() => sheet(`<h3>Choose a new password</h3><input type="password" data-pw placeholder="New password (8+ characters)" style="width:100%;padding:12px;border-radius:16px;border:1px solid rgba(196,200,210,.2);background:#071830;color:#fff;font:inherit;margin:8px 0"><button class="sh-btn" data-ok>Save password</button>`, c => {
       $('[data-ok]', c).onclick = async () => { const v = $('[data-pw]', c).value; if (v.length < 8) return toast('8 characters minimum'); const { error } = await sb.auth.updateUser({ password: v }); if (error) return toast(error.message); closeSheet(); toast('Password updated. You are signed in.'); go('Community'); }; }), 400); if (me && ev === 'SIGNED_IN') { const r = store.get('pendingRegion', null); if (r) { await sb.from('profiles').update({ region: r }).eq('id', me.id); store.set('pendingRegion', null); myProfile = null; } if (fromMail && fromMail.type === 'signup' && !fromMail.done) { fromMail.done = 1; toast('Email confirmed. Welcome!'); location.replace('#/Profile'); } } }, 0); });

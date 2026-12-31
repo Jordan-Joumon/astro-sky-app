@@ -133,7 +133,7 @@
     return s;
   }
   // discreet booking link, same look as the other rows; opens the stargazing page of the website
-  const bookRow = from => `<a class="book-row" href="https://www.astromauritius.com/stargazing/?utm_source=astro_sky_app&utm_medium=app&utm_campaign=${from}" target="_blank" rel="noopener"><img class="ici" src="assets/i/calendar.svg" alt=""><span><b>Stargazing with a guide</b><small>Private sessions by Astro Mauritius</small></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8D93A1" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>`;
+  const bookRow = from => `<a class="book-row" href="https://www.astromauritius.com/${window.Lang && Lang.fr ? 'fr/' : ''}stargazing/?utm_source=astro_sky_app&utm_medium=app&utm_campaign=${from}" target="_blank" rel="noopener"><img class="ici" src="assets/i/calendar.svg" alt=""><span><b>Stargazing with a guide</b><small>Private sessions by Astro Mauritius</small></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8D93A1" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>`;
   // island: 'mru' or 'rod' limits the list to that island
   function choosePlace({ title, text, current, gps, island, onPick }) {
     const onIsle = p => !island || /Rodrigues/.test(p.n) === (island === 'rod'), POOL = S.PLACES.filter(onIsle), DS = S.DISTRICTS.filter(d => POOL.some(p => p.d === d));
@@ -237,7 +237,7 @@
   C.ClearSky = root => { const b = findText(root, 'Clear here'); onTap(b, e => { window.Community ? Community.report('clear') : toast('Thanks! Report sent'); }); const c = findText(root, 'Cloudy'); c && c.closest('a,button') && c.closest('a,button').addEventListener('click', e => { e.preventDefault(); window.Community ? Community.report('cloudy') : toast('Thanks! Report sent'); }); };
 
   // ---------- legal / about ----------
-  C.Legal = C.Privacy = C.Credits = C.About = root => { $$('a[href="#"]', root).forEach(a => { const t = a.textContent; if (/full Privacy/i.test(t)) a.href = 'https://www.astromauritius.com/app/privacy/'; if (/full Terms/i.test(t)) a.href = 'https://www.astromauritius.com/app/terms/'; if (/delete-account/.test(t)) a.href = 'https://www.astromauritius.com/delete-account/'; if (a.href.includes('astromauritius')) a.target = '_blank'; }); };
+  C.Legal = C.Privacy = C.Credits = C.About = root => { $$('a[href="#"]', root).forEach(a => { const t = a.textContent; if (/full Privacy/i.test(t)) a.href = Lang.fr ? 'legal/fr/confidentialite.html' : 'https://www.astromauritius.com/app/privacy/'; if (/full Terms/i.test(t)) a.href = Lang.fr ? 'legal/fr/conditions.html' : 'https://www.astromauritius.com/app/terms/'; if (/delete-account/.test(t)) a.href = 'https://www.astromauritius.com/delete-account/'; if (a.href.includes('astromauritius')) a.target = '_blank'; }); };
 
   window.App = { langSwitch, late, evDay, nightOf, placePicker, wx, bookRow, smooth, choosePlace, bgOf, evSub, fit, pickHi, $, $$, txt, findText, findIncl, itemOf, textNodes, bind, toast, sheet, closeSheet, go, route, store, C, countUp, setSwitch, isOn, share, short, eventIcs: ics, skyLink };
   const syncNight = () => document.body.classList.toggle('night', !!store.get('night', false)); syncNight();
