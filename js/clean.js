@@ -2,7 +2,7 @@
    Tonight, Weather, Moon, Milky Way and Events are drawn here; the calculations stay in sky.js. */
 (function () {
   const A = window.App, S = window.Sky, C = A.C, { $, $$, sheet, closeSheet, go, toast, short } = A, T = S.fmtT, H = 3600e3, MU = 4 * H;
-  const TB = d => T(d).replace(/\u00a0([ap]m)$/, '<i class="ap">$1</i>'), TR = (a, c) => { const x = T(a), y = T(c); return x.slice(-2) === y.slice(-2) ? x.slice(0, -3) + ' – ' + y : x + ' – ' + y; }; // big times get a small am or pm
+  const TB = d => window.Lang && Lang.fr ? T(d) : T(d).replace(/\u00a0([ap]m)$/, '<i class="ap">$1</i>'), TR = (a, c) => { const x = T(a), y = T(c); if (window.Lang && Lang.fr) return x + ' –<br>' + y; return x.slice(-2) === y.slice(-2) ? x.slice(0, -3) + ' – ' + y : x + ' – ' + y; }; // big times get a small am or pm
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const GREEN = '#3DD68C', AMBER = '#F2B544', RED = '#E6504D', ORANGE = '#F09D51';
   const colScore = v => v >= 60 ? GREEN : v >= 30 ? AMBER : RED;            // objects and events

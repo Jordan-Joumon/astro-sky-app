@@ -252,7 +252,7 @@
     const shB = $('[aria-label="Share"]', el); shB && (shB.onclick = () => shareTemplate(p, who));
     const svB = $('[aria-label="Save"]', el); svB && saveCtl(svB, p.id);
     $('[aria-label="More"]', el).onclick = () => moreMenu({ type: 'post', id: p.id, owner: p.user_id, name: shortName(nm), path: p.image_path });
-    const cap = $('p', el); cap.innerHTML = `<b style="font-weight:600;color:#FFFFFF">${esc(nm.split(' ')[0])}</b> ${esc(p.caption || '')}`;
+    const cap = $('p', el); cap.innerHTML = `<b style="font-weight:600;color:#FFFFFF">${esc(nm.split(' ')[0])}</b> <span data-user>${esc(p.caption || '')}</span>`;
     return el;
   }
   function paintHeart(b, on) { const s = $('svg', b); if (s) { s.querySelectorAll('path').forEach(pa => { pa.setAttribute('fill', on ? '#F09D51' : 'none'); pa.setAttribute('stroke', on ? '#F09D51' : '#C4C8D2'); }); } b.dataset.on = on ? '1' : ''; }
@@ -299,7 +299,7 @@
       const k = $('[data-blk]', c); k && (k.onclick = async () => { const { error } = await sb.from('blocks').insert({ blocker_id: me.id, blocked_id: t.owner }); closeSheet(); if (error && error.code !== '23505') return toast(why(error)); toast(t.name.replace(/\.$/, '') + ' is blocked. Undo it in Privacy & your data'); if (/^#\/(Photo|Profile|Thread)/.test(location.hash) && ['post', 'thread', 'profile'].includes(t.type)) location.replace(t.type === 'thread' ? '#/Forum' : '#/Community'); else A.route(); });
     });
   }
-  const shareLink = (title, text, hash) => { const url = location.origin + location.pathname + hash; if (navigator.share) navigator.share({ title, text, url }).catch(() => {}); else navigator.clipboard.writeText(url).then(() => toast('Link copied'), () => toast('Could not copy the link')); };
+  const shareLink = (title, text, hash) => { title = Lang.t(title); text = Lang.t(text); const url = location.origin + location.pathname + hash; if (navigator.share) navigator.share({ title, text, url }).catch(() => {}); else navigator.clipboard.writeText(url).then(() => toast('Link copied'), () => toast('Could not copy the link')); };
   async function blockedSheet() {
     if (!(await needAuth())) return; const ids = [...await blockedIds()], ppl = await profilesOf(ids);
     sheet(`<h3>Blocked members</h3>${ids.length ? ids.map(i => `<div class="sh-row"><span style="flex:1">${esc((ppl[i] && ppl[i].full_name) || 'Member')}</span><button data-u="${i}" style="color:#F09D51;font-size:12px;font-weight:600;height:44px;padding:0 6px">Unblock</button></div>`).join('') : '<p>You have not blocked anyone.</p>'}<button class="sh-btn ghost" data-close>Close</button>`, c => $$('[data-u]', c).forEach(b => b.onclick = async () => { const { error } = await sb.from('blocks').delete().eq('blocker_id', me.id).eq('blocked_id', b.dataset.u); if (error) return toast(why(error)); toast('Unblocked'); blockedSheet(); }));
@@ -339,7 +339,7 @@
     const hero = $$('img', root).find(i => !i.closest('button')); if (hero) { hero.src = src; hero.alt = p.caption || 'Night sky photo'; hero.parentElement.style.cursor = 'pointer'; hero.parentElement.onclick = () => viewer(src, hero.alt); }
     const ar = findText(root, 'AR'), nmEl = findText(root, 'Anaïs R.'); avatar(ar, who); [ar, nmEl].forEach(e => { if (e) { e.style.cursor = 'pointer'; e.addEventListener('click', () => go('Profile', { u: p.user_id })); } });
     txt(root, 'Anaïs R.', nm, 0); txt(root, 'Le Morne · Black River', region(who) + ' · ' + ago(p.created_at));
-    const capEl = txt(root, 'Both Magellanic Clouds rising over the lagoon.', p.caption || ''); if (capEl) capEl.style.overflowWrap = 'anywhere';
+    const capEl = txt(root, 'Both Magellanic Clouds rising over the lagoon.', p.caption || ''); if (capEl) { capEl.style.overflowWrap = 'anywhere'; if (p.caption) capEl.dataset.user = 1; }
     const tagsEl = findText(root, '#Magellanic'); if (tagsEl) { const box = tagsEl.parentElement; box.style.flexWrap = 'wrap'; const t0 = tagsEl.cloneNode(true); box.innerHTML = ''; [...(p.tags || []).map(t => '#' + t), ...(p.contest_entry ? ['Contest entry'] : [])].forEach(t => { const x = t0.cloneNode(true); x.textContent = t; x.style.maxWidth = '100%'; x.style.overflow = 'hidden'; box.appendChild(x); }); if (!box.children.length) box.style.display = 'none'; }
     txt(root, '32', p.comment_count); txt(root, '24 mm · f/1.4 · 20 s', '');
     const lc = $('[data-b="likes"]', root), lb = lc && lc.closest('span[style*="gap:6px"]'); if (lb) { lb.setAttribute('role', 'button'); lb.setAttribute('aria-label', 'Like'); lb.style.minHeight = '32px'; likeCtl(lb, lc, p, !!(lk && lk.length)); }
@@ -354,7 +354,7 @@
       const { data: cs, error: ce } = await sb.from('comments').select('*').eq('post_id', p.id).order('created_at'); if (ce) { box.innerHTML = `<div class="empty-note">${why(ce)}</div>`; return; }
       const [cp, blocked] = await Promise.all([profilesOf(cs.map(c => c.user_id)), blockedIds()]); box.innerHTML = '';
       cs.filter(c => !blocked.has(c.user_id)).forEach(c => { const el = row.cloneNode(true), w = cp[c.user_id], cn = shortName(w && w.full_name), sp = $('span', el), b = $('b', el); avatar(sp, w); b.textContent = cn; [sp, b].forEach(x => { x.style.cursor = 'pointer'; x.onclick = () => go('Profile', { u: c.user_id }); });
-        b.nextElementSibling.textContent = region(w) + ' · ' + ago(c.created_at); const body = b.parentElement.nextElementSibling; body.textContent = c.body; body.style.overflowWrap = 'anywhere'; body.parentElement.style.minWidth = '0';
+        b.nextElementSibling.textContent = region(w) + ' · ' + ago(c.created_at); const body = b.parentElement.nextElementSibling; body.textContent = c.body; body.dataset.user = 1; body.style.overflowWrap = 'anywhere'; body.parentElement.style.minWidth = '0';
         const h = $('svg', el), mb = document.createElement('button'); mb.setAttribute('aria-label', 'Comment options'); mb.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg>'; mb.style.cssText = 'width:36px;height:36px;flex:none;color:#8D93A1;font-size:16px;margin:-6px -8px 0 0'; mb.onclick = () => moreMenu({ type: 'comment', id: c.id, owner: c.user_id, name: cn }); h ? h.replaceWith(mb) : el.appendChild(mb); box.appendChild(el); });
       if (!box.children.length) box.innerHTML = '<div class="empty-note">No comments yet. Be the first.</div>';
       const cc = $('.ai-comment', root); if (cc && cc.nextSibling) cc.nextSibling.nodeValue = cs.length;
@@ -413,7 +413,7 @@
       cb.onclick = () => pickFile(async f => { toast('Uploading…'); if (await setCover(f)) { toast('Cover photo updated'); A.route(); } }, 'image/*', { title: 'Cover photo', extra: '<p>A wide photo works best.</p>' + (p.cover_path ? '<button class="sh-row" data-rm style="color:#C4C8D2">Remove my cover photo</button>' : ''), bind: c => { const r = $('[data-rm]', c); r && (r.onclick = async () => { closeSheet(); if (await setCover(null)) { toast('Cover photo removed'); A.route(); } }); } });
       root.appendChild(cb); }
     avatar(findText(root, 'KL'), p); const h1 = txt(root, 'Kevin L.', p.full_name); if (h1) { h1.style.overflowWrap = 'anywhere'; h1.parentElement.style.flexWrap = 'wrap'; } txt(root, '@kevin.sky', p.username ? '@' + p.username : ''); txt(root, 'Rodrigues · Port Mathurin', region(p));
-    const bio = txt(root, 'Night owl and wide-field shooter. Chasing the darkest skies of Rodrigues.', p.bio || ''); if (bio) { bio.style.overflowWrap = 'anywhere'; if (!p.bio) bio.style.display = 'none'; }
+    const bio = txt(root, 'Night owl and wide-field shooter. Chasing the darkest skies of Rodrigues.', p.bio || ''); if (bio) { bio.dataset.user = 1; bio.style.overflowWrap = 'anywhere'; if (!p.bio) bio.style.display = 'none'; }
     const [{ data: ps }, { count: fol }, blocked] = await Promise.all([sb.from('post_stats').select('*').eq('user_id', uid).order('created_at', { ascending: false }).limit(300), sb.from('follows').select('follower_id', { count: 'exact', head: true }).eq('followee_id', uid), blockedIds()]);
     const posts = blocked.has(uid) ? [] : ps || []; let fn = fol || 0; const entries = posts.filter(x => x.contest_entry);
     A.bind(root, 'photos', posts.length); A.bind(root, 'followers', fn); txt(root, '1.2k', posts.reduce((s, x) => s + x.like_count, 0)); txt(root, '3', entries.length, 0); { const ce = txt(root, 'Contest wins', 'Contest entries'); if (ce) { ce.style.whiteSpace = 'nowrap'; ce.style.letterSpacing = '-.03em'; } }
@@ -606,7 +606,7 @@
     { const cr = findText(root, 'Contest reminders'), r = cr && cr.closest('label,div[style*="min-height"],a'); sb.from('contests').select('month').limit(1).then(({ data }) => { if (r && !(data && data.length)) { r.style.opacity = '.45'; r.style.pointerEvents = 'none'; cr.textContent = 'Contest reminders · coming soon'; } }); }
     ['Celestial events in Mauritius', 'Astro Mauritius events', 'Likes and comments', 'New forum discussions', 'Contest reminders'].forEach(n => { const el = findText(root, n); const row = el && el.closest('label,div[style*="min-height"],a'); const tr = row && $('span[style*="width:46px;height:28px"]', row); if (!tr) return; const k = 'notif.' + n; A.setSwitch(tr, store.get(k, true)); row.addEventListener('sw', async e => { store.set(k, e.detail); if (window.Push) { if (e.detail && Push.state() !== 'on') { const r = await Push.enable(); if (!r.ok) toast(r.why === 'ios' ? 'On iPhone, add the app to your Home Screen first' : 'Allow notifications in your phone settings'); } else Push.sync(); } }); });
     // language and default location
-    $$('button', root).filter(b => /^(EN|FR)$/.test(b.textContent.trim())).forEach(b => b.addEventListener('click', () => toast(b.textContent.trim() === 'FR' ? 'Version française bientôt' : 'English')));
+    A.langSwitch(root);
     const dl = findText(root, 'Flic en Flac'); dl && (dl.textContent = A.short(S.getLoc().n));
     // feedback → email
     const fb = findText(root, 'Tell us what you think, or report a problem…'); if (fb) { const ta = document.createElement('textarea'); ta.placeholder = fb.textContent; Object.assign(ta.style, { width: '100%', height: '100%', background: 'transparent', border: 0, outline: 'none', color: '#fff', font: 'inherit', resize: 'none' }); fb.replaceWith(ta);

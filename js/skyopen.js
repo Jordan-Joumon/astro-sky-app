@@ -8,11 +8,13 @@
   // the camera hole at the top of the screen: the page in the frame cannot measure it, so it is told
   function notch() { if (!box) return; const p = document.createElement('div'); p.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top)'; document.body.appendChild(p); const v = getComputedStyle(p).paddingTop; p.remove(); try { box.firstChild.contentDocument.documentElement.style.setProperty('--sat', v); } catch (e) {} }
   function show(href) {
-    if (box) return; before = place(); box = document.createElement('div'); box.id = 'skybox'; box.style.cssText = 'position:fixed;inset:0;z-index:9000;background:#011124';
-    const f = document.createElement('iframe'); f.title = 'Sky Map'; f.allow = 'camera *; accelerometer *; gyroscope *; magnetometer *; geolocation *; fullscreen *; screen-wake-lock *; clipboard-write *; web-share *'; f.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:#011124';
+    if (box) return; before = place(); lang0 = lang(); box = document.createElement('div'); box.id = 'skybox'; box.style.cssText = 'position:fixed;inset:0;z-index:9000;background:#011124';
+    const f = document.createElement('iframe'); f.title = window.Lang ? Lang.t('Sky Map') : 'Sky Map'; f.allow = 'camera *; accelerometer *; gyroscope *; magnetometer *; geolocation *; fullscreen *; screen-wake-lock *; clipboard-write *; web-share *'; f.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:#011124';
     f.onload = () => { notch(); try { f.contentWindow.focus(); } catch (e) {} }; f.src = href; box.appendChild(f); document.body.appendChild(box); document.documentElement.style.overflow = 'hidden'; history.pushState({ sky: 1 }, '', location.href);
   }
+  const lang = () => { try { return localStorage.getItem('astro.lang'); } catch (e) { return null; } }; let lang0 = null;
   function hide() { if (!box) return; box.remove(); box = null; document.documentElement.style.overflow = ''; if (inFull()) try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {}
+    if (lang() !== lang0) { location.reload(); return; } // language changed inside the Sky Map
     if (window.App && place() !== before) { try { document.body.classList.toggle('night', !!App.store.get('night', false)); } catch (e) {} App.route(); } }
   addEventListener('popstate', hide); addEventListener('resize', () => setTimeout(notch, 80)); document.addEventListener('fullscreenchange', () => setTimeout(notch, 120));
   window.SkyFull = { close() { if (box) history.back(); }, get open() { return !!box; } };

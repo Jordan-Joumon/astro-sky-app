@@ -156,10 +156,17 @@
     choosePlace({ title: 'Choose a place', text: 'Every time and score follows this place.', current: S.getLoc().n, gps: true, onPick: p => { S.setLoc({ ...p, src: 'pick' }); closeSheet(); route(); } });
   }
 
+  // EN / FR: the page is loaded again in the chosen language
+  function langSwitch(root) {
+    const en = $$('span,button', root).find(e => !e.children.length && e.textContent.trim() === 'EN' && e.nextElementSibling && e.nextElementSibling.textContent.trim() === 'FR'); if (!en) return; const box = en.parentElement;
+    box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Language'); box.style.padding = '0'; box.style.overflow = 'hidden';
+    box.innerHTML = [['en', 'English'], ['fr', 'Français']].map(([l, n]) => `<button type="button" data-lang="${l}" lang="${l}" aria-pressed="${Lang.now === l}" aria-label="${n}" style="min-width:46px;height:44px;border:0;border-radius:15px;font:600 12px Montserrat,sans-serif;background:${Lang.now === l ? '#F09D51' : 'none'};color:${Lang.now === l ? '#011124' : '#C4C8D2'}">${l.toUpperCase()}</button>`).join('');
+    $$('[data-lang]', box).forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); Lang.set(b.dataset.lang); });
+  }
+
   // ---------- onboarding ----------
   C.Main = root => {
-    const lang = $$('button', root).filter(b => /^(EN|FR)$/.test(b.textContent.trim()));
-    lang.forEach(b => b.onclick = () => toast(b.textContent.trim() === 'FR' ? 'Version française bientôt disponible' : 'English'));
+    langSwitch(root);
     const use = findText(root, 'Use my location'), choose = findText(root, 'Choose a place in Mauritius');
     const done = () => { store.set('onboarded', true); go('Permissions'); };
     use && use.closest('a,button').addEventListener('click', async e => { e.preventDefault(); try { await S.useGPS(); } catch (er) {} done(); });
@@ -190,7 +197,7 @@
   // next highlight: the first good event (score 50+) of the next 60 days, meteors, eclipses and planets first
   const pickHi = (ev, now = new Date()) => ev.find(e => e.date - now < 60 * 864e5 && e.score >= 50 && ['meteor', 'lunar', 'solar', 'planet', 'conj'].includes(e.kind)) || ev.find(e => e.date - now < 60 * 864e5 && e.score >= 50) || ev[0];
   // Sky Map opened at the best moment, with the arrow on the event
-  const skyLink = e => 'skymap/?' + new URLSearchParams({ ev: 1, t: +e.best, n: e.name, ...(e.kind === 'meteor' ? { ra: e.ra, dec: e.dec } : { b: e.kind === 'solar' ? 'Sun' : e.body || 'Moon' }) });
+  const skyLink = e => 'skymap/?' + new URLSearchParams({ ev: 1, t: +e.best, n: Lang.t(e.name), ...(e.kind === 'meteor' ? { ra: e.ra, dec: e.dec } : { b: e.kind === 'solar' ? 'Sun' : e.body || 'Moon' }) });
   const bgOf = e => 'ev-' + (e.kind === 'fullmoon' && e.name === 'Supermoon' ? 'supermoon' : e.kind === 'planet' ? (/opposition/.test(e.name) ? 'opposition' + (/Saturn/.test(e.name) ? '' : '-' + e.name.split(' ')[0].toLowerCase()) : 'elongation') : e.kind === 'lunar' ? 'lunar-' + e.type : e.kind);
   const dm = (d, y) => S.fmtDate(d, { weekday: 'short', day: 'numeric', ...(y ? { month: 'short' } : {}) }).replace(',', '');
   const lh = d => new Date(+d + 4 * 3600e3).getUTCHours(), late = e => lh(e.from) < 12; // the whole window is after midnight
@@ -220,10 +227,10 @@
   function remind(e) { if (window.Reminders) return Reminders.remindEvent ? Reminders.remindEvent(e) : Reminders.remind(e.name, e.date, 'Celestial event'); if ('Notification' in window && Notification.permission !== 'granted') Notification.requestPermission(); const r = store.get('reminders', []); r.push({ n: e.name, t: +e.date }); store.set('reminders', r); toast('We will remind you on the day'); }
   function ics(e) {
     const d = new Date(e.best || e.date), z = x => x.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-    const body = `BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//Astro Mauritius//Astro Sky App//EN\nBEGIN:VEVENT\nUID:${+d}@astromauritius.com\nDTSTAMP:${z(new Date())}\nDTSTART:${z(new Date(+d - 3600e3))}\nDTEND:${z(new Date(+d + 3600e3))}\nSUMMARY:${e.name} · Astro Sky App\nEND:VEVENT\nEND:VCALENDAR`;
+    const body = `BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//Astro Mauritius//Astro Sky App//EN\nBEGIN:VEVENT\nUID:${+d}@astromauritius.com\nDTSTAMP:${z(new Date())}\nDTSTART:${z(new Date(+d - 3600e3))}\nDTEND:${z(new Date(+d + 3600e3))}\nSUMMARY:${Lang.t(e.name)} · Astro Sky App\nEND:VEVENT\nEND:VCALENDAR`;
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'text/calendar' })); a.download = e.name.replace(/\W+/g, '-') + '.ics'; a.click();
   }
-  async function share(title, text, url = 'https://www.astromauritius.com') { try { if (navigator.share) await navigator.share({ title, text, url }); else { await navigator.clipboard.writeText(text + ' ' + url); toast('Link copied'); } } catch (e) {} }
+  async function share(title, text, url = 'https://www.astromauritius.com') { title = Lang.t(title); text = Lang.t(text); try { if (navigator.share) await navigator.share({ title, text, url }); else { await navigator.clipboard.writeText(text + ' ' + url); toast('Link copied'); } } catch (e) {} }
 
   // ---------- Weather sub-pages ----------
   C.LightMap = root => { const loc = S.getLoc(); txt(root, '5', String(loc.b), 0); txt(root, 'Flic en Flac · Suburban sky', `${short(loc.n)} · ${['', 'Excellent dark', 'Truly dark', 'Rural', 'Rural/suburban', 'Suburban', 'Bright suburban', 'Suburban/urban', 'City', 'Inner city'][loc.b]} sky`); };
@@ -232,7 +239,7 @@
   // ---------- legal / about ----------
   C.Legal = C.Privacy = C.Credits = C.About = root => { $$('a[href="#"]', root).forEach(a => { const t = a.textContent; if (/full Privacy/i.test(t)) a.href = 'https://www.astromauritius.com/app/privacy/'; if (/full Terms/i.test(t)) a.href = 'https://www.astromauritius.com/app/terms/'; if (/delete-account/.test(t)) a.href = 'https://www.astromauritius.com/delete-account/'; if (a.href.includes('astromauritius')) a.target = '_blank'; }); };
 
-  window.App = { late, evDay, nightOf, placePicker, wx, bookRow, smooth, choosePlace, bgOf, evSub, fit, pickHi, $, $$, txt, findText, findIncl, itemOf, textNodes, bind, toast, sheet, closeSheet, go, route, store, C, countUp, setSwitch, isOn, share, short, eventIcs: ics, skyLink };
+  window.App = { langSwitch, late, evDay, nightOf, placePicker, wx, bookRow, smooth, choosePlace, bgOf, evSub, fit, pickHi, $, $$, txt, findText, findIncl, itemOf, textNodes, bind, toast, sheet, closeSheet, go, route, store, C, countUp, setSwitch, isOn, share, short, eventIcs: ics, skyLink };
   const syncNight = () => document.body.classList.toggle('night', !!store.get('night', false)); syncNight();
   addEventListener('pageshow', syncNight); addEventListener('storage', e => { if (e.key === 'astro.night') syncNight(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNight(); });
   addEventListener('DOMContentLoaded', () => setTimeout(route, 0));

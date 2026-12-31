@@ -12,8 +12,8 @@
   function ics(name, date, note) {
     const f = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
     const s = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Astro Mauritius//Astro Sky App//EN', 'BEGIN:VEVENT', 'UID:' + Date.now() + '@astromauritius.com', 'DTSTAMP:' + f(new Date()),
-      'DTSTART:' + f(date), 'DTEND:' + f(new Date(date.getTime() + 3600e3)), 'SUMMARY:' + name, 'DESCRIPTION:' + (note || 'Reminder from Astro Sky App'),
-      'BEGIN:VALARM', 'TRIGGER:-PT1H', 'ACTION:DISPLAY', 'DESCRIPTION:' + name, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+      'DTSTART:' + f(date), 'DTEND:' + f(new Date(date.getTime() + 3600e3)), 'SUMMARY:' + Lang.t(name), 'DESCRIPTION:' + Lang.t(note || 'Reminder from Astro Sky App'),
+      'BEGIN:VALARM', 'TRIGGER:-PT1H', 'ACTION:DISPLAY', 'DESCRIPTION:' + Lang.t(name), 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([s], { type: 'text/calendar' })); a.download = name.replace(/[^\w ]+/g, '') + '.ics'; a.click();
   }
   async function remind(name, date, note) {
@@ -27,7 +27,7 @@
   function checkDue() { // alert for reminders due within the hour while the app is open
     const now = Date.now(); let list = rem.all(), changed = false;
     list.forEach(r => { if (!r.done && r.t - now < 3600e3 && r.t > now - 3 * 3600e3) { r.done = true; changed = true;
-      try { if ('Notification' in window && Notification.permission === 'granted') navigator.serviceWorker && navigator.serviceWorker.ready.then(reg => reg.showNotification(r.name, { body: 'Starts at ' + S.fmtT(new Date(r.t)), icon: 'icon-192.png', badge: 'icon-192.png' })); } catch (e) {}
+      try { if ('Notification' in window && Notification.permission === 'granted') navigator.serviceWorker && navigator.serviceWorker.ready.then(reg => reg.showNotification(Lang.t(r.name), { body: Lang.t('Starts at ' + S.fmtT(new Date(r.t))), icon: 'icon-192.png', badge: 'icon-192.png' })); } catch (e) {}
       toast(r.name + ' · ' + S.fmtT(new Date(r.t))); } });
     list = list.filter(r => r.t > now - 2 * 864e5); if (changed || list.length !== rem.all().length) rem.save(list);
   }

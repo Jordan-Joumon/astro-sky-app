@@ -14,11 +14,11 @@
   async function save(s) {
     const sb = window.Community && Community.sb; if (!sb || !s) return false;
     const j = s.toJSON(), loc = window.Sky ? Sky.getLoc() : { lat: -20.27, lon: 57.37 };
-    const rem = ((window.Reminders && Reminders.all()) || []).filter(r => r.t > Date.now() - 864e5).slice(-50).map(r => ({ name: r.name, t: r.t }));
-    const { error } = await sb.rpc('push_upsert', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_topics: topics(), p_lat: loc.lat, p_lon: loc.lon, p_lang: get('lang', 'en'), p_reminders: rem });
+    const rem = ((window.Reminders && Reminders.all()) || []).filter(r => r.t > Date.now() - 864e5).slice(-50).map(r => ({ name: Lang.t(r.name), t: r.t }));
+    const { error } = await sb.rpc('push_upsert', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_topics: topics(), p_lat: loc.lat, p_lon: loc.lon, p_lang: Lang.now, p_reminders: rem });
     if (error) { console.error('push save', error); return false; }
     // the Sky Map uses this to add an ISS reminder without leaving the map
-    try { set('push.cfg', { url: sb.supabaseUrl + '/rest/v1/rpc/push_upsert', key: sb.supabaseKey, user: !!(await sb.auth.getSession()).data.session, body: { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_topics: topics(), p_lat: loc.lat, p_lon: loc.lon, p_lang: get('lang', 'en'), p_reminders: rem } }); } catch (e) {}
+    try { set('push.cfg', { url: sb.supabaseUrl + '/rest/v1/rpc/push_upsert', key: sb.supabaseKey, user: !!(await sb.auth.getSession()).data.session, body: { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_topics: topics(), p_lat: loc.lat, p_lon: loc.lon, p_lang: Lang.now, p_reminders: rem } }); } catch (e) {}
     set('push.on', true); return true;
   }
   // ask permission (must follow a tap), subscribe, register

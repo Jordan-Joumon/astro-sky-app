@@ -31,7 +31,7 @@
     if (x.kind !== 'dso') { location.href = 'explore/#planets/' + x.n.toLowerCase(); return; }
     const R = (CREDIT && CREDIT[x.code]) || {}, cr = R.credit || 'NSF NOIRLab, ESA/Hubble';
     sheet(`<div style="border-radius:24px;overflow:hidden;margin:-4px 0 12px"><img src="${x.big || x.img}" alt="${esc(x.n)}" style="display:block;width:100%;aspect-ratio:1/1;object-fit:cover"></div>
-      <h3 style="margin-bottom:2px">${esc(x.n)}</h3><p style="margin-top:0;color:#C4C8D2">${esc(x.type)} · ${esc(R.description || NOTE[x.type] || '')}</p>
+      <h3 style="margin-bottom:2px">${esc(x.n)}</h3><p style="margin-top:0;color:#C4C8D2">${esc(x.type)} · ${esc((window.Lang && Lang.fr && R.description_fr) || R.description || NOTE[x.type] || '')}</p>
       <div class="sh-row" style="display:flex;justify-content:space-between"><span>Best tonight</span><b>${S.fmtT(x.t)} · ${S.dir(x.az)} · ${Math.round(x.alt)}° high</b></div>
       <div class="sh-row" style="display:flex;justify-content:space-between"><span>How to see it</span><b>${/Galaxy|Globular|Planetary/.test(x.type) ? 'Binoculars or a telescope' : 'Binoculars, or the naked eye from a dark site'}</b></div>
       <p style="font-size:11px;color:#8D93A1;margin:10px 0 0">Photo: ${esc(cr)} · CC BY 4.0 · cropped and resized</p>
