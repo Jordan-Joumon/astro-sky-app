@@ -100,6 +100,7 @@ body.mob #below.show{display:flex}
 #tools .btn.vr{background:var(--orange);color:var(--navy);font-weight:800}
 #vrui{position:fixed;inset:0;pointer-events:none;display:none}
 #vrui button{pointer-events:auto;position:absolute;left:50%;transform:translateX(-50%)}
+#vrgl{position:fixed;inset:0;width:100%;height:100%;display:none;pointer-events:none}body.vr.vrlens #vrgl{display:block}body.vr.uidim #vrui button{opacity:0}body.vr #vrHint{display:none}body.vr #toast,body.vr #ffw{display:none!important}
 #vrExit{top:10px}
 #vrCam{bottom:10px}
 #vrHint{position:absolute;left:0;right:0;bottom:62px;text-align:center;font-size:11px;letter-spacing:.14em;color:var(--mut)}
@@ -133,6 +134,9 @@ body.inphone .prow.mobonly{display:flex}
 .sbtns{display:flex;gap:8px;margin-top:14px}
 .sbtns button{flex:1;min-height:52px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:none;font-weight:800;font-size:13px}
 .sbtns button.pri{background:var(--orange);color:var(--navy);border:0}
+.vrhd{display:flex;align-items:center;gap:12px;margin-bottom:10px}.vrhd h2{margin:0;font-size:28px}#vrintro .lead{font-size:14px}
+#vrHs{display:flex;flex-direction:column;gap:8px}.vrh{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:8px 16px;border:1px solid #2A3A56;border-radius:16px;background:#0B2140;color:#fff;text-align:left}.vrh.on{border-color:#F09D51}.vrh i{flex:none;width:22px;height:22px;border:2px solid #8D93A1;border-radius:50%;box-sizing:border-box}.vrh.on i{border-color:#F09D51;background:radial-gradient(#F09D51 0 5.5px,transparent 6px)}.vrh b{display:block;font-size:15px}.vrh small{display:block;margin-top:2px;font-size:12.5px;color:#C4C8D2}
+#vrSetup{width:100%;min-height:50px;margin:12px 0 6px;border:1.5px solid #F09D51;border-radius:999px;background:none;color:#F09D51;font-weight:700;font-size:15px}.vrc{align-items:center;border-top:0}#vrintro .vtip{margin:6px 0 0;font-size:13px}#vrintro .vtip:empty{display:none}
 .vstep{display:flex;gap:12px;align-items:flex-start;padding:8px 0}
 .vstep i{flex:none;width:28px;height:28px;border-radius:50%;background:rgba(240,157,81,.2);border:1px solid rgba(240,157,81,.7);color:var(--orange);font:800 13px 'League Spartan',sans-serif;display:flex;align-items:center;justify-content:center;font-style:normal}
 .vstep span{font-size:14px;line-height:1.45}
@@ -375,6 +379,7 @@ body.site:not(.embed) #bHome{display:flex}
 <noscript><p style="position:fixed;inset:auto 0 0 0;padding:16px;background:#011124;color:#eef0f7;font:14px Montserrat,sans-serif;z-index:999">The live sky map needs JavaScript. Visit our Sky guide for tonight’s sky. <a href="https://www.astromauritius.com/sky-guide" target="_blank" rel="noopener" style="color:#F09D51">Sky guide for Mauritius</a></p></noscript>
 
 <canvas id="sky" aria-label="Interactive planetarium sky. Drag to look around."></canvas>
+<canvas id="vrgl" aria-hidden="true"></canvas>
 
 <div id="veil"></div><div id="mbg"></div>
 <div id="ui">
@@ -481,14 +486,11 @@ body.site:not(.embed) #bHome{display:flex}
   <div class="sbtns"><button id="permSkip"></button><button class="pri" id="permGo"></button></div>
 </div></div>
 <div id="vrintro" role="dialog" aria-modal="true"><div class="sheet">
-  <h2 id="vrT"></h2><p class="lead" id="vrIntro"></p>
-  <div class="vstep"><i>1</i><span id="vr1"></span></div>
-  <div class="vstep"><i>2</i><span id="vr2"></span></div>
-  <div class="vstep"><i>3</i><span id="vr3"></span></div>
-  <div class="vstep"><i>4</i><span id="vr4"></span></div>
-  <div class="prow"><input type="checkbox" id="vcCam"><label for="vcCam"><b id="vrCamL"></b></label></div>
-  <div class="vtip" id="vrTip"></div>
-  <button class="lnk" id="vrCalib"></button>
+  <div class="vrhd"><img src="../assets/i/vr-headset.svg" alt="" width="40" height="40"><h2 id="vrT"></h2></div><p class="lead" id="vrIntro"></p>
+  <div id="vrHs" role="radiogroup" aria-labelledby="vrT"></div>
+  <button type="button" id="vrSetup"></button>
+  <div class="prow vrc"><label for="vcCam"><b id="vrCamL"></b><small id="vrCamD"></small></label><input type="checkbox" id="vcCam"></div>
+  <p class="vtip" id="vrSafe"></p><p class="vtip" id="vrTip"></p>
   <div class="sbtns"><button id="vrCancel"></button><button class="pri" id="vrStart"></button></div>
 </div></div>
 <div id="tonight" role="dialog" aria-modal="true">
@@ -811,7 +813,7 @@ en:{below:'is below the horizon',search:'Search star, planet, nebula',lines:'Lin
  col:['Blue-white','White','Yellow-white','Yellow','Orange','Red'],camOn:'Camera on',camOff:'Camera off',lCal:'Calendar',calT:'Pick a night',today:'Today',calClose:'Close',lSouth:'Face south',lGyro:'Compass',lLoc:'My location',lTonight:'Best tonight',lFilter:'Filter',lZin:'Zoom in',lZout:'Zoom out',lPhone:'Phone preview',
  ph:['New Moon','Waxing crescent','First quarter','Waxing gibbous','Full Moon','Waning gibbous','Last quarter','Waning crescent'],
  permT:'Before you look up',permIntro:'To show the sky exactly as it is above you, Astro Sky asks for a few permissions. Nothing leaves your device.',permLoc:'Location',permLocD:'Matches the sky to where you stand.',permMot:'Motion sensors',permMotD:'Compass and gyroscope: move your phone to look around.',permCam:'Camera (optional)',permCamD:'Overlays stars and planets on the real sky.',permGo:'Allow and start',permSkip:'Not now',permDone:'Permissions set',
- vrT:'VR sky mode',vrIntro:'Turn your phone into a planetarium headset.',vr1:'Allow motion sensors so the sky follows your head.',vr2:'Turn your phone to landscape. The app goes full screen.',vr3:'Slot the phone into a Cardboard-style headset.',vr4:'Look around. Tap Exit to leave.',vrCamL:'Show the real camera view behind the stars',vrTip:'On iPhone, add this page to your Home Screen for true full screen.',vrStart:'Start VR',vrCancel:'Cancel',
+ vrT:'VR sky',vrTip:'On iPhone, add this page to your Home Screen for true full screen.',vrStart:'Start VR',vrCancel:'Cancel',
  tnTitle:'Best tonight',tnSub:'Above 40°',learn:'Learn more',got:'Got it',showAt:'Showing the sky at',none:'Nothing from this category rises above 40° during the dark hours.',moonNote:'Bright Moon tonight: faint nebulae and galaxies will look washed out.',allNight:'All night',peak:'peak',fil:'Filter',phoneCap:'Phone preview, 360 × 740',phoneLink:'Open in a new tab',pclose:'Close',vNaked:'Visible to the naked eye under a dark sky.',vBino:'Best with binoculars.',vTele:'Needs a telescope.',magw:'Magnitude',inw:'in'},
 fr:{below:'est sous l’horizon',search:'Chercher étoile, planète, nébuleuse',lines:'Lignes',names:'Noms',grid:'Grille',camera:'Caméra',live:'Direct',skip:'Passer',go:'M’y conduire',close:'Fermer',mag:'Magnitude',alt:'Hauteur',az:'Azimut',dist:'Distance',rise:'Lever',set:'Coucher',
  star:'Étoile',planet:'Planète',moon:'Lune',sun:'Soleil',cons:'Constellation',inc:'dans',illum:'éclairée',loc:'Position détectée',locErr:'Position indisponible, Maurice utilisée',
@@ -821,7 +823,7 @@ fr:{below:'est sous l’horizon',search:'Chercher étoile, planète, nébuleuse'
  col:['Blanc-bleu','Blanche','Blanc-jaune','Jaune','Orange','Rouge'],camOn:'Caméra activée',camOff:'Caméra désactivée',lCal:'Calendrier',calT:'Choisir une nuit',today:'Aujourd’hui',calClose:'Fermer',lSouth:'Plein sud',lGyro:'Boussole',lLoc:'Ma position',lTonight:'Ce soir',lFilter:'Filtre',lZin:'Zoom +',lZout:'Zoom −',lPhone:'Aperçu mobile',
  ph:['Nouvelle Lune','Premier croissant','Premier quartier','Gibbeuse croissante','Pleine Lune','Gibbeuse décroissante','Dernier quartier','Dernier croissant'],
  permT:'Avant de lever les yeux',permIntro:'Pour afficher le ciel exactement tel qu’il est au-dessus de vous, Astro Sky demande quelques autorisations. Rien ne quitte votre appareil.',permLoc:'Position',permLocD:'Adapte le ciel à l’endroit où vous êtes.',permMot:'Capteurs de mouvement',permMotD:'Boussole et gyroscope : bougez votre téléphone pour regarder autour.',permCam:'Caméra (facultatif)',permCamD:'Superpose étoiles et planètes au vrai ciel.',permGo:'Autoriser et démarrer',permSkip:'Plus tard',permDone:'Autorisations enregistrées',
- vrT:'Mode RV du ciel',vrIntro:'Transformez votre téléphone en casque de planétarium.',vr1:'Autorisez les capteurs de mouvement pour que le ciel suive votre tête.',vr2:'Tournez le téléphone en paysage. L’appli passe en plein écran.',vr3:'Glissez le téléphone dans un casque de type Cardboard.',vr4:'Regardez autour de vous. Touchez Quitter pour sortir.',vrCamL:'Afficher la vue caméra derrière les étoiles',vrTip:'Sur iPhone, ajoutez cette page à l’écran d’accueil pour un vrai plein écran.',vrStart:'Démarrer la RV',vrCancel:'Annuler',
+ vrT:'Le ciel en RV',vrTip:'Sur iPhone, ajoutez cette page à l’écran d’accueil pour un vrai plein écran.',vrStart:'Démarrer la RV',vrCancel:'Annuler',
  tnTitle:'À voir ce soir',tnSub:'Au-dessus de 40°',learn:'En savoir plus',got:'Compris',showAt:'Ciel affiché à',none:'Rien de cette catégorie ne dépasse 40° pendant la nuit noire.',moonNote:'Lune brillante ce soir : nébuleuses et galaxies faibles seront délavées.',allNight:'Toute la nuit',peak:'max',fil:'Filtre',phoneCap:'Aperçu téléphone, 360 × 740',phoneLink:'Ouvrir dans un nouvel onglet',pclose:'Fermer',vNaked:'Visible à l’œil nu sous un ciel sombre.',vBino:'Mieux aux jumelles.',vTele:'Nécessite un télescope.',magw:'Magnitude',inw:'dans'}};
 Object.assign(TXT.en,{home:'Back to Tonight'});Object.assign(TXT.fr,{home:'Retour à Ce soir',cmOn:'MODE BOUSSOLE ACTIVÉ',cmTap:'MODE BOUSSOLE · TOUCHEZ POUR DÉMARRER',cl1:'Éloignez le téléphone du métal, des aimants et des voitures.',cl2:'Dessinez un grand 8 dans l’air en tournant le poignet, jusqu’à remplir la barre.',clStart:'Activer la boussole',clMot:'Faites un 8 avec le téléphone'});
 Object.assign(TXT.en,{issT:'ISS passes',issName:'ISS · International Space Station',issType:'Space station',issH:'Height',issSpd:'Speed',issSt:'Status',issSun:'Sunlit',issShadow:'In Earth’s shadow',issNext:'Next visible pass',issNone:'No visible pass in the next 10 days from here.',issSub:'When you can see it, next 10 days',issVis:'Visible',issNot:'Not visible',issAll:'All passes',issOnly:'Visible only',issDay:'daylight',issEcl:'in shadow',issMax:'max',issTle:'Orbit data from',issOld:'Orbit data is over a week old: times may drift by a few minutes.',issShow:'Showing the ISS at',issDesc:'The International Space Station orbits about 420 km above Earth at 27,600 km/h, circling the planet every 93 minutes with a crew of about 7. You see it shine when it is lit by the Sun while your sky is dark: it looks like a bright, steady star gliding across the sky in a few minutes, without blinking.',
@@ -1039,7 +1041,7 @@ function proj(vp,e,n,u){
 }
 function azalt(e,n,u){var az=Math.atan2(e,n)*R2D;if(az<0)az+=360;return [az,Math.asin(clamp(u,-1,1))*R2D];}
 // VR: distance between the two picture centres. 64 mm suits most eyes and lenses; a phone is about 66 to 70 mm wide, which gives the scale
-function vrSep(){ var hw=W/2, sh=Math.min(W,H); if(st.cam)return hw; return Math.min(hw,64*sh/(sh<385?65.8:70)); }
+function vrSep(){ var hw=W/2; if(st.cam)return hw; return Math.min(hw,vrCfg().sep*vrMm()); }
 function vpList(){
   var list=[];
   var pmin=st.vr||st.cam?-80:minPitch();
@@ -1326,14 +1328,14 @@ function drawView(vp,idx,tt,collect){ var seeBelow=!vp.flat&&(vp.pitch-st.fov/2<
   BODIES.forEach(function(b){ if(b.U<-0.06)return; proj(vp,b.E,b.N,b.U); if(pf<-0.5)return; lblOK(px+6,py-9,(BODY_NAMES[b.key][st.lang==='fr'?1:0].length)*7+14,16); });
   // constellation names (first: they are the largest)
   if(st.names&&dark>0.05){
-    var cfs=vp.w<520?9:11; ctx.font='700 '+cfs+'px "League Spartan",Montserrat,sans-serif'; ctx.textAlign='left'; ctx.fillStyle='rgba(176,198,250,'+(0.8*dark).toFixed(2)+')';
+    var cfs=st.vr?12:vp.w<520?9:11; ctx.font='700 '+cfs+'px "League Spartan",Montserrat,sans-serif'; ctx.textAlign='left'; ctx.fillStyle='rgba(176,198,250,'+(0.8*dark).toFixed(2)+')';
     for(i=0;i<CIDS.length;i++){ if(cU[i]<(seeBelow?-1:0.08))continue; proj(vp,cE[i],cN[i],cU[i]); if(px<20||px>vp.w-20||py<10||py>vp.h-10||pf<0)continue;
       var tx=(SD.CN[CIDS[i]][st.lang==='fr'?1:0]).toUpperCase(), tw2=ctx.measureText(tx).width; if(lblOK(px-tw2/2,py-cfs,tw2,cfs+2))ctx.fillText(tx,px-tw2/2,py); }
   }
   // named-star labels
   var lblMag=vp.w<520?1.6:2.4;
   if(st.names&&dimF===1){
-    ctx.font='600 '+(vp.w<520?9:11)+'px Montserrat,sans-serif'; ctx.fillStyle='rgba(157,184,238,'+(0.9*night).toFixed(2)+')';
+    ctx.font='600 '+(st.vr?12:vp.w<520?9:11)+'px Montserrat,sans-serif'; ctx.fillStyle='rgba(157,184,238,'+(0.9*night).toFixed(2)+')';
     for(i=0;i<BRIGHT.length;i++){var s4=BRIGHT[i];if(smag[s4]>lblMag||smag[s4]>lim||sU[s4]<(seeBelow?-1:0.02))continue;var nm=SD.N[s4];if(!nm)continue;
       proj(vp,sE[s4],sN[s4],sU[s4]);if(px<4||px>vp.w-30||py<8||py>vp.h-8||pf<-0.3)continue;var nw=ctx.measureText(nm[0]).width; if(lblOK(px+6,py-8,nw,12))ctx.fillText(nm[0],px+7,py+3);}
   }
@@ -1348,7 +1350,7 @@ function drawView(vp,idx,tt,collect){ var seeBelow=!vp.flat&&(vp.pitch-st.fov/2<
       else {ctx.arc(px,py,rr2,0,6.2832);}
       ctx.stroke();
       if(MPH&&MPH[mm[0]]){ var ppdM=vp.flat?vp.ppd:vp.S*D2R, szp=MPH[mm[0]].s/60*ppdM, pa2=clamp((szp-26)/40,0,1); if(pa2>0){ var mi=mphImg(mm[0]); if(mi&&mi.complete&&mi.naturalWidth){ var Dm=clamp(szp,46,0.6*Math.min(vp.w,vp.h)); ctx.save(); ctx.globalAlpha=pa2*0.95; ctx.beginPath(); ctx.arc(px,py,Dm/2,0,6.2832); ctx.clip(); ctx.drawImage(mi,px-Dm/2,py-Dm/2,Dm,Dm); ctx.restore(); ctx.globalAlpha=1; ctx.strokeStyle='rgba(240,157,81,'+(0.6*pa2).toFixed(2)+')'; ctx.lineWidth=1.2; ctx.beginPath(); ctx.arc(px,py,Dm/2,0,6.2832); ctx.stroke(); } } }
-      if(st.names&&(dsoCatOn?mm[4]<9:mm[4]<6.2)){ctx.fillStyle=dsoCatOn?CATC[mc]:'rgba(240,157,81,0.85)';ctx.font='600 9px Montserrat,sans-serif';var ml=mLabel(mm), mw=ctx.measureText(ml).width; if(lblOK(px+7,py-7,mw,11))ctx.fillText(ml,px+7*mk,py+3);}
+      if(st.names&&(dsoCatOn?mm[4]<9:mm[4]<6.2)){ctx.fillStyle=dsoCatOn?CATC[mc]:'rgba(240,157,81,0.85)';ctx.font=(st.vr?'600 11px':'600 9px')+' Montserrat,sans-serif';var ml=mLabel(mm), mw=ctx.measureText(ml).width; if(lblOK(px+7,py-7,mw,11))ctx.fillText(ml,px+7*mk,py+3);}
       if(collect)hits.push({x:px,y:py,r:16,o:{kind:'dso',i:i},pri:2}); }
   }
   // bodies
@@ -1403,21 +1405,20 @@ function drawView(vp,idx,tt,collect){ var seeBelow=!vp.flat&&(vp.pitch-st.fov/2<
   if(!ar&&!st.noGround){ var F=fgPass.last&&fgPass.last[idx]&&!dirtyFG?fgPass.last[idx]:null; if(!F){F=fgPass(vp,idx);fgPass.last=fgPass.last||[];fgPass.last[idx]=F;} var gA=groundAlpha(vp); ctx.globalAlpha=gA; ctx.drawImage(F.c,0,0,vp.w,vp.h); ctx.globalAlpha=1;
     ['N','E','S','W'].forEach(function(c,ci){var az=ci*90*D2R,al=17*D2R;proj(vp,Math.cos(al)*Math.sin(az),Math.cos(al)*Math.cos(az),Math.sin(al));if(pf<0.05||px<14||px>vp.w-14||py<14||py>vp.h-14)return;
       ctx.fillStyle='rgba(1,17,36,0.85)';ctx.strokeStyle='#F09D51';ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(px,py,10,0,6.2832);ctx.fill();ctx.stroke();ctx.fillStyle='#F09D51';ctx.font='800 11px "League Spartan",sans-serif';ctx.textAlign='center';ctx.fillText(c,px,py+4);ctx.textAlign='start';}); }
-  if(st.vr){ var vg=ctx.createRadialGradient(vp.w/2,vp.h/2,vp.h*0.35,vp.w/2,vp.h/2,vp.h*0.75); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.85)'); ctx.fillStyle=vg; ctx.fillRect(0,0,vp.w,vp.h);
-    ctx.strokeStyle='#F09D51'; ctx.lineWidth=1.4; ctx.beginPath(); ctx.arc(vp.w/2,vp.h/2,6,0,6.2832); ctx.stroke();
-    if(idx===0){ var gz=null,bd=40; BODIES.forEach(function(b){ if(b.U<0)return; proj(vp,b.E,b.N,b.U); var d=Math.hypot(px-vp.w/2,py-vp.h/2); if(d<bd){bd=d;gz=BODY_NAMES[b.key][st.lang==='fr'?1:0];} }); vrGaze=gz; } }
+  if(st.vr&&!vrLens()){ var vg=ctx.createRadialGradient(vp.w/2,vp.h/2,vp.h*0.35,vp.w/2,vp.h/2,vp.h*0.75); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.85)'); ctx.fillStyle=vg; ctx.fillRect(0,0,vp.w,vp.h); }
+  if(st.vr)vrOverlay(vp,idx);
   ctx.restore();
 }
-var vrGaze=null, dirtyBG=true, dirtyFG=true, dragging=false;
+var dirtyBG=true, dirtyFG=true, dragging=false;
 
 function draw(tt){
+  if(vrLens()){ vrDraw(tt); return; }
   ctx.setTransform(DPR,0,0,DPR,0,0); ctx.clearRect(0,0,W,H);
   var vps=vpList(); hits=[];
   if(st.vr&&!st.cam){ // both eyes see the same sky (it is infinitely far): draw it once at full sharpness, then copy it for the other eye
     drawView(vps[0],0,tt,false); var hp=Math.round(W/2*DPR), i1=Math.round((vps[0].x*2)*DPR), wd=cv.width-hp;
     ctx.setTransform(1,0,0,1,0,0); ctx.drawImage(cv,i1,0,wd,cv.height,hp,0,wd,cv.height); ctx.setTransform(DPR,0,0,DPR,0,0); }
   else vps.forEach(function(vp,i){ drawView(vp,i,tt,i===0&&!st.vr); });
-  if(st.vr&&vrGaze){ ctx.fillStyle='#F09D51'; ctx.font='700 17px Montserrat,sans-serif'; ctx.textAlign='center'; vps.forEach(function(vp){ctx.fillText(vrGaze,vp.x+vp.w/2,vp.h/2+32);}); ctx.textAlign='start'; }
   if(st.sel&&mobUI()&&!st.vr){ var sp1=selPos(st.sel); if(sp1){ proj(vps[0],sp1[0],sp1[1],sp1[2]); var ct=document.body.classList.contains('cardtop');
       if(pf>-0.5){ if(!ct&&py>H*0.56)document.body.classList.add('cardtop'); else if(ct&&py<H*0.4)document.body.classList.remove('cardtop'); } } }
   else if(document.body.classList.contains('cardtop'))document.body.classList.remove('cardtop');
@@ -1920,19 +1921,142 @@ $('vFov')&&($('vFov').onclick=cycleFov);
 $('cGo').onclick=function(){ if(st.sel){ guideOnly(); var p=selPos(st.sel); if(p&&p[2]<0)toast($('cname').textContent+' '+T('below')); } };
 $('toastSkip').onclick=function(){ $('ffw')&&$('ffw').classList.remove('open'); var a=!!st.anim; if(st.anim){ st.tMs=st.anim.to; st.anim=null; update(true); } hideToast(); st.live=false; updateReadout(); if(a)setTimeout(autoCompass,200); };
 
-/* VR */
+/* VR: headset settings, lens correction, look to select */
+var VRP={ // starting points; the Cardboard lens values are the published ones, the others are averages to adjust in the setup
+  shinecon:{sep:64,dy:0,k:2,v:95}, cardboard:{sep:64,dy:0,k:3,v:95}, other:{sep:63,dy:0,k:2,v:95}};
+var VRK=[0,0.35,0.65,1,1.35,1.7,2.1], vrSet={h:'shinecon',c:{}};
+try{ var vs0=JSON.parse(localStorage.getItem('astrosky_vr_v1')||'null'); if(vs0&&VRP[vs0.h]&&vs0.c)vrSet={h:vs0.h,c:vs0.c}; }catch(e){}
+function vrStore(){ try{ localStorage.setItem('astrosky_vr_v1',JSON.stringify(vrSet)); }catch(e){} }
+function vrCfg(){ var b=VRP[vrSet.h], s=vrSet.c[vrSet.h]||{}, f=function(k,a,z){ return typeof s[k]==='number'&&isFinite(s[k])?clamp(s[k],a,z):b[k]; }; return {sep:f('sep',54,74),dy:f('dy',-10,10),k:Math.round(f('k',0,6)),v:f('v',75,110)}; }
+function vrPut(k,v){ var c=vrSet.c[vrSet.h]=vrSet.c[vrSet.h]||{}; c[k]=v; vrStore(); }
+function vrMm(){ var sh=Math.min(W,H); return sh/(sh<385?65.8:70); } // screen points per millimetre
+var VR_D=39.3, VR_SRC=420, VT={
+ en:{best:'Best',lines:'Lines',time:'Time',rec:'Recentre',exit:'Exit',back:'Back',now:'Now',m1:'1 hour back',p1:'1 hour on',next:'Next',fin:'Finish',less:'Less',more:'More',
+  s:[['Spacing','Look at – or + until the two circles become one.'],['Height','Bring the line level with the middle of the lenses.'],['Focus','Turn the wheel on your headset until the small words are sharp.'],['Lens shape','Look at – or + until all the lines are straight.'],['View width','Choose the size that feels natural, with no black edges.']],
+  k:['Off','Very light','Light','Medium','Strong','Very strong','Maximum'],f1:'Southern Cross',f2:'Alpha Centauri, Canopus, Sirius',hint:'Look at a star or planet for 2 seconds. Look down for the menu.',saved:'Your headset is set up. Look down for the menu.',follow:'Follow the arrow: ',none:'Nothing bright is up right now.',front:' is now in front of you',real:'The sky is back in its real position',
+  lead:'Choose your headset, then set it up once. Your settings stay on this phone.',hs:{shinecon:'VR Shinecon',cardboard:'Google Cardboard',other:'Other headset'},hd:{shinecon:'Ready to set up',cardboard:'Standard lenses',other:'Start from average settings'},done:'Set up on this phone',setup:'Set up my headset',again:'Set up again',cam:'See through the camera',camD:'The real sky behind the stars',safe:'Put the phone in sideways, then sit or hold on to something. Take a break if you feel dizzy.'},
+ fr:{best:'À voir',lines:'Lignes',time:'Heure',rec:'Recentrer',exit:'Quitter',back:'Retour',now:'Maintenant',m1:'1 h avant',p1:'1 h après',next:'Suivant',fin:'Terminer',less:'Moins',more:'Plus',
+  s:[['Écartement','Regardez – ou + jusqu’à ne voir qu’un seul cercle.'],['Hauteur','Amenez la ligne au niveau du milieu des lentilles.'],['Netteté','Tournez la molette du casque jusqu’à ce que les petits mots soient nets.'],['Forme des lentilles','Regardez – ou + jusqu’à ce que les lignes soient droites.'],['Largeur de vue','Choisissez la taille qui vous semble naturelle, sans bords noirs.']],
+  k:['Aucune','Très légère','Légère','Moyenne','Forte','Très forte','Maximale'],f1:'Croix du Sud',f2:'Alpha du Centaure, Canopus, Sirius',hint:'Regardez un astre pendant 2 secondes. Baissez la tête pour le menu.',saved:'Votre casque est réglé. Baissez la tête pour le menu.',follow:'Suivez la flèche : ',none:'Rien de brillant n’est levé en ce moment.',front:' est maintenant devant vous',real:'Le ciel a repris sa position réelle',
+  lead:'Choisissez votre casque, puis réglez-le une seule fois. Vos réglages restent sur ce téléphone.',hs:{shinecon:'VR Shinecon',cardboard:'Google Cardboard',other:'Autre casque'},hd:{shinecon:'Prêt à être réglé',cardboard:'Lentilles standard',other:'Partir de réglages moyens'},done:'Réglé sur ce téléphone',setup:'Régler mon casque',again:'Régler à nouveau',cam:'Voir à travers la caméra',camD:'Le vrai ciel derrière les étoiles',safe:'Placez le téléphone à l’horizontale, puis asseyez-vous ou tenez-vous à un appui. Faites une pause en cas de vertige.'}};
+function vt(k){ return VT[st.lang==='fr'?'fr':'en'][k]; }
+
+/* lens correction: the sky is drawn once in a square, then bent for each lens on the graphics chip */
+var vrGL=null;
+function vrGLInit(){ if(vrGL)return vrGL.ok; vrGL={ok:false}; try{
+  var c=$('vrgl'), g=c.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'high-performance'}); if(!g)return false;
+  var fp=g.getShaderPrecisionFormat(g.FRAGMENT_SHADER,g.HIGH_FLOAT); if(!fp||!fp.precision)return false;
+  var sh=function(t,s){ var o=g.createShader(t); g.shaderSource(o,s); g.compileShader(o); if(!g.getShaderParameter(o,g.COMPILE_STATUS))throw new Error(g.getShaderInfoLog(o)); return o; }, p=g.createProgram();
+  g.attachShader(p,sh(g.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));
+  g.attachShader(p,sh(g.FRAGMENT_SHADER,'precision highp float;uniform sampler2D s;uniform vec2 c;uniform float f,v,z,k1,k2;uniform vec2 r;void main(){vec2 d=(gl_FragCoord.xy-c)/f;d.y=-d.y;float q=dot(d,d);vec2 t=d*(1.+k1*q+k2*q*q)*v;t=vec2(t.x*r.x+t.y*r.y,-t.x*r.y+t.y*r.x);vec2 u=t*z/(1.+sqrt(1.+dot(t,t)));float e=length(u);gl_FragColor=vec4(texture2D(s,clamp(.5+u,0.,1.)).rgb*(1.-smoothstep(.43,.495,e)),1.);}'));
+  g.linkProgram(p); if(!g.getProgramParameter(p,g.LINK_STATUS))throw new Error('link'); g.useProgram(p);
+  g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer()); g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW); g.enableVertexAttribArray(0); g.bindAttribLocation(p,0,'a'); var al=g.getAttribLocation(p,'a'); g.enableVertexAttribArray(al); g.vertexAttribPointer(al,2,g.FLOAT,false,0,0);
+  g.bindTexture(g.TEXTURE_2D,g.createTexture()); [[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]].forEach(function(x){ g.texParameteri(g.TEXTURE_2D,x[0],x[1]); });
+  var U={}; ['c','f','v','z','k1','k2','r'].forEach(function(n){ U[n]=g.getUniformLocation(p,n); });
+  c.addEventListener('webglcontextlost',function(e){ e.preventDefault(); vrGL={ok:false}; document.body.classList.remove('vrlens'); if(st.vr)resize(); });
+  vrGL={ok:true,g:g,U:U,c:c}; }catch(e){ vrGL={ok:false}; } return vrGL.ok; }
+function vrLens(){ return !!(st.vr&&!st.cam&&vrGL&&vrGL.ok); }
+function vrS(){ return vrMm()*VR_D*95/vrCfg().v; }
+function vrBend(){ var g=vrGL.g, U=vrGL.U, c=vrGL.c, w=Math.round(W*DPR), h=Math.round(H*DPR), cf=vrCfg(), m=VRK[cf.k], pm=vrMm()*DPR, ro=st.roll*D2R;
+  if(c.width!==w||c.height!==h){ c.width=w; c.height=h; }
+  g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,cv);
+  g.uniform1f(U.f,pm*VR_D); g.uniform1f(U.v,cf.v/95); g.uniform1f(U.z,2*vrS()/VR_SRC); g.uniform1f(U.k1,0.33582564*m); g.uniform1f(U.k2,0.55348791*m); g.uniform2f(U.r,Math.cos(ro),-Math.sin(ro));
+  g.enable(g.SCISSOR_TEST); var hw=Math.floor(w/2);
+  for(var i=0;i<2;i++){ g.viewport(0,0,w,h); g.scissor(i?hw:0,0,i?w-hw:hw,h); g.uniform2f(U.c,Math.round(w/2+(i?0.5:-0.5)*cf.sep*pm),Math.round(h/2-cf.dy*pm)); g.drawArrays(g.TRIANGLES,0,3); } }
+
+/* look to select */
+var VU={mode:'sky',p:0,key:null,cool:0,card:null,cards:null,menu:null,sub:'',anc:null,step:0,msg:null,msgT:0,guide:null,spd:0,ly:0,lp:0,lt:0,bi:0,off:0,line:null}, VIMG={};
+function vrImg(n){ var i=VIMG[n]; if(!i){ i=VIMG[n]=new Image(); i.src='../assets/i/'+n+'.svg'; } return i.complete&&i.naturalWidth?i:null; }
+function vrSay(t,ms){ VU.msg=t; VU.msgT=performance.now()+(ms||3500); }
+function vrReset(setup){ VU.mode=setup?'setup':'sky'; VU.p=0; VU.key=null; VU.cool=performance.now()+900; VU.card=null; VU.menu=null; VU.sub=''; VU.guide=null; VU.step=0; VU.bi=0; VU.off=0; VU.anc=null; VU.lt=0; ['best-time-star','constellation-lines','tonight','center-on-object'].forEach(vrImg); VU.msg=null; if(!setup)vrSay(vt('hint'),9000); }
+function vrDir(az,al){ var c=Math.cos(al*D2R); return [c*Math.sin(az*D2R),c*Math.cos(az*D2R),Math.sin(al*D2R)]; }
+function vrBest(){ var L=[]; BODIES.forEach(function(b){ if(b.key==='Sun'||b.U<0.2||b.key==='Uranus'||b.key==='Neptune')return; L.push({o:{kind:'body',key:b.key},m:b.key==='Moon'?-9:b.mag-4}); });
+  for(var i=0;i<NM;i++)if(SD.M[i][4]<5.6&&mU[i]>0.34)L.push({o:{kind:'dso',i:i},m:SD.M[i][4]}); BRIGHT.forEach(function(s){ if(smag[s]<1&&sU[s]>0.3&&SD.N[s])L.push({o:{kind:'star',i:s},m:smag[s]+3}); });
+  return L.sort(function(a,b){ return a.m-b.m; }).slice(0,10).map(function(x){ return x.o; }); }
+function vrName(o){ return descFor(o).title.replace(/ · (M|NGC|IC) ?\d+$/,''); }
+function vrFact(o){ var t=descFor(o).text, m=/^.{24,}?[.!?](?=\s|$)/.exec(t); t=m?m[0]:t; if(t.length>125){ var q=t.slice(0,122), c=Math.max(q.lastIndexOf(', '),q.lastIndexOf(' : '),q.lastIndexOf('; ')); t=c>50?q.slice(0,c)+'.':q.slice(0,q.lastIndexOf(' '))+'…'; } return t; }
+function vrKey(o){ return o.kind+(o.key||o.i); }
+function vrMenuItems(){ return VU.sub==='time'?[['m1',-88,-42,null,'m1'],['now',0,-42,'tonight','now'],['p1',88,-42,null,'p1'],['back',0,48,null,'back']]:[['best',-88,-42,'best-time-star','best'],['lines',0,-42,'constellation-lines','lines'],['time',88,-42,'tonight','time'],['rec',-44,48,'center-on-object','rec'],['exit',44,48,null,'exit']]; }
+function vrSetupItems(){ var L=[], s=VU.step; if(s!==2){ L.push(['less',-82,66]); L.push(['more',82,66]); } L.push(['next',0,s!==2?118:96]); return L; }
+function vrAct(k){ var c=vrCfg();
+  if(VU.mode==='setup'){ var d=k==='more'?1:-1;
+    if(k==='next'){ VU.step++; if(VU.step>4){ vrPut('done',1); ['sep','dy','k','v'].forEach(function(x){ vrPut(x,c[x]); }); VU.mode='sky'; VU.menu=null; vrSay(vt('saved'),7000); } return; }
+    if(VU.step===0)vrPut('sep',clamp(c.sep+d,54,74)); else if(VU.step===1)vrPut('dy',clamp(c.dy+d,-10,10)); else if(VU.step===3)vrPut('k',clamp(c.k+d,0,6)); else if(VU.step===4)vrPut('v',clamp(c.v+d*5,75,110)); dirtyBG=dirtyFG=true; return; }
+  if(k==='best'){ var B=vrBest(); if(!B.length)vrSay(vt('none')); else { VU.guide=B[VU.bi%B.length]; VU.bi++; VU.menu=null; VU.card=null; } }
+  else if(k==='lines'){ st.lines=!st.lines; if(typeof syncView==='function')syncView(); }
+  else if(k==='time'){ VU.sub='time'; } else if(k==='back'){ VU.sub=''; }
+  else if(k==='m1'||k==='p1')setTime(st.tMs+(k==='p1'?3600000:-3600000)); else if(k==='now'){ st.live=true; setTime(Date.now(),true); }
+  else if(k==='rec'){ if(VU.off){ VU.off=0; vrSay(vt('real')); } else { var t=VU.guide||vrBest()[0]; if(t){ var q=selPos(t), a=azalt(q[0],q[1],q[2]); VU.off=((a[0]-st.yaw+540)%360)-180; if(!st.gyro)st.yaw=a[0]; vrSay(vrName(t)+vt('front')); } else vrSay(vt('none')); } VU.menu=null; }
+  else if(k==='exit')setTimeout(exitVR,0);
+  dirty=true; dirtyBG=dirtyFG=true; }
+function vrThink(vp){ // once per frame, on the first eye
+  var n=performance.now(), dt=VU.lt?Math.min(0.1,(n-VU.lt)/1000):0, cx=vp.w/2, cy=vp.h/2; VU.lt=n;
+  if(dt>0){ var dy=((st.yaw-VU.ly+540)%360)-180, v=Math.hypot(dy*Math.cos(st.pitch*D2R),st.pitch-VU.lp)/dt; VU.spd+=(v-VU.spd)*Math.min(1,dt*9); } VU.ly=st.yaw; VU.lp=st.pitch;
+  var key=null, need=2, still=12, act=null, items=null, A=null;
+  if(VU.mode==='setup'){ if(!VU.anc)VU.anc=[st.yaw,clamp(st.pitch,-25,25)]; var d0=vrDir(VU.anc[0],VU.anc[1]); proj(vp,d0[0],d0[1],d0[2]); if(pf<0.3)VU.anc=[st.yaw,clamp(st.pitch,-25,25)]; A=VU.anc; items=vrSetupItems(); }
+  else { if(!VU.menu&&st.pitch<-14){ VU.menu=[st.yaw,-36]; VU.sub=''; VU.card=null; VU.cool=n+600; } else if(VU.menu&&st.pitch>-3)VU.menu=null; if(VU.menu){ var d1=vrDir(VU.menu[0],VU.menu[1]); proj(vp,d1[0],d1[1],d1[2]); if(pf<0.6)VU.menu=[st.yaw,-36]; A=VU.menu; items=vrMenuItems(); } }
+  if(items){ var d=vrDir(A[0],A[1]); proj(vp,d[0],d[1],d[2]); var ax=px, ay=py; items.forEach(function(it){ var hw=it[0]==='next'?56:31, hh=it[0]==='next'?24:31; if(Math.abs(ax+it[1]-cx)<hw&&Math.abs(ay+it[2]-cy)<hh){ key=it[0]; act=it[0]; } }); need=key==='less'||key==='more'?0.8:1.5; still=40; }
+  else { var bd=17, bo=null, T=function(o,e,nn,u,w){ if(u<0.01)return; proj(vp,e,nn,u); if(pf<0.5)return; var q=Math.hypot(px-cx,py-cy)-w-(VU.key===vrKey(o)?9:0); if(q<bd){ bd=q; bo=o; } };
+    BODIES.forEach(function(b){ if(b.key!=='Sun')T({kind:'body',key:b.key},b.E,b.N,b.U,7); }); BRIGHT.forEach(function(s){ if(smag[s]<2.6&&SD.N[s])T({kind:'star',i:s},sE[s],sN[s],sU[s],3); }); for(var i=0;i<NM;i++)if(SD.M[i][4]<6.2)T({kind:'dso',i:i},mE[i],mN[i],mU[i],0);
+    if(VU.card){ var cp=selPos(VU.card); proj(vp,cp[0],cp[1],cp[2]); if(pf<0||Math.hypot(px-cx,py-cy)>112)VU.card=null; else if(bo&&vrKey(bo)===vrKey(VU.card)||py<cy+6&&Math.abs(px-cx)<100&&cy-py<112)bo=null; }
+    if(bo){ key=vrKey(bo); act=bo; } }
+  if(key!==VU.key){ VU.key=key; VU.p=0; }
+  if(key&&n>VU.cool&&VU.spd<still){ VU.p=Math.min(1,VU.p+dt/need); if(VU.p>=1){ VU.p=0; VU.cool=n+(need<1?120:700); if(items)vrAct(act); else { VU.card=act; VU.line=null; if(VU.guide&&vrKey(VU.guide)===key)VU.guide=null; } } }
+  else if(key&&VU.spd>=still)VU.p=Math.max(0,VU.p-dt*2);
+}
+function vrWrap(t,w){ var o=[], l=''; t.split(' ').forEach(function(x){ var q=l?l+' '+x:x; if(l&&ctx.measureText(q).width>w){ o.push(l); l=x; } else l=q; }); if(l)o.push(l); return o; }
+function vrBox(x,y,w,h,r,a){ ctx.beginPath(); if(ctx.roundRect)ctx.roundRect(x,y,w,h,r); else ctx.rect(x,y,w,h); ctx.fillStyle='rgba(1,17,36,'+(a||0.92)+')'; ctx.fill(); ctx.strokeStyle='rgba(240,157,81,0.5)'; ctx.lineWidth=1; ctx.stroke(); }
+function vrTxt(t,x,y,f,c){ ctx.font=f; ctx.fillStyle=c||'#fff'; ctx.fillText(t,x,y); }
+var VF={h:'700 23px "League Spartan",Montserrat,sans-serif',b:'600 15px Montserrat,sans-serif',n:'700 16px Montserrat,sans-serif',s:'600 13px Montserrat,sans-serif'};
+function vrRing(x,y,r){ if(VU.p<=0.02)return; ctx.lineWidth=3; ctx.strokeStyle='rgba(196,200,210,0.35)'; ctx.beginPath(); ctx.arc(x,y,r,0,6.2832); ctx.stroke(); ctx.lineWidth=4; ctx.lineCap='round'; ctx.strokeStyle='#F09D51'; ctx.beginPath(); ctx.arc(x,y,r,-1.5708,-1.5708+6.2832*VU.p); ctx.stroke(); ctx.lineCap='butt'; }
+function vrPlus(x,y,r,both,lw){ ctx.lineWidth=lw||2.6; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(x-r,y); ctx.lineTo(x+r,y); if(both){ ctx.moveTo(x,y-r); ctx.lineTo(x,y+r); } ctx.stroke(); ctx.lineCap='butt'; }
+function vrGrid(vp){ var S=vp.S, cx=vp.w/2, cy=vp.h/2, M=1.2, q=0.2; // lines that are straight for the eye, so the lens shape shows
+  for(var a=-6;a<=6;a++)for(var d=0;d<2;d++){ ctx.beginPath(); for(var i=-24;i<=24;i++){ var u=a*q, v=i/24*M, x=d?v:u, y=d?u:v, k=2*S/(1+Math.sqrt(1+x*x+y*y)); if(i===-24)ctx.moveTo(cx+x*k,cy+y*k); else ctx.lineTo(cx+x*k,cy+y*k); } ctx.strokeStyle=a?'rgba(196,200,210,0.75)':'#F09D51'; ctx.lineWidth=a?1.6:2.4; ctx.stroke(); } }
+function vrOverlay(vp,idx){ var cx=vp.w/2, cy=vp.h/2, n=performance.now(); if(idx===0)vrThink(vp);
+  ctx.save(); ctx.globalAlpha=1; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+  if(VU.mode==='setup'){ var s=VU.step, c=vrCfg(), t=vt('s')[s];
+    if(s===0){ ctx.strokeStyle='#F09D51'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(cx,cy,42,0,6.2832); ctx.stroke(); }
+    if(s===1){ ctx.strokeStyle='#F09D51'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(0,cy); ctx.lineTo(vp.w,cy); ctx.stroke(); }
+    if(s===3)vrGrid(vp);
+    if(VU.anc){ var d=vrDir(VU.anc[0],VU.anc[1]); proj(vp,d[0],d[1],d[2]); var x=px, y=py; if(pf>0){
+      ctx.font=VF.b; var ls=vrWrap(t[1],218), h0=44+ls.length*19; if(s>2){ vrBox(x-122,y-60-h0,244,h0,16,0.94); vrBox(x-122,y+30,244,118,16,0.94); }
+      for(var i=0;i<5;i++){ ctx.fillStyle=i===s?'#F09D51':'#56607A'; ctx.beginPath(); ctx.arc(x+(i-2)*14,y-60-h0+10,i===s?4:3,0,6.2832); ctx.fill(); }
+      vrTxt(t[0],x,y-60-h0+35,VF.h); ls.forEach(function(l,j){ vrTxt(l,x,y-60-h0+54+j*19,VF.b,'#E3E6EC'); });
+      if(s===2){ ctx.fillStyle='#fff'; ctx.beginPath(); [[0,-38],[6,-6],[38,0],[6,6],[0,38],[-6,6],[-38,0],[-6,-6]].forEach(function(q,j){ j?ctx.lineTo(x+q[0],y+q[1]-4):ctx.moveTo(x+q[0],y+q[1]-4); }); ctx.fill(); vrTxt(vt('f1'),x,y+50,VF.n); vrTxt(vt('f2'),x,y+66,'600 11px Montserrat,sans-serif'); }
+      else vrTxt(s===0?c.sep+' mm':s===1?(c.dy>0?'+':'')+c.dy+' mm':s===3?vt('k')[c.k]:c.v+'°',x,y+73,s===3?'700 19px "League Spartan",Montserrat,sans-serif':VF.h,'#F09D51');
+      vrSetupItems().forEach(function(it){ var bx=x+it[1], by=y+it[2], on=VU.key===it[0];
+        if(it[0]==='next'){ ctx.fillStyle='#F09D51'; ctx.beginPath(); if(ctx.roundRect)ctx.roundRect(bx-52,by-20,104,40,20); else ctx.rect(bx-52,by-20,104,40); ctx.fill(); vrTxt(vt(s===4?'fin':'next'),bx,by+6,VF.n,'#011124'); if(on&&VU.p>0.02){ ctx.fillStyle='#fff'; ctx.fillRect(bx-36,by+11,72*VU.p,3); } }
+        else { ctx.fillStyle='#011124'; ctx.strokeStyle='#C4C8D2'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(bx,by,22,0,6.2832); ctx.fill(); ctx.stroke(); ctx.strokeStyle='#fff'; vrPlus(bx,by,8,it[0]==='more'); if(on)vrRing(bx,by,28); } }); } } }
+  else { var g=VU.guide, r=VU.menu;
+    if(r){ var dm=vrDir(r[0],r[1]); proj(vp,dm[0],dm[1],dm[2]); var mx=px, my=py; if(pf>0){ vrBox(mx-135,my-(VU.sub?112:84),270,(VU.sub?222:194),22,0.94); if(VU.sub)vrTxt(fmtTime(st.tMs)+' · '+fmtDate(st.tMs),mx,my-88,VF.n,'#F09D51');
+      vrMenuItems().forEach(function(it){ var bx=mx+it[1], by=my+it[2], im=it[3]&&vrImg(it[3]); ctx.fillStyle='#0B2140'; ctx.beginPath(); ctx.arc(bx,by,26,0,6.2832); ctx.fill();
+        if(it[0]==='lines'&&!st.lines)ctx.globalAlpha=0.45; if(im)ctx.drawImage(im,bx-15,by-15,30,30); ctx.globalAlpha=1; ctx.strokeStyle='#F09D51';
+        if(it[0]==='exit'){ ctx.save(); ctx.translate(bx,by); ctx.rotate(0.7854); vrPlus(0,0,11,true,3); ctx.restore(); } else if(it[0]==='m1')vrPlus(bx,by,10,false,3); else if(it[0]==='p1')vrPlus(bx,by,10,true,3); else if(it[0]==='back'){ ctx.lineWidth=3; ctx.lineCap='round'; ctx.lineJoin='round'; ctx.beginPath(); ctx.moveTo(bx+4,by-9); ctx.lineTo(bx-5,by); ctx.lineTo(bx+4,by+9); ctx.stroke(); ctx.lineCap='butt'; }
+        vrTxt(vt(it[4]),bx,by+43,VF.s); if(VU.key===it[0])vrRing(bx,by,31); }); } }
+    else if(VU.key)vrRing(cx,cy,24);
+    if(VU.card&&!r){ var p0=selPos(VU.card); proj(vp,p0[0],p0[1],p0[2]); if(pf>0){ var qx=px, qy=py+38; if(!VU.line||VU.line.l!==st.lang){ ctx.font=VF.b; VU.line={l:st.lang,t:vrName(VU.card),f:vrWrap(vrFact(VU.card),216)}; } var L=VU.line, th=46+L.f.length*20; vrBox(qx-122,qy,244,th,16,0.92); ctx.font=VF.h; if(ctx.measureText(L.t).width>228)ctx.font='700 17px "League Spartan",Montserrat,sans-serif'; vrTxt(L.t,qx,qy+28,ctx.font,'#F09D51'); L.f.forEach(function(l,j){ vrTxt(l,qx,qy+48+j*20,VF.b); }); } }
+    if(g&&!r){ var gp=selPos(g); proj(vp,gp[0],gp[1],gp[2]); var gx=px-cx, gy=py-cy, gd=Math.hypot(gx,gy); if(pf<-0.9){ gx=1; gy=0; gd=999; } if(gd>54){ var ga=Math.atan2(gy,gx), gr=Math.min(62,gd-24); ctx.save(); ctx.translate(cx+Math.cos(ga)*gr,cy+Math.sin(ga)*gr); ctx.rotate(ga); ctx.fillStyle='#F09D51'; ctx.beginPath(); ctx.moveTo(13,0); ctx.lineTo(-7,-11); ctx.lineTo(-2,0); ctx.lineTo(-7,11); ctx.fill(); ctx.restore(); vrTxt(vrName(g),cx,cy+(gy>0&&Math.abs(gx)<gy?-30:38),VF.n,'#F09D51'); } }
+    if(VU.msg&&n<VU.msgT&&!r&&!VU.card&&!g){ ctx.font=VF.b; var ml=vrWrap(VU.msg,210), mh=18+ml.length*20; vrBox(cx-117,cy+44,234,mh,16,0.9); ml.forEach(function(l,j){ vrTxt(l,cx,cy+66+j*20,VF.b); }); }
+  }
+  ctx.strokeStyle='#F09D51'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(cx,cy,4.5,0,6.2832); ctx.stroke(); ctx.restore(); }
+function vrDraw(tt){ var vp=makeVP(0,0,VR_SRC,VR_SRC,4*Math.atan(VR_SRC/(4*vrS()))*R2D,st.yaw,clamp(st.pitch,-80,90),0); ctx.setTransform(DPR,0,0,DPR,0,0); ctx.clearRect(0,0,VR_SRC,VR_SRC); hits=[];
+  if(VU.mode==='setup'&&VU.step<4){ ctx.fillStyle='#000'; ctx.fillRect(0,0,VR_SRC,VR_SRC); vrOverlay(vp,0); } else drawView(vp,0,tt,false); vrBend(); dirtyBG=false; dirtyFG=false; }
+
 var wakeLock=null;
-function startVR(withCam){
+function startVR(withCam,setup){
   try{var el=document.documentElement; var rf=el.requestFullscreen||el.webkitRequestFullscreen; if(rf){ var pr=rf.call(el); if(pr&&pr.catch)pr.catch(function(){}); }}catch(e){}
   try{ if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(function(){}); }catch(e){}
   try{ if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(l){wakeLock=l;}).catch(function(){}); }catch(e){}
-  var go=function(){ st.vr=true; document.body.classList.add('vr'); closeResults(); $('vrCam').textContent=st.cam?T('camOn'):T('camOff'); resize(); checkRotate(); };
-  enableGyro(function(){ if(withCam&&!st.cam){ startCam(function(){ go(); }); } else go(); });
+  var go=function(){ vrGLInit(); vrReset(setup); if(!st.gyro&&!setup)vrSay(T('compass'),9000); if(setup&&!withCam&&st.cam)stopCam(); st.vr=true; select(null); document.body.classList.add('vr'); closeResults(); $('vrCam').textContent=st.cam?T('camOn'):T('camOff'); resize(); checkRotate(); };
+  enableGyro(function(){ if(withCam&&!st.cam){ startCam(function(){ go(); }); } else { if(!withCam&&st.cam)stopCam(); go(); } });
 }
-function exitVR(){ st.vr=false; try{ if(wakeLock){wakeLock.release();wakeLock=null;} }catch(e){} document.body.classList.remove('vr'); try{document.fullscreenElement&&document.exitFullscreen();}catch(e){} try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock();}catch(e){} $('rotate').style.display='none'; resize(); }
+function exitVR(){ st.vr=false; VU.off=0; try{ if(wakeLock){wakeLock.release();wakeLock=null;} }catch(e){} document.body.classList.remove('vr'); try{document.fullscreenElement&&document.exitFullscreen();}catch(e){} try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock();}catch(e){} $('rotate').style.display='none'; resize(); }
 function checkRotate(){ $('rotate').style.display=(st.vr&&innerHeight>innerWidth)?'flex':'none'; }
-$('tVR').onclick=function(){ $('vcCam').checked=st.cam; $('vrintro').style.display='flex'; }; $('vrExit').onclick=exitVR;
-$('vrCam').onclick=function(){ if(st.cam){stopCam();} else startCam(); setTimeout(function(){$('vrCam').textContent=st.cam?T('camOn'):T('camOff');},600); };
+function vrWin(){ $('vrT').textContent=T('vrT'); $('vrIntro').textContent=vt('lead'); $('vrCamL').textContent=vt('cam'); $('vrCamD').textContent=vt('camD'); $('vrSafe').textContent=vt('safe'); $('vrTip').textContent=isIOS?T('vrTip'):''; var box=$('vrHs'), c=vrSet.c[vrSet.h]; box.innerHTML='';
+  Object.keys(VRP).forEach(function(k){ var b=document.createElement('button'), on=vrSet.h===k, s=vrSet.c[k]; b.type='button'; b.className='vrh'+(on?' on':''); b.setAttribute('role','radio'); b.setAttribute('aria-checked',on); b.innerHTML='<i></i><span><b></b><small></small></span>'; b.querySelector('b').textContent=vt('hs')[k]; b.querySelector('small').textContent=s&&s.done?vt('done'):vt('hd')[k]; b.onclick=function(){ vrSet.h=k; vrStore(); vrWin(); }; box.appendChild(b); });
+  $('vrSetup').textContent=c&&c.done?vt('again'):vt('setup'); }
+$('tVR').onclick=function(){ $('vcCam').checked=st.cam; vrWin(); $('vrintro').style.display='flex'; }; $('vrExit').onclick=exitVR;
+$('vrCam').onclick=function(){ if(st.cam){stopCam();} else startCam(); setTimeout(function(){$('vrCam').textContent=st.cam?T('camOn'):T('camOff'); resize();},600); };
 
 /* search */
 var IDX=[];
@@ -1955,7 +2079,7 @@ $('q').addEventListener('input',function(){
 });
 
 /* resize */
-function resize(){ DPR=Math.min(st.vr?4:2,window.devicePixelRatio||1); W=innerWidth; H=innerHeight; cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR); BGS=[]; FGS=[]; bgPass.last=null; fgPass.last=null; var fmx=fovMaxFor(W,H); if(st.fov>fmx)st.fov=fmx; dirty=true; dirtyBG=dirtyFG=true; checkRotate(); if(!st.cam&&!st.vr&&st.pitch<minPitch())st.pitch=minPitch(); }
+function resize(){ DPR=Math.min(st.vr?4:2,window.devicePixelRatio||1); W=innerWidth; H=innerHeight; var vl=vrLens(); document.body.classList.toggle('vrlens',vl); cv.width=Math.round((vl?VR_SRC:W)*DPR); cv.height=Math.round((vl?VR_SRC:H)*DPR); BGS=[]; FGS=[]; bgPass.last=null; fgPass.last=null; var fmx=fovMaxFor(W,H); if(st.fov>fmx)st.fov=fmx; dirty=true; dirtyBG=dirtyFG=true; checkRotate(); if(!st.cam&&!st.vr&&st.pitch<minPitch())st.pitch=minPitch(); }
 window.addEventListener('resize',resize); window.addEventListener('orientationchange',function(){setTimeout(resize,200);});
 document.addEventListener('fullscreenchange',function(){ if(!document.fullscreenElement&&st.vr&&false)exitVR(); });
 
@@ -1981,7 +2105,7 @@ function frame(ts){
   if(st.zoomAnim){ var za=st.zoomAnim, zq=clamp((ts-za.t0)/za.dur,0,1), ze=zq<0.5?2*zq*zq:1-Math.pow(-2*zq+2,2)/2; st.fov=Math.exp(Math.log(za.f0)+(Math.log(za.f1)-Math.log(za.f0))*ze); if(zq>=1)st.zoomAnim=null; dirty=true; dirtyBG=dirtyFG=true; updateReadout(); }
   if(st.track&&st.sel&&!look&&!drag&&!pinch&&!st.gyro&&!st.cam&&!st.vr){ var ap=aimAt(st.sel); if(ap){ st.yaw=ap[0]; st.pitch=ap[1]; dirty=true; dirtyBG=dirtyFG=true; } }
   if(look){ var p=clamp((ts-look.t0)/look.dur,0,1), e=p<0.5?2*p*p:1-Math.pow(-2*p+2,2)/2; st.yaw=((look.y0+look.dy*e)%360+360)%360; st.pitch=look.p0+look.dp*e; if(p>=1)look=null; dirty=true; dirtyBG=dirtyFG=true; }
-  if(gyroTarget&&st.gyro){ var dyaw=((gyroTarget.yaw+off.yaw-st.yaw+540)%360)-180, dpt=gyroTarget.pitch+off.pitch-st.pitch; st.yaw=(st.yaw+dyaw*clamp(0.07+Math.abs(dyaw)*0.035,0.07,0.55)+360)%360; st.pitch+=dpt*clamp(0.07+Math.abs(dpt)*0.035,0.07,0.55); if(gyroTarget.roll!==undefined){ var drl=((gyroTarget.roll-st.roll+540)%360)-180; st.roll+=drl*clamp(0.06+Math.abs(drl)*0.03,0.06,0.5); } bump(); var pm=st.cam||st.vr?-80:-89; st.pitch=clamp(st.pitch,pm,90); dirty=true; dirtyBG=dirtyFG=true; }
+  if(gyroTarget&&st.gyro){ var vq=st.vr, dyaw=((gyroTarget.yaw+off.yaw+(vq?VU.off:0)-st.yaw+540)%360)-180, dpt=gyroTarget.pitch+off.pitch-st.pitch; st.yaw=(st.yaw+dyaw*(vq?clamp(0.2+Math.abs(dyaw)*0.1,0.2,0.9):clamp(0.07+Math.abs(dyaw)*0.035,0.07,0.55))+360)%360; st.pitch+=dpt*(vq?clamp(0.2+Math.abs(dpt)*0.1,0.2,0.9):clamp(0.07+Math.abs(dpt)*0.035,0.07,0.55)); if(gyroTarget.roll!==undefined){ var drl=((gyroTarget.roll-st.roll+540)%360)-180; st.roll+=drl*(vq?clamp(0.2+Math.abs(drl)*0.08,0.2,0.9):clamp(0.06+Math.abs(drl)*0.03,0.06,0.5)); } bump(); var pm=st.cam||st.vr?-80:-89; st.pitch=clamp(st.pitch,pm,90); dirty=true; dirtyBG=dirtyFG=true; }
   if(!drag&&(Math.abs(vel.y)>0.01||Math.abs(vel.p)>0.01)&&!st.gyro){ applyMove(vel.y,vel.p); vel.y*=0.92; vel.p*=0.92; }
   if(st.anim){ var q=clamp((ts-st.anim.t0)/st.anim.dur,0,1), ee=q*q*q*(q*(q*6-15)+10); st.tMs=st.anim.from+(st.anim.to-st.anim.from)*ee; update(q>=1); dirtyBG=true; if($('ffw')){ var lt=new Date(st.tMs+obs.tz*3600000), hh=lt.getUTCHours(), mm=lt.getUTCMinutes(); $('ffwC').textContent=clock12(hh,mm); $('ffwH').setAttribute('transform','rotate('+((hh%12)*30+mm/2)+' 24 24)'); $('ffwM').setAttribute('transform','rotate('+(mm*6)+' 24 24)'); }
     if(q>=1){st.anim=null; $('ffw')&&$('ffw').classList.remove('open'); toast(T('tonight'));setTimeout(autoCompass,250);} if(typeof tvSync==='function')tvSync(); updateReadout(); }
@@ -1996,7 +2120,8 @@ var lastTap=performance.now(), lastMove=0;
 function panelOpen(){ return $('tips').classList.contains('open')||ispOpen||$('locp').style.display==='flex'||$('fsask').style.display==='flex'||menuOpen||tonightOpen||$('vpop').style.display==='flex'||$('fpop').style.display==='flex'||$('cal').style.display==='flex'||$('talk').style.display==='flex'||$('calib').style.display==='flex'||$('perm').style.display==='flex'||$('vrintro').style.display==='flex'||!!st.sel||alignOn; }
 function dimTick(now){
   var want=false;
-  if(mobUI()&&!panelOpen()){
+  if(st.vr)want=now-lastTap>3500;
+  else if(mobUI()&&!panelOpen()){
     if(now-lastMove<1300)want=true;
     else if((st.gyro||st.vr)&&now-lastTap>3500)want=true;
   }
@@ -2346,11 +2471,11 @@ function syncView(){
   $('vFlat').textContent=st.flat?T('vFish'):T('vFlat'); $('vFlat').classList.toggle('on',st.flat);
   $('vAtmo').textContent=T('vAtmo'); $('vAtmo').classList.toggle('on',st.atmo);
   $('vNight').textContent=T('vNight'); $('vNight').classList.toggle('on',st.night);
-  $('vCalib').textContent=T('lCalib'); $('vAlign').textContent=T('lAlign')+((Math.abs(off.yaw)+Math.abs(off.pitch))>0.2?' ('+Math.round(off.yaw)+'°, '+Math.round(off.pitch)+'°)':''); $('vAlign').classList.toggle('on',(Math.abs(off.yaw)+Math.abs(off.pitch))>0.2); $('vrCalib').textContent=T('lCalib'); $('vFull').textContent=T('vFull'); $('vFull').classList.toggle('on',isFull()); $('bFull').classList.toggle('on',isFull());
+  $('vCalib').textContent=T('lCalib'); $('vAlign').textContent=T('lAlign')+((Math.abs(off.yaw)+Math.abs(off.pitch))>0.2?' ('+Math.round(off.yaw)+'°, '+Math.round(off.pitch)+'°)':''); $('vAlign').classList.toggle('on',(Math.abs(off.yaw)+Math.abs(off.pitch))>0.2); $('vFull').textContent=T('vFull'); $('vFull').classList.toggle('on',isFull()); $('bFull').classList.toggle('on',isFull());
 }
 function applyLang2(){
   syncView();
-  [['permT','permT'],['permIntro','permIntro'],['permLoc','permLoc'],['permLocD','permLocD'],['permMot','permMot'],['permMotD','permMotD'],['permCam','permCam'],['permCamD','permCamD'],['permGo','permGo'],['permSkip','permSkip'],['vrT','vrT'],['vrIntro','vrIntro'],['vr1','vr1'],['vr2','vr2'],['vr3','vr3'],['vr4','vr4'],['vrCamL','vrCamL'],['vrTip','vrTip'],['vrStart','vrStart'],['vrCancel','vrCancel']].forEach(function(p){ $(p[0]).textContent=T(p[1]); });
+  [['permT','permT'],['permIntro','permIntro'],['permLoc','permLoc'],['permLocD','permLocD'],['permMot','permMot'],['permMotD','permMotD'],['permCam','permCam'],['permCamD','permCamD'],['permGo','permGo'],['permSkip','permSkip'],['vrStart','vrStart'],['vrCancel','vrCancel']].forEach(function(p){ $(p[0]).textContent=T(p[1]); });
   moreBtn('learn'); $('cMore').title=T('learn'); $('talkX').textContent=T('got');
   $('bTonight').setAttribute('aria-label',T('tnTitle')); $('bFilter').setAttribute('aria-label',T('fil'));
   $('pcap').textContent=T('phoneCap'); $('plink').textContent=T('phoneLink'); $('pclose').textContent=T('pclose');
@@ -2394,10 +2519,11 @@ function initExtra(){
   $('calToday').onclick=function(){ var n=new Date(Date.now()+obs.tz*3600000); calY=n.getUTCFullYear(); calM=n.getUTCMonth(); pickDay(calY,calM,n.getUTCDate()); };
   $('calGo')&&($('calGo').onclick=applyCal); $('clock').style.cursor='pointer'; $('clock').setAttribute('role','button'); $('clock').setAttribute('aria-label','Choose a date and time'); $('clock').onclick=function(){ openCal(false); };
   $('permGo').onclick=permGo; $('permSkip').onclick=finishPerm;
-  $('vrCalib').onclick=function(){ $('vrintro').style.display='none'; calibrate(); }; $('vAlign').onclick=function(){ $('vpop').style.display='none'; if(st.gyro)startAlign(); else enableGyro(function(ok){ if(ok)startAlign(); }); }; $('alDone').onclick=function(){ endAlign(true); }; $('alReset').onclick=function(){ off={yaw:0,pitch:0}; saveOff(); };
+  $('vAlign').onclick=function(){ $('vpop').style.display='none'; if(st.gyro)startAlign(); else enableGyro(function(ok){ if(ok)startAlign(); }); }; $('alDone').onclick=function(){ endAlign(true); }; $('alReset').onclick=function(){ off={yaw:0,pitch:0}; saveOff(); };
   $('vCalib').onclick=function(){ $('vpop').style.display='none'; calibrate(); }; $('clDone').onclick=closeCalib; $('clSkip').onclick=closeCalib;
   $('vrCancel').onclick=function(){ $('vrintro').style.display='none'; };
   $('vrStart').onclick=function(){ var wc=$('vcCam').checked; $('vrintro').style.display='none'; startVR(wc); };
+  $('vrSetup').onclick=function(){ $('vrintro').style.display='none'; startVR(false,true); };
   $('zIn').onclick=function(){zoomBy(0.75);}; $('zOut').onclick=function(){zoomBy(1.33);};
   $('bView').onclick=function(){ var p=$('vpop'); var on=p.style.display!=='flex'; p.style.display=on?'flex':'none'; if(on){ closeTonight(); $('fpop').style.display='none'; syncView(); } };
   $('vFlat').onclick=function(){ st.flat=!st.flat; resize(); syncView(); };
@@ -2438,7 +2564,7 @@ window.__skyOpen=function(w){ try{ window.__noTips=true; $('tips').classList.rem
 window.__skyFind=function(q){ try{ sv3Open(); $('q3').value=q; sv3Render(); var r=document.querySelector('#sv3list .sv3r'); if(r)r.click(); }catch(e){} };
 (function(){ document.body.appendChild($('dn')); var ids=['menu','cal','tonight','issp','locp','dn','talk','perm','vrintro','fsask'], f=function(){ var on=ids.some(function(i){ var e=$(i); return e&&getComputedStyle(e).display!=='none'; }); document.body.classList.toggle('dim',on); }, mo=new MutationObserver(f); ids.forEach(function(i){ $(i)&&mo.observe($(i),{attributes:true,attributeFilter:['style','class']}); }); f();
   $('mbg').onclick=function(){ closeTonight(); closeIss(); closeLoc(); if(menuOpen)closeMenu(); }; })();
-window.__sky={learnOpen:learnOpen,lkOpen:lkOpen,openTonight:openTonight,openMenu:openMenu,openCal:openCal,openLoc:openLoc,openIss:openIss,st:st,visOf:visOf,objTimes:objTimes,cat:function(){return CAT;},select:select,update:update,lookAt:lookAt,markDirty:function(){dirty=true;dirtyBG=dirtyFG=true;}};
+window.__sky={vr:function(){return VU;},vrCfg:vrCfg,vrBest:vrBest,vrFact:vrFact,vrName:vrName,learnOpen:learnOpen,lkOpen:lkOpen,openTonight:openTonight,openMenu:openMenu,openCal:openCal,openLoc:openLoc,openIss:openIss,st:st,visOf:visOf,objTimes:objTimes,cat:function(){return CAT;},select:select,update:update,lookAt:lookAt,markDirty:function(){dirty=true;dirtyBG=dirtyFG=true;}};
 })();
 </script>
 <script>/* Astro Sky App: open with ?q=<object> to search it straight away (shows its card; the arrow starts on Find in the sky) */
