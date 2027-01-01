@@ -1038,12 +1038,14 @@ function proj(vp,e,n,u){
   if(vp.roll){ var rx=px-vp.w/2, ry=py-vp.h/2; px=vp.w/2+rx*vp.cr-ry*vp.sr; py=vp.h/2+rx*vp.sr+ry*vp.cr; }
 }
 function azalt(e,n,u){var az=Math.atan2(e,n)*R2D;if(az<0)az+=360;return [az,Math.asin(clamp(u,-1,1))*R2D];}
+// VR: distance between the two picture centres. 64 mm suits most eyes and lenses; a phone is about 66 to 70 mm wide, which gives the scale
+function vrSep(){ var hw=W/2, sh=Math.min(W,H); if(st.cam)return hw; return Math.min(hw,64*sh/(sh<385?65.8:70)); }
 function vpList(){
   var list=[];
   var pmin=st.vr||st.cam?-80:minPitch();
   var pitch=clamp(st.pitch,pmin,st.vr||st.cam?90:maxPitch());
   var roll=st.cam?-st.roll*D2R:0;
-  if(st.vr){ var hw=W/2, fv=st.cam?camFov(hw,H):95; list.push(makeVP(0,0,hw,H,fv,st.yaw,pitch,roll)); list.push(makeVP(hw,0,hw,H,fv,st.yaw,pitch,roll)); }
+  if(st.vr){ var hw=W/2, fv=st.cam?camFov(hw,H):95, in1=(hw-vrSep())/2; list.push(makeVP(in1,0,hw,H,fv,st.yaw,pitch,roll)); list.push(makeVP(hw-in1,0,hw,H,fv,st.yaw,pitch,roll)); }
   else{ var fov=st.cam?camFov(W,H):st.fov; list.push(makeVP(0,0,W,H,fov,st.yaw,pitch,roll)); }
   return list;
 }
@@ -1259,7 +1261,7 @@ function drawView(vp,idx,tt,collect){ var seeBelow=!vp.flat&&(vp.pitch-st.fov/2<
     ctx.fillStyle='rgba(0,6,16,0.18)'; ctx.fillRect(0,0,vp.w,vp.h);
   } else {
     var B=bgPass.last&&bgPass.last[idx]&&!dirtyBG?bgPass.last[idx]:null;
-    if(!B){B=bgPass(vp,idx,dragging?6:4); bgPass.last=bgPass.last||[]; bgPass.last[idx]=B;}
+    if(!B){B=bgPass(vp,idx,st.vr?3:dragging?6:4); bgPass.last=bgPass.last||[]; bgPass.last[idx]=B;}
     ctx.imageSmoothingEnabled=true; ctx.drawImage(B.c,0,0,vp.w,vp.h);
   }
   var sf=clamp(vp.S/120,0.85,2.2), sfs=Math.min(sf,1.35), i,alpha, dimF=(st.cat==='all'||st.cat==='star')?1:0.3;
@@ -1411,8 +1413,11 @@ var vrGaze=null, dirtyBG=true, dirtyFG=true, dragging=false;
 function draw(tt){
   ctx.setTransform(DPR,0,0,DPR,0,0); ctx.clearRect(0,0,W,H);
   var vps=vpList(); hits=[];
-  vps.forEach(function(vp,i){ drawView(vp,i,tt,i===0&&!st.vr); });
-  if(st.vr&&vrGaze){ ctx.fillStyle='#F09D51'; ctx.font='700 12px Montserrat,sans-serif'; ctx.textAlign='center'; vps.forEach(function(vp){ctx.fillText(vrGaze,vp.x+vp.w/2,vp.h/2+24);}); ctx.textAlign='start'; }
+  if(st.vr&&!st.cam){ // both eyes see the same sky (it is infinitely far): draw it once at full sharpness, then copy it for the other eye
+    drawView(vps[0],0,tt,false); var hp=Math.round(W/2*DPR), i1=Math.round((vps[0].x*2)*DPR), wd=cv.width-hp;
+    ctx.setTransform(1,0,0,1,0,0); ctx.drawImage(cv,i1,0,wd,cv.height,hp,0,wd,cv.height); ctx.setTransform(DPR,0,0,DPR,0,0); }
+  else vps.forEach(function(vp,i){ drawView(vp,i,tt,i===0&&!st.vr); });
+  if(st.vr&&vrGaze){ ctx.fillStyle='#F09D51'; ctx.font='700 17px Montserrat,sans-serif'; ctx.textAlign='center'; vps.forEach(function(vp){ctx.fillText(vrGaze,vp.x+vp.w/2,vp.h/2+32);}); ctx.textAlign='start'; }
   if(st.sel&&mobUI()&&!st.vr){ var sp1=selPos(st.sel); if(sp1){ proj(vps[0],sp1[0],sp1[1],sp1[2]); var ct=document.body.classList.contains('cardtop');
       if(pf>-0.5){ if(!ct&&py>H*0.56)document.body.classList.add('cardtop'); else if(ct&&py<H*0.4)document.body.classList.remove('cardtop'); } } }
   else if(document.body.classList.contains('cardtop'))document.body.classList.remove('cardtop');
@@ -1950,7 +1955,7 @@ $('q').addEventListener('input',function(){
 });
 
 /* resize */
-function resize(){ DPR=Math.min(2,window.devicePixelRatio||1); W=innerWidth; H=innerHeight; cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR); BGS=[]; FGS=[]; bgPass.last=null; fgPass.last=null; var fmx=fovMaxFor(W,H); if(st.fov>fmx)st.fov=fmx; dirty=true; dirtyBG=dirtyFG=true; checkRotate(); if(!st.cam&&!st.vr&&st.pitch<minPitch())st.pitch=minPitch(); }
+function resize(){ DPR=Math.min(st.vr?4:2,window.devicePixelRatio||1); W=innerWidth; H=innerHeight; cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR); BGS=[]; FGS=[]; bgPass.last=null; fgPass.last=null; var fmx=fovMaxFor(W,H); if(st.fov>fmx)st.fov=fmx; dirty=true; dirtyBG=dirtyFG=true; checkRotate(); if(!st.cam&&!st.vr&&st.pitch<minPitch())st.pitch=minPitch(); }
 window.addEventListener('resize',resize); window.addEventListener('orientationchange',function(){setTimeout(resize,200);});
 document.addEventListener('fullscreenchange',function(){ if(!document.fullscreenElement&&st.vr&&false)exitVR(); });
 
