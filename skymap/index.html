@@ -490,6 +490,7 @@ body.site:not(.embed) #bHome{display:flex}
   <div id="vrHs" role="radiogroup" aria-labelledby="vrT"></div>
   <button type="button" id="vrSetup"></button>
   <div class="prow vrc"><label for="vcCam"><b id="vrCamL"></b><small id="vrCamD"></small></label><input type="checkbox" id="vcCam"></div>
+  <div class="prow vrc"><label for="vcTour"><b id="vrTrL"></b><small id="vrTrD"></small></label><input type="checkbox" id="vcTour"></div>
   <p class="vtip" id="vrSafe"></p><p class="vtip" id="vrTip"></p>
   <div class="sbtns"><button id="vrCancel"></button><button class="pri" id="vrStart"></button></div>
 </div></div>
@@ -1263,7 +1264,7 @@ function drawView(vp,idx,tt,collect){ var seeBelow=!vp.flat&&(vp.pitch-st.fov/2<
     ctx.fillStyle='rgba(0,6,16,0.18)'; ctx.fillRect(0,0,vp.w,vp.h);
   } else {
     var B=bgPass.last&&bgPass.last[idx]&&!dirtyBG?bgPass.last[idx]:null;
-    if(!B){B=bgPass(vp,idx,st.vr?3:dragging?6:4); bgPass.last=bgPass.last||[]; bgPass.last[idx]=B;}
+    if(!B){B=st.vr?bgPass(vp,vrLens()&&VU.spd<9&&vqi<2?idx+2:idx,vrLens()&&VU.spd<9&&vqi<2?2:3):bgPass(vp,idx,dragging?6:4); bgPass.last=bgPass.last||[]; bgPass.last[idx]=B;}
     ctx.imageSmoothingEnabled=true; ctx.drawImage(B.c,0,0,vp.w,vp.h);
   }
   var sf=clamp(vp.S/120,0.85,2.2), sfs=Math.min(sf,1.35), i,alpha, dimF=(st.cat==='all'||st.cat==='star')?1:0.3;
@@ -1316,7 +1317,7 @@ function drawView(vp,idx,tt,collect){ var seeBelow=!vp.flat&&(vp.pitch-st.fov/2<
     proj(vp,sE[s3],sN[s3],U3); if(px<-30||px>vp.w+30||py<-30||py>vp.h+30||pf<-0.5)continue;
     var tw3=1+(0.1+0.28*clamp((0.45-U3)/0.45,0,1))*Math.sin(tt*ssp[s3]+sph[s3]);
     var a3=clamp((lim-mg3)/1.1,0,1)*dimF;
-    var r3=(0.3+(6.6-mg3)*0.2)*sfs*(0.92+0.08*tw3)*(inCL[s3]?1.1:0.85), gs=r3*3.2*(0.9+0.1*tw3);
+    var r3=(0.3+(6.6-mg3)*0.2)*sfs*(0.92+0.08*tw3)*(inCL[s3]?1.1:0.85), gs=r3*(st.vr?2.3:3.2)*(0.9+0.1*tw3);
     ctx.globalAlpha=a3*0.75*clamp(tw3,0.6,1.2); ctx.drawImage(SPRITE[sbk[s3]],px-gs,py-gs,gs*2,gs*2);
     ctx.globalAlpha=a3; ctx.fillStyle=BK_COL[sbk[s3]]; ctx.beginPath(); ctx.arc(px,py,Math.max(0.9,r3*0.68),0,6.2832); ctx.fill();
     if(collect&&smag[s3]<4.2)hits.push({x:px,y:py,r:18,o:{kind:'star',i:s3},pri:3});
@@ -1328,14 +1329,14 @@ function drawView(vp,idx,tt,collect){ var seeBelow=!vp.flat&&(vp.pitch-st.fov/2<
   BODIES.forEach(function(b){ if(b.U<-0.06)return; proj(vp,b.E,b.N,b.U); if(pf<-0.5)return; lblOK(px+6,py-9,(BODY_NAMES[b.key][st.lang==='fr'?1:0].length)*7+14,16); });
   // constellation names (first: they are the largest)
   if(st.names&&dark>0.05){
-    var cfs=st.vr?12:vp.w<520?9:11; ctx.font='700 '+cfs+'px "League Spartan",Montserrat,sans-serif'; ctx.textAlign='left'; ctx.fillStyle='rgba(176,198,250,'+(0.8*dark).toFixed(2)+')';
+    var cfs=st.vr?13:vp.w<520?9:11; ctx.font='700 '+cfs+'px "League Spartan",Montserrat,sans-serif'; ctx.textAlign='left'; ctx.fillStyle='rgba(176,198,250,'+(0.8*dark).toFixed(2)+')';
     for(i=0;i<CIDS.length;i++){ if(cU[i]<(seeBelow?-1:0.08))continue; proj(vp,cE[i],cN[i],cU[i]); if(px<20||px>vp.w-20||py<10||py>vp.h-10||pf<0)continue;
       var tx=(SD.CN[CIDS[i]][st.lang==='fr'?1:0]).toUpperCase(), tw2=ctx.measureText(tx).width; if(lblOK(px-tw2/2,py-cfs,tw2,cfs+2))ctx.fillText(tx,px-tw2/2,py); }
   }
   // named-star labels
   var lblMag=vp.w<520?1.6:2.4;
   if(st.names&&dimF===1){
-    ctx.font='600 '+(st.vr?12:vp.w<520?9:11)+'px Montserrat,sans-serif'; ctx.fillStyle='rgba(157,184,238,'+(0.9*night).toFixed(2)+')';
+    ctx.font=(st.vr?'700 ':'600 ')+(st.vr?13.5:vp.w<520?9:11)+'px Montserrat,sans-serif'; ctx.fillStyle='rgba(157,184,238,'+(0.9*night).toFixed(2)+')';
     for(i=0;i<BRIGHT.length;i++){var s4=BRIGHT[i];if(smag[s4]>lblMag||smag[s4]>lim||sU[s4]<(seeBelow?-1:0.02))continue;var nm=SD.N[s4];if(!nm)continue;
       proj(vp,sE[s4],sN[s4],sU[s4]);if(px<4||px>vp.w-30||py<8||py>vp.h-8||pf<-0.3)continue;var nw=ctx.measureText(nm[0]).width; if(lblOK(px+6,py-8,nw,12))ctx.fillText(nm[0],px+7,py+3);}
   }
@@ -1350,7 +1351,7 @@ function drawView(vp,idx,tt,collect){ var seeBelow=!vp.flat&&(vp.pitch-st.fov/2<
       else {ctx.arc(px,py,rr2,0,6.2832);}
       ctx.stroke();
       if(MPH&&MPH[mm[0]]){ var ppdM=vp.flat?vp.ppd:vp.S*D2R, szp=MPH[mm[0]].s/60*ppdM, pa2=clamp((szp-26)/40,0,1); if(pa2>0){ var mi=mphImg(mm[0]); if(mi&&mi.complete&&mi.naturalWidth){ var Dm=clamp(szp,46,0.6*Math.min(vp.w,vp.h)); ctx.save(); ctx.globalAlpha=pa2*0.95; ctx.beginPath(); ctx.arc(px,py,Dm/2,0,6.2832); ctx.clip(); ctx.drawImage(mi,px-Dm/2,py-Dm/2,Dm,Dm); ctx.restore(); ctx.globalAlpha=1; ctx.strokeStyle='rgba(240,157,81,'+(0.6*pa2).toFixed(2)+')'; ctx.lineWidth=1.2; ctx.beginPath(); ctx.arc(px,py,Dm/2,0,6.2832); ctx.stroke(); } } }
-      if(st.names&&(dsoCatOn?mm[4]<9:mm[4]<6.2)){ctx.fillStyle=dsoCatOn?CATC[mc]:'rgba(240,157,81,0.85)';ctx.font=(st.vr?'600 11px':'600 9px')+' Montserrat,sans-serif';var ml=mLabel(mm), mw=ctx.measureText(ml).width; if(lblOK(px+7,py-7,mw,11))ctx.fillText(ml,px+7*mk,py+3);}
+      if(st.names&&(dsoCatOn?mm[4]<9:mm[4]<6.2)){ctx.fillStyle=dsoCatOn?CATC[mc]:'rgba(240,157,81,0.85)';ctx.font=(st.vr?'700 12px':'600 9px')+' Montserrat,sans-serif';var ml=mLabel(mm), mw=ctx.measureText(ml).width; if(lblOK(px+7,py-7,mw,11))ctx.fillText(ml,px+7*mk,py+3);}
       if(collect)hits.push({x:px,y:py,r:16,o:{kind:'dso',i:i},pri:2}); }
   }
   // bodies
@@ -1931,14 +1932,14 @@ function vrCfg(){ var b=VRP[vrSet.h], s=vrSet.c[vrSet.h]||{}, f=function(k,a,z){
 function vrPut(k,v){ var c=vrSet.c[vrSet.h]=vrSet.c[vrSet.h]||{}; c[k]=v; vrStore(); }
 function vrMm(){ var sh=Math.min(W,H); return sh/(sh<385?65.8:70); } // screen points per millimetre
 var VR_D=39.3, VR_SRC=420, VT={
- en:{best:'Best',lines:'Lines',time:'Time',rec:'Recentre',exit:'Exit',back:'Back',now:'Now',m1:'1 hour back',p1:'1 hour on',next:'Next',fin:'Finish',less:'Less',more:'More',
+ en:{tour:'Tour',skip:'Next',stop:'Stop tour',von:'Voice on',voff:'Voice off',best:'Best',lines:'Lines',time:'Time',rec:'Recentre',exit:'Exit',back:'Back',now:'Now',m1:'1 hour back',p1:'1 hour on',next:'Next',fin:'Finish',less:'Less',more:'More',
   s:[['Spacing','Look at – or + until the two circles become one.'],['Height','Bring the line level with the middle of the lenses.'],['Focus','Turn the wheel on your headset until the small words are sharp.'],['Lens shape','Look at – or + until all the lines are straight.'],['View width','Choose the size that feels natural, with no black edges.']],
-  k:['Off','Very light','Light','Medium','Strong','Very strong','Maximum'],f1:'Southern Cross',f2:'Alpha Centauri, Canopus, Sirius',hint:'Look at a star or planet for 2 seconds. Look down for the menu.',saved:'Your headset is set up. Look down for the menu.',follow:'Follow the arrow: ',none:'Nothing bright is up right now.',front:' is now in front of you',real:'The sky is back in its real position',
-  lead:'Choose your headset, then set it up once. Your settings stay on this phone.',hs:{shinecon:'VR Shinecon',cardboard:'Google Cardboard',other:'Other headset'},hd:{shinecon:'Ready to set up',cardboard:'Standard lenses',other:'Start from average settings'},done:'Set up on this phone',setup:'Set up my headset',again:'Set up again',cam:'See through the camera',camD:'The real sky behind the stars',safe:'Put the phone in sideways, then sit or hold on to something. Take a break if you feel dizzy.'},
- fr:{best:'À voir',lines:'Lignes',time:'Heure',rec:'Recentrer',exit:'Quitter',back:'Retour',now:'Maintenant',m1:'1 h avant',p1:'1 h après',next:'Suivant',fin:'Terminer',less:'Moins',more:'Plus',
+  k:['Off','Very light','Light','Medium','Strong','Very strong','Maximum'],f1:'Southern Cross',f2:'Alpha Centauri, Canopus, Sirius',hint:'Look at a star or planet for 2 seconds. Look down for the menu and the guided tour.',saved:'Your headset is set up. Look down for the menu.',follow:'Follow the arrow: ',none:'Nothing bright is up right now.',front:' is now in front of you',real:'The sky is back in its real position',
+  lead:'Choose your headset, then set it up once. Your settings stay on this phone.',hs:{shinecon:'VR Shinecon',cardboard:'Google Cardboard',other:'Other headset'},hd:{shinecon:'Ready to set up',cardboard:'Standard lenses',other:'Start from average settings'},done:'Set up on this phone',setup:'Set up my headset',again:'Set up again',cam:'See through the camera',camD:'The real sky behind the stars',tr:'Start with the guided tour',trD:'About 3 minutes, with a voice',safe:'Put the phone in sideways, then sit or hold on to something. Take a break if you feel dizzy.'},
+ fr:{tour:'Visite',skip:'Suivant',stop:'Arrêter',von:'Voix active',voff:'Voix coupée',best:'À voir',lines:'Lignes',time:'Heure',rec:'Recentrer',exit:'Quitter',back:'Retour',now:'Maintenant',m1:'1 h avant',p1:'1 h après',next:'Suivant',fin:'Terminer',less:'Moins',more:'Plus',
   s:[['Écartement','Regardez – ou + jusqu’à ne voir qu’un seul cercle.'],['Hauteur','Amenez la ligne au niveau du milieu des lentilles.'],['Netteté','Tournez la molette du casque jusqu’à ce que les petits mots soient nets.'],['Forme des lentilles','Regardez – ou + jusqu’à ce que les lignes soient droites.'],['Largeur de vue','Choisissez la taille qui vous semble naturelle, sans bords noirs.']],
-  k:['Aucune','Très légère','Légère','Moyenne','Forte','Très forte','Maximale'],f1:'Croix du Sud',f2:'Alpha du Centaure, Canopus, Sirius',hint:'Regardez un astre pendant 2 secondes. Baissez la tête pour le menu.',saved:'Votre casque est réglé. Baissez la tête pour le menu.',follow:'Suivez la flèche : ',none:'Rien de brillant n’est levé en ce moment.',front:' est maintenant devant vous',real:'Le ciel a repris sa position réelle',
-  lead:'Choisissez votre casque, puis réglez-le une seule fois. Vos réglages restent sur ce téléphone.',hs:{shinecon:'VR Shinecon',cardboard:'Google Cardboard',other:'Autre casque'},hd:{shinecon:'Prêt à être réglé',cardboard:'Lentilles standard',other:'Partir de réglages moyens'},done:'Réglé sur ce téléphone',setup:'Régler mon casque',again:'Régler à nouveau',cam:'Voir à travers la caméra',camD:'Le vrai ciel derrière les étoiles',safe:'Placez le téléphone à l’horizontale, puis asseyez-vous ou tenez-vous à un appui. Faites une pause en cas de vertige.'}};
+  k:['Aucune','Très légère','Légère','Moyenne','Forte','Très forte','Maximale'],f1:'Croix du Sud',f2:'Alpha du Centaure, Canopus, Sirius',hint:'Regardez un astre pendant 2 secondes. Baissez la tête pour le menu et la visite guidée.',saved:'Votre casque est réglé. Baissez la tête pour le menu.',follow:'Suivez la flèche : ',none:'Rien de brillant n’est levé en ce moment.',front:' est maintenant devant vous',real:'Le ciel a repris sa position réelle',
+  lead:'Choisissez votre casque, puis réglez-le une seule fois. Vos réglages restent sur ce téléphone.',hs:{shinecon:'VR Shinecon',cardboard:'Google Cardboard',other:'Autre casque'},hd:{shinecon:'Prêt à être réglé',cardboard:'Lentilles standard',other:'Partir de réglages moyens'},done:'Réglé sur ce téléphone',setup:'Régler mon casque',again:'Régler à nouveau',cam:'Voir à travers la caméra',camD:'Le vrai ciel derrière les étoiles',tr:'Commencer par la visite guidée',trD:'Environ 3 minutes, avec une voix',safe:'Placez le téléphone à l’horizontale, puis asseyez-vous ou tenez-vous à un appui. Faites une pause en cas de vertige.'}};
 function vt(k){ return VT[st.lang==='fr'?'fr':'en'][k]; }
 
 /* lens correction: the sky is drawn once in a square, then bent for each lens on the graphics chip */
@@ -1948,19 +1949,22 @@ function vrGLInit(){ if(vrGL)return vrGL.ok; vrGL={ok:false}; try{
   var fp=g.getShaderPrecisionFormat(g.FRAGMENT_SHADER,g.HIGH_FLOAT); if(!fp||!fp.precision)return false;
   var sh=function(t,s){ var o=g.createShader(t); g.shaderSource(o,s); g.compileShader(o); if(!g.getShaderParameter(o,g.COMPILE_STATUS))throw new Error(g.getShaderInfoLog(o)); return o; }, p=g.createProgram();
   g.attachShader(p,sh(g.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));
-  g.attachShader(p,sh(g.FRAGMENT_SHADER,'precision highp float;uniform sampler2D s;uniform vec2 c;uniform float f,v,z,k1,k2;uniform vec2 r;void main(){vec2 d=(gl_FragCoord.xy-c)/f;d.y=-d.y;float q=dot(d,d);vec2 t=d*(1.+k1*q+k2*q*q)*v;t=vec2(t.x*r.x+t.y*r.y,-t.x*r.y+t.y*r.x);vec2 u=t*z/(1.+sqrt(1.+dot(t,t)));float e=length(u);gl_FragColor=vec4(texture2D(s,clamp(.5+u,0.,1.)).rgb*(1.-smoothstep(.43,.495,e)),1.);}'));
+  g.attachShader(p,sh(g.FRAGMENT_SHADER,'precision highp float;uniform sampler2D s;uniform vec2 c;uniform float f,v,z,k1,k2,o;uniform vec2 r;vec3 G(vec2 u){return texture2D(s,clamp(.5+u,0.,1.)).rgb;}void main(){vec2 d=(gl_FragCoord.xy-c)/f;d.y=-d.y;float q=dot(d,d);vec2 t=d*(1.+k1*q+k2*q*q)*v;t=vec2(t.x*r.x+t.y*r.y,-t.x*r.y+t.y*r.x);vec2 u=t*z/(1.+sqrt(1.+dot(t,t)));float e=length(u);vec3 a=vec3(G(u*.996).r,G(u).g,G(u*1.004).b);vec3 b=.25*(G(u+vec2(o,0.))+G(u-vec2(o,0.))+G(u+vec2(0.,o))+G(u-vec2(0.,o)));a=clamp(a+.55*(a-b),0.,1.);gl_FragColor=vec4(a*(1.-smoothstep(.45,.498,e)),1.);}'));
   g.linkProgram(p); if(!g.getProgramParameter(p,g.LINK_STATUS))throw new Error('link'); g.useProgram(p);
   g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer()); g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW); g.enableVertexAttribArray(0); g.bindAttribLocation(p,0,'a'); var al=g.getAttribLocation(p,'a'); g.enableVertexAttribArray(al); g.vertexAttribPointer(al,2,g.FLOAT,false,0,0);
   g.bindTexture(g.TEXTURE_2D,g.createTexture()); [[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]].forEach(function(x){ g.texParameteri(g.TEXTURE_2D,x[0],x[1]); });
-  var U={}; ['c','f','v','z','k1','k2','r'].forEach(function(n){ U[n]=g.getUniformLocation(p,n); });
+  var U={}; ['c','f','v','z','k1','k2','r','o'].forEach(function(n){ U[n]=g.getUniformLocation(p,n); });
   c.addEventListener('webglcontextlost',function(e){ e.preventDefault(); vrGL={ok:false}; document.body.classList.remove('vrlens'); if(st.vr)resize(); });
   vrGL={ok:true,g:g,U:U,c:c}; }catch(e){ vrGL={ok:false}; } return vrGL.ok; }
+var VPX=[0,0], VQ=[1.5,1.25,1], vqi=0, vqN=0, vqT=0; // exact screen pixels, and how finely the sky is drawn before it is bent
+try{ new ResizeObserver(function(e){ var b=e[0].devicePixelContentBoxSize; if(b&&b[0]&&b[0].inlineSize)VPX=[b[0].inlineSize,b[0].blockSize]; }).observe($('vrgl'),{box:'device-pixel-content-box'}); }catch(e){}
+function vrPace(dt){ if(!vrLens()||window.__noPace||vqi>1||document.hidden||dt>400)return; if(vqN<0){ vqN++; return; } vqN++; vqT+=dt; if(vqN>=90){ if(vqT/vqN>27){ vqi++; vqN=-60; vqT=0; resize(); } else { vqN=0; vqT=0; } } } // step down if the phone cannot keep up
 function vrLens(){ return !!(st.vr&&!st.cam&&vrGL&&vrGL.ok); }
 function vrS(){ return vrMm()*VR_D*95/vrCfg().v; }
-function vrBend(){ var g=vrGL.g, U=vrGL.U, c=vrGL.c, w=Math.round(W*DPR), h=Math.round(H*DPR), cf=vrCfg(), m=VRK[cf.k], pm=vrMm()*DPR, ro=st.roll*D2R;
+function vrBend(){ var g=vrGL.g, U=vrGL.U, c=vrGL.c, pr=window.devicePixelRatio||1, ex=Math.abs(VPX[0]-W*pr)<W*pr*0.03&&Math.abs(VPX[1]-H*pr)<H*pr*0.03, w=ex?VPX[0]:Math.round(W*pr), h=ex?VPX[1]:Math.round(H*pr), cf=vrCfg(), m=VRK[cf.k], pm=vrMm()*w/W, ro=st.roll*D2R;
   if(c.width!==w||c.height!==h){ c.width=w; c.height=h; }
   g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,cv);
-  g.uniform1f(U.f,pm*VR_D); g.uniform1f(U.v,cf.v/95); g.uniform1f(U.z,2*vrS()/VR_SRC); g.uniform1f(U.k1,0.33582564*m); g.uniform1f(U.k2,0.55348791*m); g.uniform2f(U.r,Math.cos(ro),-Math.sin(ro));
+  g.uniform1f(U.f,pm*VR_D); g.uniform1f(U.o,W/w/VR_SRC); g.uniform1f(U.v,cf.v/95); g.uniform1f(U.z,2*vrS()/VR_SRC); g.uniform1f(U.k1,0.33582564*m); g.uniform1f(U.k2,0.55348791*m); g.uniform2f(U.r,Math.cos(ro),-Math.sin(ro));
   g.enable(g.SCISSOR_TEST); var hw=Math.floor(w/2);
   for(var i=0;i<2;i++){ g.viewport(0,0,w,h); g.scissor(i?hw:0,0,i?w-hw:hw,h); g.uniform2f(U.c,Math.round(w/2+(i?0.5:-0.5)*cf.sep*pm),Math.round(h/2-cf.dy*pm)); g.drawArrays(g.TRIANGLES,0,3); } }
 
@@ -1968,7 +1972,7 @@ function vrBend(){ var g=vrGL.g, U=vrGL.U, c=vrGL.c, w=Math.round(W*DPR), h=Math
 var VU={mode:'sky',p:0,key:null,cool:0,card:null,cards:null,menu:null,sub:'',anc:null,step:0,msg:null,msgT:0,guide:null,spd:0,ly:0,lp:0,lt:0,bi:0,off:0,line:null}, VIMG={};
 function vrImg(n){ var i=VIMG[n]; if(!i){ i=VIMG[n]=new Image(); i.src='../assets/i/'+n+'.svg'; } return i.complete&&i.naturalWidth?i:null; }
 function vrSay(t,ms){ VU.msg=t; VU.msgT=performance.now()+(ms||3500); }
-function vrReset(setup){ VU.mode=setup?'setup':'sky'; VU.p=0; VU.key=null; VU.cool=performance.now()+900; VU.card=null; VU.menu=null; VU.sub=''; VU.guide=null; VU.step=0; VU.bi=0; VU.off=0; VU.anc=null; VU.lt=0; ['best-time-star','constellation-lines','tonight','center-on-object'].forEach(vrImg); VU.msg=null; if(!setup)vrSay(vt('hint'),9000); }
+function vrReset(setup){ VU.mode=setup?'setup':'sky'; VU.p=0; VU.key=null; VU.cool=performance.now()+900; VU.card=null; VU.menu=null; VU.sub=''; VU.guide=null; VU.step=0; VU.bi=0; VU.off=0; VU.anc=null; VU.lt=0; ['best-time-star','constellation-lines','tonight','center-on-object','discover'].forEach(vrImg); VU.tour=null; VU.msg=null; if(!setup)vrSay(vt('hint'),9000); }
 function vrDir(az,al){ var c=Math.cos(al*D2R); return [c*Math.sin(az*D2R),c*Math.cos(az*D2R),Math.sin(al*D2R)]; }
 function vrBest(){ var L=[]; BODIES.forEach(function(b){ if(b.key==='Sun'||b.U<0.2||b.key==='Uranus'||b.key==='Neptune')return; L.push({o:{kind:'body',key:b.key},m:b.key==='Moon'?-9:b.mag-4}); });
   for(var i=0;i<NM;i++)if(SD.M[i][4]<5.6&&mU[i]>0.34)L.push({o:{kind:'dso',i:i},m:SD.M[i][4]}); BRIGHT.forEach(function(s){ if(smag[s]<1&&sU[s]>0.3&&SD.N[s])L.push({o:{kind:'star',i:s},m:smag[s]+3}); });
@@ -1976,12 +1980,13 @@ function vrBest(){ var L=[]; BODIES.forEach(function(b){ if(b.key==='Sun'||b.U<0
 function vrName(o){ return descFor(o).title.replace(/ · (M|NGC|IC) ?\d+$/,''); }
 function vrFact(o){ var t=descFor(o).text, m=/^.{24,}?[.!?](?=\s|$)/.exec(t); t=m?m[0]:t; if(t.length>125){ var q=t.slice(0,122), c=Math.max(q.lastIndexOf(', '),q.lastIndexOf(' : '),q.lastIndexOf('; ')); t=c>50?q.slice(0,c)+'.':q.slice(0,q.lastIndexOf(' '))+'…'; } return t; }
 function vrKey(o){ return o.kind+(o.key||o.i); }
-function vrMenuItems(){ return VU.sub==='time'?[['m1',-88,-42,null,'m1'],['now',0,-42,'tonight','now'],['p1',88,-42,null,'p1'],['back',0,48,null,'back']]:[['best',-88,-42,'best-time-star','best'],['lines',0,-42,'constellation-lines','lines'],['time',88,-42,'tonight','time'],['rec',-44,48,'center-on-object','rec'],['exit',44,48,null,'exit']]; }
+function vrMenuItems(){ return VU.sub==='time'?[['m1',-88,-42,null,'m1'],['now',0,-42,'tonight','now'],['p1',88,-42,null,'p1'],['back',0,48,null,'back']]:VU.tour?[['skip',-88,-42,null,'skip'],['voice',0,-42,null,VOICE?'von':'voff'],['stop',88,-42,null,'stop'],['exit',0,48,null,'exit']]:[['tour',-88,-42,'discover','tour'],['best',0,-42,'best-time-star','best'],['lines',88,-42,'constellation-lines','lines'],['time',-88,48,'tonight','time'],['rec',0,48,'center-on-object','rec'],['exit',88,48,null,'exit']]; }
 function vrSetupItems(){ var L=[], s=VU.step; if(s!==2){ L.push(['less',-82,66]); L.push(['more',82,66]); } L.push(['next',0,s!==2?118:96]); return L; }
 function vrAct(k){ var c=vrCfg();
   if(VU.mode==='setup'){ var d=k==='more'?1:-1;
     if(k==='next'){ VU.step++; if(VU.step>4){ vrPut('done',1); ['sep','dy','k','v'].forEach(function(x){ vrPut(x,c[x]); }); VU.mode='sky'; VU.menu=null; vrSay(vt('saved'),7000); } return; }
     if(VU.step===0)vrPut('sep',clamp(c.sep+d,54,74)); else if(VU.step===1)vrPut('dy',clamp(c.dy+d,-10,10)); else if(VU.step===3)vrPut('k',clamp(c.k+d,0,6)); else if(VU.step===4)vrPut('v',clamp(c.v+d*5,75,110)); dirtyBG=dirtyFG=true; return; }
+  if(k==='tour'){ trStart(); return; } if(k==='skip'){ VU.menu=null; trNext(); return; } if(k==='stop'){ VU.menu=null; trStop(); return; } if(k==='voice'){ VOICE=!VOICE; try{ localStorage.setItem('astrosky_voice',VOICE?'1':'0'); }catch(e){} if(!VOICE)trQuiet(); return; }
   if(k==='best'){ var B=vrBest(); if(!B.length)vrSay(vt('none')); else { VU.guide=B[VU.bi%B.length]; VU.bi++; VU.menu=null; VU.card=null; } }
   else if(k==='lines'){ st.lines=!st.lines; if(typeof syncView==='function')syncView(); }
   else if(k==='time'){ VU.sub='time'; } else if(k==='back'){ VU.sub=''; }
@@ -1995,6 +2000,8 @@ function vrThink(vp){ // once per frame, on the first eye
   var key=null, need=2, still=12, act=null, items=null, A=null;
   if(VU.mode==='setup'){ if(!VU.anc)VU.anc=[st.yaw,clamp(st.pitch,-25,25)]; var d0=vrDir(VU.anc[0],VU.anc[1]); proj(vp,d0[0],d0[1],d0[2]); if(pf<0.3)VU.anc=[st.yaw,clamp(st.pitch,-25,25)]; A=VU.anc; items=vrSetupItems(); }
   else { if(!VU.menu&&st.pitch<-14){ VU.menu=[st.yaw,-36]; VU.sub=''; VU.card=null; VU.cool=n+600; } else if(VU.menu&&st.pitch>-3)VU.menu=null; if(VU.menu){ var d1=vrDir(VU.menu[0],VU.menu[1]); proj(vp,d1[0],d1[1],d1[2]); if(pf<0.6)VU.menu=[st.yaw,-36]; A=VU.menu; items=vrMenuItems(); } }
+  if(VU.tour&&!VU.menu)trTick(vp,dt);
+  if(VU.tour&&!items){ VU.key=null; VU.p=0; return; }
   if(items){ var d=vrDir(A[0],A[1]); proj(vp,d[0],d[1],d[2]); var ax=px, ay=py; items.forEach(function(it){ var hw=it[0]==='next'?56:31, hh=it[0]==='next'?24:31; if(Math.abs(ax+it[1]-cx)<hw&&Math.abs(ay+it[2]-cy)<hh){ key=it[0]; act=it[0]; } }); need=key==='less'||key==='more'?0.8:1.5; still=40; }
   else { var bd=17, bo=null, T=function(o,e,nn,u,w){ if(u<0.01)return; proj(vp,e,nn,u); if(pf<0.5)return; var q=Math.hypot(px-cx,py-cy)-w-(VU.key===vrKey(o)?9:0); if(q<bd){ bd=q; bo=o; } };
     BODIES.forEach(function(b){ if(b.key!=='Sun')T({kind:'body',key:b.key},b.E,b.N,b.U,7); }); BRIGHT.forEach(function(s){ if(smag[s]<2.6&&SD.N[s])T({kind:'star',i:s},sE[s],sN[s],sU[s],3); }); for(var i=0;i<NM;i++)if(SD.M[i][4]<6.2)T({kind:'dso',i:i},mE[i],mN[i],mU[i],0);
@@ -2031,28 +2038,88 @@ function vrOverlay(vp,idx){ var cx=vp.w/2, cy=vp.h/2, n=performance.now(); if(id
     if(r){ var dm=vrDir(r[0],r[1]); proj(vp,dm[0],dm[1],dm[2]); var mx=px, my=py; if(pf>0){ vrBox(mx-135,my-(VU.sub?112:84),270,(VU.sub?222:194),22,0.94); if(VU.sub)vrTxt(fmtTime(st.tMs)+' · '+fmtDate(st.tMs),mx,my-88,VF.n,'#F09D51');
       vrMenuItems().forEach(function(it){ var bx=mx+it[1], by=my+it[2], im=it[3]&&vrImg(it[3]); ctx.fillStyle='#0B2140'; ctx.beginPath(); ctx.arc(bx,by,26,0,6.2832); ctx.fill();
         if(it[0]==='lines'&&!st.lines)ctx.globalAlpha=0.45; if(im)ctx.drawImage(im,bx-15,by-15,30,30); ctx.globalAlpha=1; ctx.strokeStyle='#F09D51';
-        if(it[0]==='exit'){ ctx.save(); ctx.translate(bx,by); ctx.rotate(0.7854); vrPlus(0,0,11,true,3); ctx.restore(); } else if(it[0]==='m1')vrPlus(bx,by,10,false,3); else if(it[0]==='p1')vrPlus(bx,by,10,true,3); else if(it[0]==='back'){ ctx.lineWidth=3; ctx.lineCap='round'; ctx.lineJoin='round'; ctx.beginPath(); ctx.moveTo(bx+4,by-9); ctx.lineTo(bx-5,by); ctx.lineTo(bx+4,by+9); ctx.stroke(); ctx.lineCap='butt'; }
+        if(it[0]==='exit'){ ctx.save(); ctx.translate(bx,by); ctx.rotate(0.7854); vrPlus(0,0,11,true,3); ctx.restore(); } else if(it[0]==='m1')vrPlus(bx,by,10,false,3); else if(it[0]==='p1')vrPlus(bx,by,10,true,3); else if(it[0]==='skip'){ ctx.lineWidth=3; ctx.lineCap='round'; ctx.lineJoin='round'; ctx.beginPath(); ctx.moveTo(bx-4,by-9); ctx.lineTo(bx+5,by); ctx.lineTo(bx-4,by+9); ctx.stroke(); ctx.lineCap='butt'; } else if(it[0]==='stop'){ ctx.fillStyle='#F09D51'; ctx.beginPath(); if(ctx.roundRect)ctx.roundRect(bx-8,by-8,16,16,3); else ctx.rect(bx-8,by-8,16,16); ctx.fill(); } else if(it[0]==='voice'){ ctx.fillStyle='#F09D51'; ctx.beginPath(); ctx.moveTo(bx-12,by-4); ctx.lineTo(bx-7,by-4); ctx.lineTo(bx,by-10); ctx.lineTo(bx,by+10); ctx.lineTo(bx-7,by+4); ctx.lineTo(bx-12,by+4); ctx.fill(); ctx.lineWidth=2.4; ctx.lineCap='round'; ctx.beginPath(); if(VOICE){ ctx.arc(bx+1,by,6,-0.9,0.9); ctx.moveTo(bx+1+11*Math.cos(-0.9),by+11*Math.sin(-0.9)); ctx.arc(bx+1,by,11,-0.9,0.9); } else { ctx.moveTo(bx+5,by-4); ctx.lineTo(bx+13,by+4); ctx.moveTo(bx+13,by-4); ctx.lineTo(bx+5,by+4); } ctx.stroke(); ctx.lineCap='butt'; } else if(it[0]==='back'){ ctx.lineWidth=3; ctx.lineCap='round'; ctx.lineJoin='round'; ctx.beginPath(); ctx.moveTo(bx+4,by-9); ctx.lineTo(bx-5,by); ctx.lineTo(bx+4,by+9); ctx.stroke(); ctx.lineCap='butt'; }
         vrTxt(vt(it[4]),bx,by+43,VF.s); if(VU.key===it[0])vrRing(bx,by,31); }); } }
     else if(VU.key)vrRing(cx,cy,24);
     if(VU.card&&!r){ var p0=selPos(VU.card); proj(vp,p0[0],p0[1],p0[2]); if(pf>0){ var qx=px, qy=py+38; if(!VU.line||VU.line.l!==st.lang){ ctx.font=VF.b; VU.line={l:st.lang,t:vrName(VU.card),f:vrWrap(vrFact(VU.card),216)}; } var L=VU.line, th=46+L.f.length*20; vrBox(qx-122,qy,244,th,16,0.92); ctx.font=VF.h; if(ctx.measureText(L.t).width>228)ctx.font='700 17px "League Spartan",Montserrat,sans-serif'; vrTxt(L.t,qx,qy+28,ctx.font,'#F09D51'); L.f.forEach(function(l,j){ vrTxt(l,qx,qy+48+j*20,VF.b); }); } }
-    if(g&&!r){ var gp=selPos(g); proj(vp,gp[0],gp[1],gp[2]); var gx=px-cx, gy=py-cy, gd=Math.hypot(gx,gy); if(pf<-0.9){ gx=1; gy=0; gd=999; } if(gd>54){ var ga=Math.atan2(gy,gx), gr=Math.min(62,gd-24); ctx.save(); ctx.translate(cx+Math.cos(ga)*gr,cy+Math.sin(ga)*gr); ctx.rotate(ga); ctx.fillStyle='#F09D51'; ctx.beginPath(); ctx.moveTo(13,0); ctx.lineTo(-7,-11); ctx.lineTo(-2,0); ctx.lineTo(-7,11); ctx.fill(); ctx.restore(); vrTxt(vrName(g),cx,cy+(gy>0&&Math.abs(gx)<gy?-30:38),VF.n,'#F09D51'); } }
-    if(VU.msg&&n<VU.msgT&&!r&&!VU.card&&!g){ ctx.font=VF.b; var ml=vrWrap(VU.msg,210), mh=18+ml.length*20; vrBox(cx-117,cy+44,234,mh,16,0.9); ml.forEach(function(l,j){ vrTxt(l,cx,cy+66+j*20,VF.b); }); }
+    if(g&&!r){ var gp=selPos(g); proj(vp,gp[0],gp[1],gp[2]); var gx=px-cx, gy=py-cy, gd=Math.hypot(gx,gy); if(pf<-0.9){ gx=1; gy=0; gd=999; } if(gd>54){ var ga=Math.atan2(gy,gx), gr=Math.min(62,gd-24); ctx.save(); ctx.translate(cx+Math.cos(ga)*gr,cy+Math.sin(ga)*gr); ctx.rotate(ga); ctx.fillStyle='#F09D51'; ctx.beginPath(); ctx.moveTo(13,0); ctx.lineTo(-7,-11); ctx.lineTo(-2,0); ctx.lineTo(-7,11); ctx.fill(); ctx.restore(); vrTxt(VU.tour?VU.gName:vrName(g),cx,cy+(gy>0&&Math.abs(gx)<gy?-30:38),VF.n,'#F09D51'); } }
+    if(VU.tour&&!r)trDraw(vp);
+    if(VU.msg&&!VU.tour&&n<VU.msgT&&!r&&!VU.card&&!g){ ctx.font=VF.b; var ml=vrWrap(VU.msg,210), mh=18+ml.length*20; vrBox(cx-117,cy+44,234,mh,16,0.9); ml.forEach(function(l,j){ vrTxt(l,cx,cy+66+j*20,VF.b); }); }
   }
   ctx.strokeStyle='#F09D51'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(cx,cy,4.5,0,6.2832); ctx.stroke(); ctx.restore(); }
 function vrDraw(tt){ var vp=makeVP(0,0,VR_SRC,VR_SRC,4*Math.atan(VR_SRC/(4*vrS()))*R2D,st.yaw,clamp(st.pitch,-80,90),0); ctx.setTransform(DPR,0,0,DPR,0,0); ctx.clearRect(0,0,VR_SRC,VR_SRC); hits=[];
   if(VU.mode==='setup'&&VU.step<4){ ctx.fillStyle='#000'; ctx.fillRect(0,0,VR_SRC,VR_SRC); vrOverlay(vp,0); } else drawView(vp,0,tt,false); vrBend(); dirtyBG=false; dirtyFG=false; }
+
+/* VR guided tour: stops chosen from what is up, one sentence at a time, with voice */
+var TR={ // [kind, name or key, English title, French title, English sentences, French sentences], most interesting first
+ L:[
+ ['body','Moon','The Moon','La Lune',['This is the Moon, our closest neighbour in space.','The dark patches are wide plains of old lava.','Twelve people walked there between 1969 and 1972.'],['Voici la Lune, notre plus proche voisine dans l’espace.','Les taches sombres sont de grandes plaines de lave ancienne.','Douze personnes y ont marché entre 1969 et 1972.']],
+ ['body','Saturn','Saturn','Saturne',['Here is Saturn, the planet with the rings.','The rings are made of countless pieces of ice and rock.','A small telescope is enough to see them.'],['Voici Saturne, la planète aux anneaux.','Ses anneaux sont faits d’innombrables morceaux de glace et de roche.','Un petit télescope suffit pour les voir.']],
+ ['body','Jupiter','Jupiter','Jupiter',['Here is Jupiter, the largest planet.','More than a thousand Earths could fit inside it.','With simple binoculars, you can see its four big moons.'],['Voici Jupiter, la plus grande planète.','Plus de mille Terres tiendraient à l’intérieur.','De simples jumelles montrent ses quatre grandes lunes.']],
+ ['body','Venus','Venus','Vénus',['This very bright light is Venus.','Thick clouds cover the whole planet and trap the heat.','Its surface is about 465 degrees, hotter than any oven at home.'],['Cette lumière très vive, c’est Vénus.','D’épais nuages couvrent toute la planète et retiennent la chaleur.','Sa surface est à environ 465 degrés, plus chaude que n’importe quel four.']],
+ ['body','Mars','Mars','Mars',['Here is Mars, the red planet.','Its colour comes from rust in the dust.','It has the highest volcano we know in the Solar System.'],['Voici Mars, la planète rouge.','Sa couleur vient de la rouille contenue dans la poussière.','Elle porte le plus haut volcan connu du Système solaire.']],
+ ['star','Acrux','The Southern Cross','La Croix du Sud',['This is the Southern Cross.','It is the smallest of the 88 constellations.','Its long side points towards the south, and sailors have used it for centuries.'],['Voici la Croix du Sud.','C’est la plus petite des 88 constellations.','Son grand axe pointe vers le sud, et les marins l’utilisent depuis des siècles.']],
+ ['dso','M42','The Orion Nebula','La nébuleuse d’Orion',['This is the Orion Nebula, a huge cloud of gas and dust.','It is about 1,300 light years away.','New stars are being born inside it right now.'],['Voici la nébuleuse d’Orion, un immense nuage de gaz et de poussière.','Elle se trouve à environ 1 300 années-lumière.','De nouvelles étoiles y naissent en ce moment même.']],
+ ['dso','M8','The Lagoon Nebula','La nébuleuse de la Lagune',['You are looking towards the centre of our galaxy, the Milky Way.','The soft band of light around you is made of billions of stars.','This small cloud is the Lagoon Nebula, where new stars are born.'],['Vous regardez vers le centre de notre galaxie, la Voie lactée.','La bande de lumière autour de vous est faite de milliards d’étoiles.','Ce petit nuage est la nébuleuse de la Lagune, où naissent des étoiles.']],
+ ['star','Antares','Antares','Antarès',['This is Antares, the red heart of the Scorpion.','It is a giant star, hundreds of times wider than the Sun.','If it took the place of the Sun, it would swallow the Earth.'],['Voici Antarès, le cœur rouge du Scorpion.','C’est une étoile géante, des centaines de fois plus large que le Soleil.','À la place du Soleil, elle engloutirait la Terre.']],
+ ['star','Rigil Kentaurus','Alpha Centauri','Alpha du Centaure',['This is Alpha Centauri, the nearest star system to the Sun.','Its light takes a little more than four years to reach you.','You see it as it was four years ago.'],['Voici Alpha du Centaure, le système d’étoiles le plus proche du Soleil.','Sa lumière met un peu plus de quatre ans à vous parvenir.','Vous la voyez telle qu’elle était il y a quatre ans.']],
+ ['star','Sirius','Sirius','Sirius',['This is Sirius, the brightest star in the night sky.','It is one of our neighbours, less than nine light years away.','It shines about 25 times more strongly than the Sun.'],['Voici Sirius, l’étoile la plus brillante du ciel nocturne.','C’est une voisine, à moins de neuf années-lumière.','Elle brille environ 25 fois plus que le Soleil.']],
+ ['dso','M45','The Pleiades','Les Pléiades',['These are the Pleiades, also called the Seven Sisters.','Most people can count six or seven stars.','The group has more than a thousand, all born together.'],['Voici les Pléiades, aussi appelées les Sept Sœurs.','La plupart des gens comptent six ou sept étoiles.','Le groupe en compte plus de mille, toutes nées ensemble.']],
+ ['star','Betelgeuse','Betelgeuse','Bételgeuse',['This is Betelgeuse, the red shoulder of Orion.','It is a giant star near the end of its life.','One day it will explode, and we may see it in daylight.'],['Voici Bételgeuse, l’épaule rouge d’Orion.','C’est une étoile géante proche de la fin de sa vie.','Un jour, elle explosera, et on la verra peut-être en plein jour.']],
+ ['star','Canopus','Canopus','Canopus',['This is Canopus, the second brightest star in the night sky.','People in most of Europe never see it.','Many spacecraft use it to find their direction.'],['Voici Canopus, la deuxième étoile la plus brillante du ciel nocturne.','Dans la plus grande partie de l’Europe, on ne la voit jamais.','De nombreuses sondes spatiales l’utilisent pour s’orienter.']],
+ ['star','Vega','Vega','Véga',['This is Vega, a bright blue-white star.','It is only 25 light years away.','In about 12,000 years, it will be close to the north pole of the sky.'],['Voici Véga, une étoile brillante d’un blanc bleuté.','Elle n’est qu’à 25 années-lumière.','Dans environ 12 000 ans, elle sera proche du pôle nord du ciel.']],
+ ['star','Altair','Altair','Altaïr',['This is Altair, a neighbour only 17 light years away.','It turns once in about nine hours.','It spins so fast that it is flattened at the poles.'],['Voici Altaïr, une voisine à seulement 17 années-lumière.','Elle fait un tour sur elle-même en neuf heures environ.','Elle tourne si vite qu’elle est aplatie aux pôles.']],
+ ['star','Aldebaran','Aldebaran','Aldébaran',['This is Aldebaran, the orange eye of the Bull.','It is about 65 light years away.','It is more than forty times wider than the Sun.'],['Voici Aldébaran, l’œil orange du Taureau.','Elle se trouve à environ 65 années-lumière.','Elle est plus de quarante fois plus large que le Soleil.']],
+ ['star','Arcturus','Arcturus','Arcturus',['This is Arcturus, an orange giant star.','Its light left about 37 years ago.','It is about 25 times wider than the Sun.'],['Voici Arcturus, une étoile géante orange.','Sa lumière est partie il y a environ 37 ans.','Elle est environ 25 fois plus large que le Soleil.']],
+ ['star','Spica','Spica','Spica',['This is Spica, in the constellation Virgo.','What looks like one star is in fact two.','They circle each other in only four days.'],['Voici Spica, dans la constellation de la Vierge.','Ce qui semble être une étoile en est en fait deux.','Elles tournent l’une autour de l’autre en quatre jours seulement.']],
+ ['star','Fomalhaut','Fomalhaut','Fomalhaut',['This is Fomalhaut, a bright star in a quiet part of the sky.','It is about 25 light years away.','A wide ring of dust surrounds it.'],['Voici Fomalhaut, une étoile brillante dans une zone calme du ciel.','Elle se trouve à environ 25 années-lumière.','Un large anneau de poussière l’entoure.']],
+ ['star','Achernar','Achernar','Achernar',['This is Achernar, the end of the river Eridanus.','It spins so fast that it is strongly flattened.','It is much wider at its equator than at its poles.'],['Voici Achernar, la fin du fleuve Éridan.','Elle tourne si vite qu’elle est fortement aplatie.','Elle est bien plus large à l’équateur qu’aux pôles.']],
+ ['star','Regulus','Regulus','Régulus',['This is Regulus, the heart of the Lion.','Its light left almost 80 years ago.','It sits almost exactly on the path of the Sun and planets.'],['Voici Régulus, le cœur du Lion.','Sa lumière est partie il y a presque 80 ans.','Elle se trouve presque exactement sur la route du Soleil et des planètes.']]],
+ en:{t:'Guided tour',hi:['Welcome to the sky of the Southern Hemisphere.','Turn your head gently and follow the orange arrow.'],hiN:['Welcome to your night sky.','Turn your head gently and follow the orange arrow.'],day:'It is still light outside, so I am showing you the sky of this evening.',go:['Let us start with ','Now follow the arrow to ','Next, look for ','Let us move on to '],end:['That is the end of our tour.','Tonight, find a dark place and look up. The real sky is waiting for you.']},
+ fr:{t:'Visite guidée',hi:['Bienvenue sous le ciel de l’hémisphère sud.','Tournez doucement la tête et suivez la flèche orange.'],hiN:['Bienvenue sous votre ciel nocturne.','Tournez doucement la tête et suivez la flèche orange.'],day:'Il fait encore jour, alors je vous montre le ciel de ce soir.',go:['Commençons par : ','Suivez maintenant la flèche : ','Cherchez ensuite : ','Continuons avec : '],end:['C’est la fin de notre visite.','Ce soir, trouvez un endroit sombre et levez les yeux. Le vrai ciel vous attend.']}};
+var VOICE=true; try{ VOICE=localStorage.getItem('astrosky_voice')!=='0'; }catch(e){}
+var SY=window.speechSynthesis&&window.SpeechSynthesisUtterance?window.speechSynthesis:null;
+function trT(){ return TR[st.lang==='fr'?'fr':'en']; }
+function trUnlock(){ if(SY)try{ SY.cancel(); var u=new SpeechSynthesisUtterance(' '); u.volume=0; SY.speak(u); SY.getVoices(); }catch(e){} } // phones allow speech only after a tap
+function trQuiet(){ if(SY)try{ SY.cancel(); }catch(e){} }
+function trLine(R){ // say the current sentence; the clock moves on by itself if the phone has no voice
+  var s=R.q[R.qi], n=performance.now(), id=++R.id; R.txt=s; R.wrap=null; R.from=n; R.until=n+1400+s.length*68; R.spoke=false;
+  if(!SY||!VOICE)return; try{ SY.cancel(); var u=new SpeechSynthesisUtterance(s), fr=st.lang==='fr', vs=SY.getVoices().filter(function(v){ return (fr?/^fr/i:/^en/i).test(v.lang); }), v=vs.filter(function(x){ return (fr?/fr[-_]FR/i:/en[-_]GB/i).test(x.lang); })[0]||vs[0];
+    u.lang=fr?'fr-FR':'en-GB'; if(v){ u.voice=v; u.lang=v.lang; } u.rate=0.95; R.u=u;
+    u.onstart=function(){ if(R.id===id){ R.spoke=true; R.until=performance.now()+4000+s.length*130; } }; u.onend=function(){ if(R.id===id&&R.spoke)R.until=Math.max(performance.now()+450,R.from+1200); }; u.onerror=function(){ R.spoke=false; };
+    SY.speak(u); }catch(e){} }
+function trSay(R,q){ R.q=q; R.qi=0; trLine(R); }
+function trStops(low){ var P=[], n=0; TR.L.forEach(function(x){ var o=null; if(x[0]==='body')o={kind:'body',key:x[1]}; else if(x[0]==='star'){ for(var k in SD.N)if(SD.N[k][0]===x[1])o={kind:'star',i:+k}; } else for(var i=0;i<NM;i++)if(SD.M[i][0]===x[1])o={kind:'dso',i:i};
+    if(!o)return; var p=selPos(o); if(!p||p[2]<(low?0.15:0.3))return; if(x[0]==='body'&&++n>3)return; P.push({o:o,x:x,p:p}); });
+  if(P.length<6&&!low)return trStops(true); P=P.slice(0,7); var out=[], c=vrDir(st.yaw,clamp(st.pitch,10,70)); // shortest way round the sky
+  while(P.length){ var b=0, bd=-2; P.forEach(function(s,i){ var d=s.p[0]*c[0]+s.p[1]*c[1]+s.p[2]*c[2]; if(d>bd){ bd=d; b=i; } }); var s=P.splice(b,1)[0]; c=s.p; out.push(s); } return out; }
+function trStart(){ var day=false, tt=trT(); if(sunAlt>-12){ day=true; var l=new Date(st.tMs+obs.tz*3600000), h=20, t=Date.UTC(l.getUTCFullYear(),l.getUTCMonth(),l.getUTCDate(),h,0,0)-obs.tz*3600000; setTime(t); for(var i=0;i<4&&sunAlt>-12;i++)setTime(st.tMs+3600000); }
+  VU.menu=null; VU.card=null; VU.guide=null; VU.msg=null; VU.key=null; VU.p=0; VU.cool=performance.now()+900;
+  var R=VU.tour={stops:trStops(),i:-1,ph:'hi',id:0}; trSay(R,(day?[tt.day]:[]).concat(obs.lat<0?tt.hi:tt.hiN)); }
+function trStop(){ VU.tour=null; VU.guide=null; VU.cool=performance.now()+900; trQuiet(); }
+function trNext(){ var R=VU.tour; if(!R)return; R.i++; R.near=0; if(R.i>=R.stops.length){ R.ph='end'; VU.guide=null; trSay(R,trT().end); return; } var s=R.stops[R.i]; R.ph='go'; VU.guide=s.o; VU.gName=s.x[st.lang==='fr'?3:2]; trSay(R,[trGo(R)]); }
+function trGo(R){ var g=trT().go, n=R.stops[R.i].x[st.lang==='fr'?3:2]; if(st.lang!=='fr')n=n.replace(/^The /,'the '); return g[R.i?1+(R.i-1)%3:0]+n+'.'; }
+function trTick(vp,dt){ var R=VU.tour, n=performance.now(); if(!R)return;
+  if(R.ph==='go'){ var p=selPos(R.stops[R.i].o); proj(vp,p[0],p[1],p[2]); var d=pf>0?Math.hypot(px-vp.w/2,py-vp.h/2):999; R.near=d<30&&VU.spd<25?(R.near||0)+dt:0;
+    if(R.near>0.4&&(n>R.until||n-R.from>2500)){ R.ph='talk'; VU.guide=null; trSay(R,R.stops[R.i].x[st.lang==='fr'?5:4]); } else if(n-R.from>20000)trSay(R,[trGo(R)]); return; }
+  if(n<R.until)return; if(R.qi<R.q.length-1){ R.qi++; trLine(R); } else if(R.ph==='end'){ trStop(); vrSay(vt('hint'),7000); } else if(n>R.until+500)trNext(); }
+function trDraw(vp){ var R=VU.tour, cx=vp.w/2, cy=vp.h/2; if(!R||!R.txt)return; if(R.ph==='go'&&performance.now()>R.until+600)return; ctx.font=VF.b; if(!R.wrap)R.wrap=vrWrap(R.txt,222);
+  var s=R.ph==='talk'?R.stops[R.i].x[st.lang==='fr'?3:2]:R.ph==='go'?'':trT().t, L=R.wrap, h=(s?34:12)+L.length*21+(R.ph==='go'?6:18), y=cy+(R.ph==='go'?56:40); vrBox(cx-126,y,252,h,16,0.92);
+  if(s){ ctx.font='700 21px "League Spartan",Montserrat,sans-serif'; vrTxt(s,cx,y+25,ctx.font,'#F09D51'); } L.forEach(function(l,j){ vrTxt(l,cx,y+(s?46:24)+j*21,'600 16px Montserrat,sans-serif'); });
+  if(R.ph!=='go')for(var i=0,m=R.stops.length;i<m;i++){ ctx.fillStyle=i<=R.i?'#F09D51':'#56607A'; ctx.beginPath(); ctx.arc(cx+(i-(m-1)/2)*11,y+h-9,i===R.i?3.4:2.4,0,6.2832); ctx.fill(); } }
 
 var wakeLock=null;
 function startVR(withCam,setup){
   try{var el=document.documentElement; var rf=el.requestFullscreen||el.webkitRequestFullscreen; if(rf){ var pr=rf.call(el); if(pr&&pr.catch)pr.catch(function(){}); }}catch(e){}
   try{ if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(function(){}); }catch(e){}
   try{ if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(l){wakeLock=l;}).catch(function(){}); }catch(e){}
-  var go=function(){ vrGLInit(); vrReset(setup); if(!st.gyro&&!setup)vrSay(T('compass'),9000); if(setup&&!withCam&&st.cam)stopCam(); st.vr=true; select(null); document.body.classList.add('vr'); closeResults(); $('vrCam').textContent=st.cam?T('camOn'):T('camOff'); resize(); checkRotate(); };
+  if(VOICE)trUnlock(); var tour=!setup&&$('vcTour').checked; vqi=0; vqN=-60; vqT=0;
+  var go=function(){ vrGLInit(); vrReset(setup); if(!st.gyro&&!setup)vrSay(T('compass'),9000); if(setup&&!withCam&&st.cam)stopCam(); st.vr=true; select(null); document.body.classList.add('vr'); closeResults(); $('vrCam').textContent=st.cam?T('camOn'):T('camOff'); resize(); checkRotate(); if(tour)setTimeout(function(){ if(st.vr&&!VU.tour)trStart(); },5000); };
   enableGyro(function(){ if(withCam&&!st.cam){ startCam(function(){ go(); }); } else { if(!withCam&&st.cam)stopCam(); go(); } });
 }
-function exitVR(){ st.vr=false; VU.off=0; try{ if(wakeLock){wakeLock.release();wakeLock=null;} }catch(e){} document.body.classList.remove('vr'); try{document.fullscreenElement&&document.exitFullscreen();}catch(e){} try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock();}catch(e){} $('rotate').style.display='none'; resize(); }
+function exitVR(){ st.vr=false; VU.off=0; trStop(); try{ if(wakeLock){wakeLock.release();wakeLock=null;} }catch(e){} document.body.classList.remove('vr'); try{document.fullscreenElement&&document.exitFullscreen();}catch(e){} try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock();}catch(e){} $('rotate').style.display='none'; resize(); }
 function checkRotate(){ $('rotate').style.display=(st.vr&&innerHeight>innerWidth)?'flex':'none'; }
-function vrWin(){ $('vrT').textContent=T('vrT'); $('vrIntro').textContent=vt('lead'); $('vrCamL').textContent=vt('cam'); $('vrCamD').textContent=vt('camD'); $('vrSafe').textContent=vt('safe'); $('vrTip').textContent=isIOS?T('vrTip'):''; var box=$('vrHs'), c=vrSet.c[vrSet.h]; box.innerHTML='';
+function vrWin(){ $('vrT').textContent=T('vrT'); $('vrIntro').textContent=vt('lead'); $('vrCamL').textContent=vt('cam'); $('vrCamD').textContent=vt('camD'); $('vrTrL').textContent=vt('tr'); $('vrTrD').textContent=vt('trD'); $('vrSafe').textContent=vt('safe'); $('vrTip').textContent=isIOS?T('vrTip'):''; var box=$('vrHs'), c=vrSet.c[vrSet.h]; box.innerHTML='';
   Object.keys(VRP).forEach(function(k){ var b=document.createElement('button'), on=vrSet.h===k, s=vrSet.c[k]; b.type='button'; b.className='vrh'+(on?' on':''); b.setAttribute('role','radio'); b.setAttribute('aria-checked',on); b.innerHTML='<i></i><span><b></b><small></small></span>'; b.querySelector('b').textContent=vt('hs')[k]; b.querySelector('small').textContent=s&&s.done?vt('done'):vt('hd')[k]; b.onclick=function(){ vrSet.h=k; vrStore(); vrWin(); }; box.appendChild(b); });
   $('vrSetup').textContent=c&&c.done?vt('again'):vt('setup'); }
 $('tVR').onclick=function(){ $('vcCam').checked=st.cam; vrWin(); $('vrintro').style.display='flex'; }; $('vrExit').onclick=exitVR;
@@ -2079,7 +2146,7 @@ $('q').addEventListener('input',function(){
 });
 
 /* resize */
-function resize(){ DPR=Math.min(st.vr?4:2,window.devicePixelRatio||1); W=innerWidth; H=innerHeight; var vl=vrLens(); document.body.classList.toggle('vrlens',vl); cv.width=Math.round((vl?VR_SRC:W)*DPR); cv.height=Math.round((vl?VR_SRC:H)*DPR); BGS=[]; FGS=[]; bgPass.last=null; fgPass.last=null; var fmx=fovMaxFor(W,H); if(st.fov>fmx)st.fov=fmx; dirty=true; dirtyBG=dirtyFG=true; checkRotate(); if(!st.cam&&!st.vr&&st.pitch<minPitch())st.pitch=minPitch(); }
+function resize(){ DPR=Math.min(st.vr?4:2,window.devicePixelRatio||1); W=innerWidth; H=innerHeight; var vl=vrLens(); if(vl)DPR*=VQ[vqi]; document.body.classList.toggle('vrlens',vl); cv.width=Math.round((vl?VR_SRC:W)*DPR); cv.height=Math.round((vl?VR_SRC:H)*DPR); BGS=[]; FGS=[]; bgPass.last=null; fgPass.last=null; var fmx=fovMaxFor(W,H); if(st.fov>fmx)st.fov=fmx; dirty=true; dirtyBG=dirtyFG=true; checkRotate(); if(!st.cam&&!st.vr&&st.pitch<minPitch())st.pitch=minPitch(); }
 window.addEventListener('resize',resize); window.addEventListener('orientationchange',function(){setTimeout(resize,200);});
 document.addEventListener('fullscreenchange',function(){ if(!document.fullscreenElement&&st.vr&&false)exitVR(); });
 
@@ -2101,7 +2168,7 @@ function startNightAnim(){
 var lastT=performance.now();
 function frame(ts){
   requestAnimationFrame(frame);
-  var dt=ts-lastT; lastT=ts; if(phoneOpen)return; dimTick(ts);
+  var dt=ts-lastT; lastT=ts; if(phoneOpen)return; if(st.vr)vrPace(dt); dimTick(ts);
   if(st.zoomAnim){ var za=st.zoomAnim, zq=clamp((ts-za.t0)/za.dur,0,1), ze=zq<0.5?2*zq*zq:1-Math.pow(-2*zq+2,2)/2; st.fov=Math.exp(Math.log(za.f0)+(Math.log(za.f1)-Math.log(za.f0))*ze); if(zq>=1)st.zoomAnim=null; dirty=true; dirtyBG=dirtyFG=true; updateReadout(); }
   if(st.track&&st.sel&&!look&&!drag&&!pinch&&!st.gyro&&!st.cam&&!st.vr){ var ap=aimAt(st.sel); if(ap){ st.yaw=ap[0]; st.pitch=ap[1]; dirty=true; dirtyBG=dirtyFG=true; } }
   if(look){ var p=clamp((ts-look.t0)/look.dur,0,1), e=p<0.5?2*p*p:1-Math.pow(-2*p+2,2)/2; st.yaw=((look.y0+look.dy*e)%360+360)%360; st.pitch=look.p0+look.dp*e; if(p>=1)look=null; dirty=true; dirtyBG=dirtyFG=true; }
@@ -2564,7 +2631,7 @@ window.__skyOpen=function(w){ try{ window.__noTips=true; $('tips').classList.rem
 window.__skyFind=function(q){ try{ sv3Open(); $('q3').value=q; sv3Render(); var r=document.querySelector('#sv3list .sv3r'); if(r)r.click(); }catch(e){} };
 (function(){ document.body.appendChild($('dn')); var ids=['menu','cal','tonight','issp','locp','dn','talk','perm','vrintro','fsask'], f=function(){ var on=ids.some(function(i){ var e=$(i); return e&&getComputedStyle(e).display!=='none'; }); document.body.classList.toggle('dim',on); }, mo=new MutationObserver(f); ids.forEach(function(i){ $(i)&&mo.observe($(i),{attributes:true,attributeFilter:['style','class']}); }); f();
   $('mbg').onclick=function(){ closeTonight(); closeIss(); closeLoc(); if(menuOpen)closeMenu(); }; })();
-window.__sky={vr:function(){return VU;},vrCfg:vrCfg,vrBest:vrBest,vrFact:vrFact,vrName:vrName,learnOpen:learnOpen,lkOpen:lkOpen,openTonight:openTonight,openMenu:openMenu,openCal:openCal,openLoc:openLoc,openIss:openIss,st:st,visOf:visOf,objTimes:objTimes,cat:function(){return CAT;},select:select,update:update,lookAt:lookAt,markDirty:function(){dirty=true;dirtyBG=dirtyFG=true;}};
+window.__sky={vrq:function(){return [vqi,DPR,VPX];},trStops:trStops,trStart:trStart,TR:TR,vr:function(){return VU;},vrCfg:vrCfg,vrBest:vrBest,vrFact:vrFact,vrName:vrName,learnOpen:learnOpen,lkOpen:lkOpen,openTonight:openTonight,openMenu:openMenu,openCal:openCal,openLoc:openLoc,openIss:openIss,st:st,visOf:visOf,objTimes:objTimes,cat:function(){return CAT;},select:select,update:update,lookAt:lookAt,markDirty:function(){dirty=true;dirtyBG=dirtyFG=true;}};
 })();
 </script>
 <script>/* Astro Sky App: open with ?q=<object> to search it straight away (shows its card; the arrow starts on Find in the sky) */
